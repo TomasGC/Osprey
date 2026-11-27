@@ -111,7 +111,7 @@ class JobQueue(
         JobOutcome(summary = "${job.name} failed: ${e.message ?: e::class.simpleName}", failures = 1)
     }
 
-    /** Removes the job if it is still waiting; otherwise asks it to stop after the file it is on. */
+    /** Removes the job if it is still waiting; otherwise asks it to stop after the files it is on. */
     fun stop(id: Long) {
         val removed = synchronized(lock) { active[id]?.takeIf { stopLocked(it) } } ?: return
         val outcome = JobOutcome("${removed.name}: stopped before it started", stopped = true)

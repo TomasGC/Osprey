@@ -12,6 +12,6 @@ class JobHandle internal constructor(
     /** Suspends until the job is over, which may be long after it was queued. */
     suspend fun await(): JobOutcome = outcome.await()
 
-    /** Removes the job if it is still waiting; otherwise asks it to stop after the file it is on. */
+    /** Removes the job if it is still waiting; otherwise asks it to stop after the files it is on. */
     fun stop() = requestStop()
 }
