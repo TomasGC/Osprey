@@ -8,6 +8,7 @@ import javax.imageio.ImageIO
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 private const val OPAQUE = 0xFF000000.toInt()
@@ -70,6 +71,60 @@ class HeicDecoderTest : TimedTest() {
     @Test
     fun `bytes that are not a picture have no pixels`() {
         assertNull(decodeHeicPixelBuffer(photo) { byteArrayOf(1, 2, 3, 4) })
+    }
+
+    /** A renderer that says its picture has [pixels] and notes what is left of [budget] while it renders. */
+    private class Sized(private val budget: DecodeBudget, private val pixels: Long, private val bytes: ByteArray?) :
+        HeicRenderer {
+        var availableWhileRendering = -1
+
+        override fun render(path: Path): ByteArray? = error("the size must be told")
+
+        override fun render(path: Path, sized: (Long?) -> Unit): ByteArray? {
+            sized(pixels)
+            availableWhileRendering = budget.available
+            return bytes
+        }
+    }
+
+    @Test
+    fun `a decode holds ten bytes a pixel of the budget while it renders, and gives them back`() {
+        val budget = DecodeBudget(200L * 1024 * 1024)
+        val renderer = Sized(budget, pixels = 12_000_000, bytes = png(4, 2))
+
+        assertNotNull(decodeWithin(budget, photo, null, renderer))
+
+        // 120,000,000 bytes are 115 megabytes, rounded up.
+        assertEquals(85, renderer.availableWhileRendering)
+        assertEquals(200, budget.available)
+    }
+
+    @Test
+    fun `the share is given back when the photo cannot be rendered or the renderer fails`() {
+        val budget = DecodeBudget(200L * 1024 * 1024)
+
+        assertNull(decodeWithin(budget, photo, null, Sized(budget, pixels = 1_000, bytes = null)))
+        val failing = object : HeicRenderer {
+            override fun render(path: Path): ByteArray? = error("unused")
+
+            override fun render(path: Path, sized: (Long?) -> Unit): ByteArray? {
+                sized(1_000)
+                error("broken")
+            }
+        }
+        assertThrows(IllegalStateException::class.java) { decodeWithin(budget, photo, null, failing) }
+
+        assertEquals(200, budget.available)
+    }
+
+    @Test
+    fun `a renderer that does not know the size gets the whole budget`() {
+        val budget = DecodeBudget(200L * 1024 * 1024)
+        var available = -1
+
+        decodeWithin(budget, photo, null) { available = budget.available; null }
+
+        assertEquals(0, available)
     }
 
     @Test

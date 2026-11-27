@@ -18,8 +18,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
 /**
- * A process [UnreadableFilesEndToEndTest] starts with a `PATH` that has no `ffmpeg` (#87): it scans `args[0]`'s 2021
- * with the app's real reader, controller, queue and file history in `args[1]`, then ends.
+ * A process for tests that need the scan alone in a JVM they set up (#87): it scans `args[0]`'s 2021 with the app's
+ * real reader, controller, queue and file history in `args[1]`, then ends.
  */
 fun main(args: Array<String>) {
     val library = Path.of(args[0])

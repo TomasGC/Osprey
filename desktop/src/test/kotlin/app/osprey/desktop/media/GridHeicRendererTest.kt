@@ -94,6 +94,21 @@ class GridHeicRendererTest : TimedTest() {
     }
 
     @Test
+    fun `the size of the picture is told once, after the probe and before ffmpeg runs`() {
+        val sized = gridJson.replace(""""width": 100, "height": 50,""", """"width": 4000, "height": 3000,""")
+        val seen = mutableListOf<String>()
+        val renderer = GridHeicRenderer(
+            probe = { seen.add("probe"); sized },
+            run = { seen.add("run"); null },
+            turns = { 0 },
+        )
+
+        renderer.render(photo) { pixels -> seen.add("sized $pixels") }
+
+        assertEquals(listOf("probe", "sized 12000000", "run", "run"), seen)
+    }
+
+    @Test
     fun `nothing renders when every command fails`() {
         assertNull(renderer(Calls(), probe = gridJson) { null }.render(photo))
     }

@@ -23,6 +23,8 @@ import org.junit.Before
 import org.junit.Test
 
 private const val SCAN_WAIT_SECONDS = 90L
+private const val END_WAIT_SECONDS = 30L
+private const val LOOK_EVERY_MS = 200L
 
 /**
  * A Visual Dupes scan in the real desktop app over real HEICs (#87): every HEIC of the private fixtures twice, and the
@@ -63,6 +65,27 @@ class VisualDupeScanEndToEndTest : TimedTest() {
         if (::root.isInitialized) root.toFile().deleteRecursively()
     }
 
+    /**
+     * The `ffmpeg` and `ffprobe` processes this JVM started, directly or through another, that are still alive once
+     * they
+     * had time to end: the cards go on decoding pictures after the scan, and those end by themselves.
+     */
+    private fun programsLeftRunning(): List<String> {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(END_WAIT_SECONDS)
+        var left = programsRunning()
+        while (left.isNotEmpty() && System.nanoTime() < deadline) {
+            Thread.sleep(LOOK_EVERY_MS)
+            left = programsRunning()
+        }
+        return left
+    }
+
+    private fun programsRunning(): List<String> = ProcessHandle.current().descendants()
+        .filter { it.isAlive }
+        .map { it.info().command().orElse("") }
+        .filter { "ffmpeg" in it || "ffprobe" in it }
+        .toList()
+
     @Test
     fun `the real app scans real HEICs and groups each with its PNG copy`() = runComposeUiTest {
         val state = desktopAppState()
@@ -87,5 +110,6 @@ class VisualDupeScanEndToEndTest : TimedTest() {
             .map { group -> group.members.map { it.name }.toSet() }
             .toSet()
         assertEquals(expected, grouped)
+        assertEquals("ffmpeg processes left behind", emptyList<String>(), programsLeftRunning())
     }
 }

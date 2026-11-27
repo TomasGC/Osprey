@@ -81,7 +81,7 @@ class UnreadableFilesEndToEndTest : TimedTest() {
     fun `without ffmpeg the scan says so, in its summary and for each file`() {
         file("photo.heic")
         val nothing = Files.createDirectory(root.resolve("empty path"))
-        val command = appCommand("app.osprey.desktop.ScanWithoutToolsKt", library.toString(), historyDir.path)
+        val command = appCommand("app.osprey.desktop.ScanInChildKt", library.toString(), historyDir.path)
         val child = ProcessBuilder(command).inheritIO().apply { environment()["PATH"] = nothing.toString() }.start()
 
         assertTrue("the child did not end", child.waitFor(WAIT_SECONDS, TimeUnit.SECONDS))
