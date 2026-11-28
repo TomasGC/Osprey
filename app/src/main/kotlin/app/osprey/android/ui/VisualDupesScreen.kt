@@ -24,7 +24,7 @@ import app.osprey.android.VisualDupeGroupUi
 import app.osprey.filesystem.FileHandle
 
 /**
- * The POC's Visual Dupes tab: scan (can take a minute or two), stats chips, a card grid per
+ * The POC's Visual Dupes tab: scan, stats chips, a card grid per
  * group, and a fullscreen preview -- the one action that stays review-before-apply, never
  * auto-applied, since perceptual similarity can still be wrong.
  */
@@ -37,7 +37,7 @@ fun VisualDupesScreen(state: AndroidAppState, yearDir: FileHandle) {
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         Row {
             Button(onClick = { controller.onScan(yearDir, state.selectedYear) }, enabled = !controller.scanning) {
-                Text(if (controller.scanning) "Scanning..." else "Scan (can take a minute or two)")
+                Text(if (controller.scanning) "Scanning..." else "Scan")
             }
         }
         Spacer(Modifier.height(12.dp))

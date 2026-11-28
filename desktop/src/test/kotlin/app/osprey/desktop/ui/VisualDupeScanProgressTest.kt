@@ -94,7 +94,7 @@ class VisualDupeScanProgressTest : TimedTest() {
         state.selectedTab = ActionTab.VISUAL
         setContent { OspreyApp(state) }
 
-        onNodeWithText("Scan (can take a minute or two)").performClick()
+        onNodeWithText("Scan").performClick()
         awaitStarted(workers)
         assertProgress(1)
 

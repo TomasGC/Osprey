@@ -70,7 +70,7 @@ class VisualDupeScanEndToEndTest : TimedTest() {
         setContent { OspreyApp(state) }
 
         onNodeWithText("Visual Dupes").performClick()
-        onNodeWithText("Scan (can take a minute or two)").performClick()
+        onNodeWithText("Scan").performClick()
         val finished = runBlocking {
             withTimeout(TimeUnit.SECONDS.toMillis(SCAN_WAIT_SECONDS)) {
                 state.jobs.entries.first { entries ->
