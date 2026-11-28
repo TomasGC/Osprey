@@ -53,6 +53,19 @@ class PixelBufferCodecTest : TimedTest() {
         }
     }
 
+    /** A BMP with one byte changed, where its pixels start: ImageIO then throws instead of answering nothing. */
+    private fun damaged(): ByteArray = gradient("bmp").also { it[13] = 181.toByte() }
+
+    @Test
+    fun `a damaged picture that makes the reader throw is no picture`() {
+        val file = Files.write(tempDir.resolve("damaged.jpg"), damaged())
+
+        for (maxSide in listOf(null, 16)) {
+            assertNull("$maxSide", decodeImagePixelBuffer(file, maxSide))
+            assertNull("$maxSide", decodeBytesPixelBuffer(damaged(), maxSide))
+        }
+    }
+
     @Test
     fun `bytes are decoded without ImageIO's cache on disk`() {
         val png = pngBytes(8, 6)

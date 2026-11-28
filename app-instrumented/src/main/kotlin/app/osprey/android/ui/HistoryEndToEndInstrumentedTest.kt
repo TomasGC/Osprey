@@ -176,6 +176,26 @@ class HistoryEndToEndInstrumentedTest {
     }
 
     @Test
+    fun aFileVisualDupesCannotReadIsNamedOnTheRunPage() {
+        val fs = FakeFileSystemRepository()
+        fs.addFile(fs.addFolder(fs.root, "2021"), "broken.jpg")
+        val state = launch(fs)
+        composeRule.setContent { OspreyApp(state) }
+
+        openDrawer()
+        click("Visual Dupes")
+        click("Scan")
+        waitForJobs(state)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Visual Dupes 2021 scan: 0 groups, 1 file could not be read").assertExists()
+        openHistoryFromTheDrawer()
+        composeRule.onNode(hasText("Visual Dupes 2021 scan") and hasClickAction()).performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("2021/broken.jpg: FAILED: could not be read").assertExists()
+    }
+
+    @Test
     fun aStandardizeRunLeavesAVideoShotInAnotherTimezoneAloneOnTheNextScan() {
         val fs = FakeFileSystemRepository()
         val year = fs.addFolder(fs.root, "2021")

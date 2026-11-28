@@ -90,7 +90,8 @@ class VisualDupePlanner(
             }
             .sortedByDescending { it.size }
 
-        return VisualDupePlan(groups)
+        val read = items.map { it.entry.name }.toSet()
+        return VisualDupePlan(groups, files.map { it.name }.filterNot { it in read }.sorted())
     }
 
     /**

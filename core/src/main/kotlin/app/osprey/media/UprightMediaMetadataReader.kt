@@ -14,6 +14,8 @@ class UprightMediaMetadataReader(
 
     override fun captureDateTime(entry: FileHandle): MediaDate? = decoder.captureDateTime(entry)
 
+    override fun missingTool(): String? = decoder.missingTool()
+
     override fun decodeFrame(entry: FileHandle, maxSide: Int?): PixelBuffer? =
         decoder.decodeFrame(entry, maxSide)?.oriented(orientations.orientationOf(entry))
 

@@ -8,6 +8,7 @@ import app.osprey.actions.visual.MoveDupsResult
 import app.osprey.actions.visual.VisualDupePlanner
 import app.osprey.actions.visual.moveUncheckedToTrash
 import app.osprey.actions.visual.retryVisualDupes
+import app.osprey.actions.visual.scanOutcome
 import app.osprey.filesystem.FileHandle
 import app.osprey.filesystem.FileSystemRepository
 import app.osprey.history.RetryPlanner
@@ -56,7 +57,7 @@ class VisualDupesController(
                 groups = toUiGroups(plan.groups)
                 scannedDir = yearDir
                 scannedScope = scope
-                JobOutcome("$label scan: ${plan.groups.size} groups")
+                control.underFolder(scope).scanOutcome("$label scan", plan, mediaMetadataReader::missingTool)
             }
         }
     }

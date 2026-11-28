@@ -9,12 +9,12 @@ import app.osprey.jobs.JobState
 import app.osprey.media.FakeMediaMetadataReader
 import app.osprey.media.MediaMetadataReader
 import app.osprey.media.PixelBuffer
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 
 class VisualDupesControllerTest {
 
@@ -235,5 +235,18 @@ class VisualDupesControllerTest {
     private companion object {
         const val SIDE = 8
         const val STEP = 3
+    }
+
+    @Test
+    fun `a scan lists the files it could not read in its History run, under the year`() {
+        picture("a.jpg")
+        picture("bb.jpg")
+        fs.addFile(year, "broken.jpg", "x".toByteArray())
+
+        controller.onScan(year, "2019")
+
+        val job = jobs.entries.value.last().state as JobState.Finished
+        assertEquals("Visual Dupes 2019 scan: 1 groups, 1 file could not be read", job.outcome.summary)
+        assertEquals(listOf("2019/broken.jpg"), history.runs().single().files.map { it.path })
     }
 }

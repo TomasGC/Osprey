@@ -9,12 +9,12 @@ import app.osprey.jobs.JobState
 import app.osprey.media.MediaDate
 import app.osprey.media.MediaMetadataReader
 import app.osprey.media.PixelBuffer
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 private const val WAIT_SECONDS = 20L
 private const val PHOTOS = 12
@@ -90,5 +90,20 @@ class VisualDupeScanIntegrationMockTest : TimedTest() {
         val run = harness.runsAfterRestart().single()
         assertEquals(RunState.Stopped, run.state)
         assertEquals("Visual Dupes 2021 scan: stopped", run.summary)
+    }
+
+    @Test
+    fun `files that cannot be read are in the History after a new launch, and the run is failed`() {
+        photos()
+        val launch = harness.launch()
+        val visual = controller(launch, harness.reader)
+
+        visual.onScan(harness.yearHandle(), "2021")
+        launch.awaitJobs()
+
+        val run = harness.runsAfterRestart().single()
+        assertEquals(RunState.Failed, run.state)
+        assertEquals("Visual Dupes 2021 scan: 0 groups, $PHOTOS files could not be read", run.summary)
+        assertEquals((0 until PHOTOS).map { "2021/photo$it.jpg" }.sorted(), run.files.map { it.path })
     }
 }
