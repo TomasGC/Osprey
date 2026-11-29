@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   kotlin-pipeline:
-    uses: TomasGC/Condor/.github/workflows/kotlin-push-ci.yml@v1
+    uses: TomasGC/Condor/.github/workflows/kotlin-push-ci.yml@v2
     secrets: inherit
     with:
       app-name: osprey
@@ -30,8 +30,7 @@ jobs:
       coverage-xml-path: app/build/reports/kover/reportMerged.xml
       # The real photos of the private Osprey-fixtures repository (#76, Condor#25): read with a deploy key held by the
       # `fixtures` environment, which only feature/**, bugfix/** and main can use. A missing folder fails the run.
-      # ffmpeg decodes the HEIC photos and the video frames the desktop tests read.
-      install-ffmpeg: true
+      # Tools and variables, ffmpeg among them, are in .github/condor.yml.
       fixtures-repo: TomasGC/Osprey-fixtures
       require-fixtures: true
       fixtures-environment: fixtures
