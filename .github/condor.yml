@@ -1,0 +1,6 @@
+# What Condor's Kotlin pipeline needs to know about this project; the schema is in Condor's README.
+tools:
+  # ffmpeg and ffprobe decode the HEIC photos and the video frames the desktop tests read; Android needs neither.
+  ffmpeg:
+    jobs: [unit, integration-mock, integration-real, coverage, windows, linux]
+    script: .github/tools/ffmpeg.sh
