@@ -1,0 +1,110 @@
+package app.osprey.android.ui
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.osprey.android.AndroidAppState
+import app.osprey.filesystem.FakeFileSystemRepository
+import app.osprey.history.InMemoryJobHistoryStore
+import app.osprey.history.RunState
+import app.osprey.jobs.JobQueue
+import app.osprey.media.FakeMediaMetadataReader
+import app.osprey.settings.MediaSettings
+import app.osprey.settings.SettingsStore
+import java.time.Instant
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+private const val MENU_ENTRY = "⚙ Settings"
+private val T0: Instant = Instant.parse("2019-05-04T12:00:00Z")
+
+/** The Back button around the menu, in the real app shell over the core fakes. */
+@RunWith(AndroidJUnit4::class)
+class DrawerBackInstrumentedTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    private val history = InMemoryJobHistoryStore()
+
+    private val settings = object : SettingsStore {
+        override fun load(): MediaSettings = MediaSettings()
+
+        override fun save(settings: MediaSettings) = Unit
+
+        override fun hasSavedSettings(): Boolean = false
+    }
+
+    private fun appState(): AndroidAppState {
+        val fs = FakeFileSystemRepository()
+        val jobs = JobQueue(CoroutineScope(SupervisorJob() + Dispatchers.Default))
+        val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { null }, {}, history)
+        state.openLibrary(fs.root)
+        return state
+    }
+
+    private fun show(state: AndroidAppState) {
+        composeRule.setContent { OspreyApp(state) }
+        composeRule.waitForIdle()
+    }
+
+    private fun openMenu() {
+        composeRule.onNodeWithText("☰").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(MENU_ENTRY).assertIsDisplayed()
+    }
+
+    private fun pressBack() {
+        composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+        composeRule.waitForIdle()
+    }
+
+    @Test
+    fun backWithTheMenuOpenClosesTheMenuAndStaysInTheApp() {
+        show(appState())
+        openMenu()
+
+        pressBack()
+
+        assertFalse("Back left the app", composeRule.activity.isFinishing)
+        composeRule.onNodeWithText(MENU_ENTRY).assertIsNotDisplayed()
+    }
+
+    @Test
+    fun backWithTheMenuClosedStillLeavesTheApp() {
+        show(appState())
+
+        pressBack()
+
+        assertTrue("Back did not leave the app", composeRule.activity.isFinishing)
+    }
+
+    @Test
+    fun backClosesTheMenuBeforeTheRunOpenedBehindIt() {
+        val id = history.begin("Rename", T0)
+        history.start(id, T0)
+        history.finish(id, RunState.Done, "Rename apply: 1 done", T0.plusSeconds(4))
+        val state = appState()
+        state.toggleHistory()
+        state.historyScreen.refresh()
+        state.historyScreen.press(id)
+        show(state)
+        composeRule.onNodeWithText("Back").assertIsDisplayed()
+        openMenu()
+
+        pressBack()
+
+        composeRule.onNodeWithText(MENU_ENTRY).assertIsNotDisplayed()
+        composeRule.onNodeWithText("Back").assertIsDisplayed()
+    }
+}
