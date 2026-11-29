@@ -111,6 +111,7 @@ fun OspreyApp(state: AndroidAppState) {
             }
             ReorgReviewHost(state)
         }
+        CloseDrawerOnBack(drawerState, scope)
     }
 }
 

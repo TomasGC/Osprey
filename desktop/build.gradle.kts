@@ -25,7 +25,7 @@ dependencies {
 
     constraints {
         // ui-test-junit4 brings Truth, which asks for Guava 28.1-android (two known CVEs, flagged by the dependency
-        // scan); this one is the latest stable and is only on the test classpath.
+        // scan); this one is the latest stable and is only on the test classpath. Look again on 2027-01-05.
         testImplementation("com.google.guava:guava:33.8.0-jre")
     }
 }

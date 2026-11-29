@@ -20,6 +20,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -135,7 +136,12 @@ private fun SwipeableRun(run: RunRecord, view: HistoryView, zone: ZoneId, contro
     SwipeToDismissBox(
         state = swipe,
         enableDismissFromEndToStart = false,
-        backgroundContent = { Box(Modifier.fillMaxSize().background(DANGER)) },
+        // Drawn only during a swipe: at rest it showed at the card's corners and behind its checkbox.
+        backgroundContent = {
+            if (swipe.dismissDirection != SwipeToDismissBoxValue.Settled) {
+                Box(Modifier.fillMaxSize().background(DANGER, CardDefaults.shape))
+            }
+        },
     ) { RunRow(run, view, zone, controller) }
 }
 

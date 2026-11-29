@@ -68,11 +68,15 @@ object SafGrant {
 
     fun root(context: Context): DocumentFile? {
         val granted = grant(context) ?: askForOne(context)
-        return granted?.let { DocumentFile.fromTreeUri(context, it.uri) }?.takeIf { it.isDirectory }
+        return granted?.let { DocumentFile.fromTreeUri(context, it.uri) }
     }
 
+    /** A grant on a folder that is gone is not one: taking it would skip the folder tests instead of asking anew. */
     private fun grant(context: Context): UriPermission? =
-        context.contentResolver.persistedUriPermissions.firstOrNull { it.isReadPermission && it.isWritePermission }
+        context.contentResolver.persistedUriPermissions.firstOrNull {
+            it.isReadPermission && it.isWritePermission &&
+                DocumentFile.fromTreeUri(context, it.uri)?.isDirectory == true
+        }
 
     private fun askForOne(context: Context): UriPermission? =
         if (InstrumentationRegistry.getArguments().getString(PICKER_ARGUMENT) == "1") grantFromPicker(context) else null

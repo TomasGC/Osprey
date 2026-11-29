@@ -1,6 +1,9 @@
 package app.osprey.android.ui
 
+import android.graphics.Color
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
@@ -8,11 +11,13 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
@@ -34,6 +39,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 private val T0: Instant = Instant.parse("2019-05-04T12:00:00Z")
+
+/** How far red must lead the other channels for a pixel to count as the swipe background showing. */
+private const val RED_LEAD = 40
+
+private const val SWIPE_PX = 200f
 
 /**
  * The Android History screen (#79) with the real composable over an in-memory history. Like the desktop test, it
@@ -80,6 +90,50 @@ class HistoryScreenInstrumentedTest {
     private fun click(text: String) {
         composeRule.onNodeWithText(text).performClick()
         composeRule.waitForIdle()
+    }
+
+    private fun redPixels(): Int {
+        val image = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        val pixels = IntArray(image.width * image.height)
+        image.getPixels(pixels, 0, image.width, 0, 0, image.width, image.height)
+        return pixels.count { Color.red(it) - maxOf(Color.green(it), Color.blue(it)) > RED_LEAD }
+    }
+
+    private fun oneDoneRun() = ended("Rename", RunState.Done, "Rename apply: 1 done")
+
+    @Test
+    fun aRunAtRestShowsNoRedAroundItsCard() {
+        oneDoneRun()
+
+        screen()
+
+        assertEquals(0, redPixels())
+    }
+
+    @Test
+    fun aCheckedRunShowsNoRedBehindItsCheckbox() {
+        oneDoneRun()
+        screen()
+
+        composeRule.onNodeWithText("Rename").performTouchInput { longClick() }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithContentDescription("Select Rename").assertIsOn()
+        assertEquals(0, redPixels())
+    }
+
+    @Test
+    fun aRunBeingSwipedShowsRedBehindIt() {
+        oneDoneRun()
+        screen()
+
+        composeRule.onNodeWithText("Rename").performTouchInput {
+            down(centerLeft)
+            moveBy(Offset(SWIPE_PX, 0f))
+        }
+        composeRule.waitForIdle()
+
+        assertTrue("no red behind the swiped run", redPixels() > 0)
     }
 
     @Test

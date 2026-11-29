@@ -58,15 +58,35 @@ class SafGrantInstrumentedTest {
         )
         assumeTrue(SKIP_NOT_SHARED, SafGrant.sharesStorageWithShell)
         val grant = SafGrant.grantFromPicker(context)
-        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        // Behind the grant's back: the provider is not told, so the grant stays held with nothing under it.
-        device.executeShellCommand("find ${SafGrant.flowFolders(device).joinToString(" ")} -prune -exec rm -rf {} +")
-        assertTrue("the folder is still there", SafGrant.flowFolders(device).isEmpty())
+        removeFlowFoldersBehindTheGrantsBack()
 
         SafGrant.cleanUp(context)
 
         val held = context.contentResolver.persistedUriPermissions.map { it.uri }
         assertTrue("the grant is still held: $held", grant.uri !in held)
+    }
+
+    @Test
+    fun aGrantWhoseFolderIsGoneIsPassedOverForANewOne() {
+        // Taken for the work folder, it would make every folder test skip while the run still reports OK.
+        assumeTrue(
+            "Pass -e ${SafGrant.PICKER_ARGUMENT} 1 to run this: it takes a new grant from the system picker.",
+            InstrumentationRegistry.getArguments().getString(SafGrant.PICKER_ARGUMENT) == "1",
+        )
+        assumeTrue(SKIP_NOT_SHARED, SafGrant.sharesStorageWithShell)
+        SafGrant.grantFromPicker(context)
+        removeFlowFoldersBehindTheGrantsBack()
+
+        val root = SafGrant.root(context)
+
+        assertTrue("no usable folder: $root", root != null && root.isDirectory)
+    }
+
+    /** The provider is not told, so the grant stays held with nothing under it. */
+    private fun removeFlowFoldersBehindTheGrantsBack() {
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        device.executeShellCommand("find ${SafGrant.flowFolders(device).joinToString(" ")} -prune -exec rm -rf {} +")
+        assertTrue("the folder is still there", SafGrant.flowFolders(device).isEmpty())
     }
 
     @Test
