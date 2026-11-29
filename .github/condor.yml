@@ -4,3 +4,7 @@ tools:
   ffmpeg:
     jobs: [unit, integration-mock, integration-real, coverage, windows, linux]
     script: .github/tools/ffmpeg.sh
+env:
+  # The unit tests run on a second time zone (the coverage job runs them again on UTC), half an hour off a whole hour.
+  unit:
+    JAVA_TOOL_OPTIONS: -Duser.timezone=Asia/Kolkata
