@@ -1,7 +1,7 @@
 package app.osprey.actions.visual
 
-import app.osprey.jobs.RecordingJobControl
 import app.osprey.filesystem.FakeFileSystemRepository
+import app.osprey.jobs.RecordingJobControl
 import app.osprey.media.FakeMediaMetadataReader
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -274,5 +274,35 @@ class VisualDupePlannerTest {
         assertTrue(logs.any { it.contains("BURST SET, keeping all 2 frames") })
         assertTrue(logs.any { it.contains("KEEP (burst frame) img_0001_burst1.jpg") })
         assertTrue(logs.any { it.contains("~dup (matches the burst) dsc_0815.jpg") })
+    }
+
+    @Test
+    fun `the plan names the files that gave no picture, whatever the number of workers`() {
+        val fs = FakeFileSystemRepository()
+        val reader = FakeMediaMetadataReader()
+        reader.setFrame(fs.addFile(fs.root, "good.jpg"), noisePixelBuffer(seed = 1))
+        listOf("zz.jpg", "broken.jpg", "clip.mp4").forEach { fs.addFile(fs.root, it) }
+        fs.addFile(fs.root, "notes.txt")
+        val threadSafe = object : app.osprey.media.MediaMetadataReader by reader {
+            override fun decodeFrame(entry: app.osprey.filesystem.FileHandle, maxSide: Int?) =
+                synchronized(reader) { reader.decodeFrame(entry, maxSide) }
+        }
+
+        for (workers in listOf(1, 3)) {
+            val plan = VisualDupePlanner(fs, threadSafe, workers).plan(fs.root)
+
+            assertEquals("$workers", listOf("broken.jpg", "clip.mp4", "zz.jpg"), plan.unreadable)
+        }
+    }
+
+    @Test
+    fun `a stopped scan names no file`() {
+        val fs = FakeFileSystemRepository()
+        listOf("a.jpg", "b.jpg").forEach { fs.addFile(fs.root, it) }
+
+        val plan = VisualDupePlanner(fs, FakeMediaMetadataReader())
+            .plan(fs.root, control = RecordingJobControl(stopAfterReports = 1))
+
+        assertEquals(emptyList<String>(), plan.unreadable)
     }
 }

@@ -11,15 +11,15 @@ import app.osprey.jobs.JobState
 import app.osprey.media.MediaDate
 import app.osprey.media.MediaMetadataReader
 import app.osprey.media.PixelBuffer
-import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.Path
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Path
 
 class VisualDupesControllerTest : TimedTest() {
 
@@ -250,5 +250,31 @@ class VisualDupesControllerTest : TimedTest() {
     private companion object {
         const val SIDE = 8
         const val STEP = 3
+    }
+
+    @Test
+    fun `a scan lists the files it could not read in its History run, under the year`() {
+        val partly = object : MediaMetadataReader {
+            override fun captureDateTime(entry: FileHandle): MediaDate? = null
+
+            override fun decodeFrame(entry: FileHandle, maxSide: Int?): PixelBuffer? =
+                if ((entry as PathHandle).path.fileName.toString() == "broken.jpg") {
+                    null
+                } else {
+                    SamePictureReader.decodeFrame(entry, maxSide)
+                }
+        }
+        val scanning = VisualDupesController(DesktopFileSystemRepository(), partly, jobs) {
+            TrashLocation(PathHandle(library), "2019")
+        }
+        listOf("a.jpg", "b.jpg", "broken.jpg").forEach { Files.writeString(year.resolve(it), it) }
+
+        scanning.onScan(yearDir, "2019")
+
+        val job = jobs.entries.value.last().state as JobState.Finished
+        assertEquals("Visual Dupes 2019 scan: 1 groups, 1 file could not be read", job.outcome.summary)
+        assertEquals(1, job.outcome.failures)
+        assertEquals(listOf("2019/broken.jpg"), history.runs().single().files.map { it.path })
+        assertEquals(2, scanning.groupsIn(yearDir).single().members.size)
     }
 }

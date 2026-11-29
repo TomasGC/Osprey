@@ -14,14 +14,19 @@ class HeicGrid(val width: Int, val height: Int, val cropX: Int, val cropY: Int, 
 /** The first tile grid in [json] (`ffprobe -show_stream_groups -of json`), or null when the file has none. */
 @Suppress("SwallowedException") // text that is not ffprobe's JSON means no grid, and the plain command is tried
 fun parseHeicGrid(json: String): HeicGrid? = try {
-    val groups = JSONObject(json).optJSONArray("stream_groups")
-    groups?.let { list -> (0 until list.length()).firstNotNullOfOrNull { gridOf(list.optJSONObject(it)) } }
+    tileGridGroups(JSONObject(json)).firstNotNullOfOrNull(::gridOf)
 } catch (ignored: JSONException) {
     null
 }
 
-private fun gridOf(group: JSONObject?): HeicGrid? {
-    if (group?.optString("type") != TILE_GRID) return null
+/** The stream groups of ffprobe's answer [root] that are tile grids: the one place that knows how to find them. */
+internal fun tileGridGroups(root: JSONObject): List<JSONObject> {
+    val groups = root.optJSONArray("stream_groups") ?: return emptyList()
+    val all = (0 until groups.length()).mapNotNull { groups.optJSONObject(it) }
+    return all.filter { it.optString("type") == TILE_GRID }
+}
+
+private fun gridOf(group: JSONObject): HeicGrid? {
     val component = group.optJSONArray("components")?.optJSONObject(0) ?: return null
     val width = component.optInt("width")
     val height = component.optInt("height")

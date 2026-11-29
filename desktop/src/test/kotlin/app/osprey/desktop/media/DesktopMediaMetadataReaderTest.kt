@@ -2,16 +2,16 @@ package app.osprey.desktop.media
 
 import app.osprey.desktop.filesystem.PathHandle
 import app.osprey.desktop.testing.TimedTest
-import java.awt.image.BufferedImage
-import java.io.ByteArrayOutputStream
-import java.nio.file.Files
-import java.nio.file.Path
-import javax.imageio.ImageIO
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
+import java.nio.file.Files
+import java.nio.file.Path
+import javax.imageio.ImageIO
 
 class DesktopMediaMetadataReaderTest : TimedTest() {
 
@@ -86,5 +86,22 @@ class DesktopMediaMetadataReaderTest : TimedTest() {
 
         assertEquals(6, frame!!.width)
         assertEquals(4, frame.height)
+    }
+
+    @Test
+    fun `no tool is missing when every one of them starts`() {
+        val asked = mutableListOf<String>()
+
+        assertNull(DesktopMediaMetadataReader(starts = { asked.add(it) }).missingTool())
+        assertEquals(listOf("ffmpeg", "ffprobe"), asked)
+    }
+
+    @Test
+    fun `either tool that cannot be started is said missing`() {
+        for (absent in listOf("ffmpeg", "ffprobe")) {
+            val reader = DesktopMediaMetadataReader(starts = { it != absent })
+
+            assertEquals(absent, "ffmpeg or ffprobe not found", reader.missingTool())
+        }
     }
 }

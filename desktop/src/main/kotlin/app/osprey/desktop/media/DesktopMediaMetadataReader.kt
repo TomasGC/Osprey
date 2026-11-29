@@ -11,6 +11,14 @@ import app.osprey.media.MediaDateSource
 import app.osprey.media.MediaMetadataReader
 import app.osprey.media.PixelBuffer
 import java.nio.file.Path
+import java.time.Duration
+
+private const val TOOL_TIMEOUT_SECONDS = 10L
+private val TOOL_TIMEOUT: Duration = Duration.ofSeconds(TOOL_TIMEOUT_SECONDS)
+private val TOOLS = listOf("ffmpeg", "ffprobe")
+
+/** True when [tool] can be started and says its version. */
+private fun toolStarts(tool: String): Boolean = processOutput(listOf(tool, "-version"), TOOL_TIMEOUT) != null
 
 /**
  * Real [MediaMetadataReader] for plain Windows/Unix paths: EXIF via `metadata-extractor`
@@ -19,7 +27,12 @@ import java.nio.file.Path
  * on PATH the POC already required, bundling them is explicitly out of scope (#10). A HEIC photo is decoded
  * by `ffmpeg` too ([decodeHeicPixelBuffer]): `ImageIO` has no reader for it.
  */
-class DesktopMediaMetadataReader(private val heicRenderer: HeicRenderer = FfmpegHeicRenderer) : MediaMetadataReader {
+class DesktopMediaMetadataReader(
+    private val heicRenderer: HeicRenderer = FfmpegHeicRenderer,
+    private val starts: (tool: String) -> Boolean = ::toolStarts,
+) : MediaMetadataReader {
+
+    override fun missingTool(): String? = "ffmpeg or ffprobe not found".takeUnless { TOOLS.all(starts) }
 
     override fun captureDateTime(entry: FileHandle): MediaDate? {
         val path = entry.path()
@@ -35,7 +48,7 @@ class DesktopMediaMetadataReader(private val heicRenderer: HeicRenderer = Ffmpeg
         return when (extensionOf(path)) {
             in heicExtensions -> decodeHeicPixelBuffer(path, maxSide, heicRenderer)
             in imageExtensions -> decodeImagePixelBuffer(path, maxSide)
-            in videoExtensions -> extractVideoFramePng(path)?.let { decodePngPixelBuffer(it, maxSide) }
+            in videoExtensions -> extractVideoFramePng(path)?.let { decodeBytesPixelBuffer(it, maxSide) }
             else -> null
         }
     }

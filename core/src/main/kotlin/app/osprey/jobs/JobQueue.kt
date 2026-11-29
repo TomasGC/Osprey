@@ -104,14 +104,18 @@ class JobQueue(
         job.outcome.complete(outcome)
     }
 
-    @Suppress("TooGenericExceptionCaught") // A job is arbitrary planner code: whatever it throws ends that job only.
+    // A job is arbitrary planner code: whatever it throws ends that job only, and a job that ran out of memory must not
+    // take the queue with it (#87). Other errors still propagate: they are not something to carry on from.
+    @Suppress("TooGenericExceptionCaught", "SwallowedException")
     private fun execute(job: Pending): JobOutcome = try {
         job.work(Control(job))
     } catch (e: Exception) {
         JobOutcome(summary = "${job.name} failed: ${e.message ?: e::class.simpleName}", failures = 1)
+    } catch (e: OutOfMemoryError) {
+        JobOutcome(summary = "${job.name} failed: not enough memory", failures = 1)
     }
 
-    /** Removes the job if it is still waiting; otherwise asks it to stop after the file it is on. */
+    /** Removes the job if it is still waiting; otherwise asks it to stop after the files it is on. */
     fun stop(id: Long) {
         val removed = synchronized(lock) { active[id]?.takeIf { stopLocked(it) } } ?: return
         val outcome = JobOutcome("${removed.name}: stopped before it started", stopped = true)

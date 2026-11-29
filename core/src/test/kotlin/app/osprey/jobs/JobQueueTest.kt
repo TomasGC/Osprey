@@ -241,6 +241,18 @@ class JobQueueTest {
     }
 
     @Test
+    fun `a job that runs out of memory fails and the queue goes on`() {
+        val broken = queue.enqueue("Scan") { throw OutOfMemoryError("Java heap space") }
+        val next = queue.enqueue("Trash") { JobOutcome("Trash: done") }
+
+        val outcome = waitFor { broken.await() }
+
+        assertEquals("Scan failed: not enough memory", outcome.summary)
+        assertEquals(1, outcome.failures)
+        assertEquals("Trash: done", waitFor { next.await() }.summary)
+    }
+
+    @Test
     fun `a job that throws without a message is named by the kind of error`() {
         val broken = queue.enqueue("Reorg") { throw IllegalStateException() }
 

@@ -13,13 +13,9 @@ private const val START_TIMEOUT_SECONDS = 90L
 private const val READ_END_SECONDS = 10L
 
 /** The command that runs [mainClass] (a `main` of the e2e source set) in a new JVM with the e2e classpath. */
-fun appCommand(mainClass: String, vararg args: String): List<String> = listOf(
-    Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-    "-cp",
-    System.getProperty("osprey.e2e.classpath"),
-    mainClass,
-    *args,
-)
+fun appCommand(mainClass: String, vararg args: String, jvmOptions: List<String> = emptyList()): List<String> =
+    listOf(Path.of(System.getProperty("java.home"), "bin", "java").toString()) + jvmOptions +
+        listOf("-cp", System.getProperty("osprey.e2e.classpath"), mainClass, *args)
 
 /** The child's side of the handshake: says [line], then blocks for good, so the parent decides what happens next. */
 fun blockAfterSaying(line: String) {

@@ -8,6 +8,7 @@ import app.osprey.actions.visual.MoveDupsResult
 import app.osprey.actions.visual.VisualDupePlanner
 import app.osprey.actions.visual.moveUncheckedToTrash
 import app.osprey.actions.visual.retryVisualDupes
+import app.osprey.actions.visual.scanOutcome
 import app.osprey.filesystem.FileHandle
 import app.osprey.filesystem.FileSystemRepository
 import app.osprey.history.RetryPlanner
@@ -49,14 +50,14 @@ class VisualDupesController(
         scanning = true
         val label = scopedName("Visual Dupes", scope)
         jobs.enqueue("$label scan", onDone = { scanning = false }, writes = false) { control ->
-            val plan = VisualDupePlanner(fs, mediaMetadataReader).plan(yearDir, control = control)
+            val plan = VisualDupePlanner(fs, mediaMetadataReader, scanWorkers()).plan(yearDir, control = control)
             if (control.shouldStop()) {
                 JobOutcome("$label scan: stopped", stopped = true)
             } else {
                 groups = toUiGroups(plan.groups)
                 scannedDir = yearDir
                 scannedScope = scope
-                JobOutcome("$label scan: ${plan.groups.size} groups")
+                control.underFolder(scope).scanOutcome("$label scan", plan, mediaMetadataReader::missingTool)
             }
         }
     }
