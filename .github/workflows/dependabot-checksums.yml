@@ -11,6 +11,7 @@ on:
 permissions:
   contents: write   # used by the commit job only; the jobs that build ask for read
   actions: write    # to start Push-CI
+  statuses: write   # to show its result on the pull request
 
 concurrency:
   group: dependabot-checksums-${{ github.ref }}
