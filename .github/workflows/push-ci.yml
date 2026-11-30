@@ -1,6 +1,8 @@
 name: Push-CI
 
 on:
+  # Started on a Dependabot branch by dependabot-checksums.yml, once its checksums are recorded.
+  workflow_dispatch:
   push:
     branches:
       - 'feature/**'
@@ -12,7 +14,8 @@ concurrency:
 
 jobs:
   kotlin-pipeline:
-    uses: TomasGC/Condor/.github/workflows/kotlin-push-ci.yml@v2
+    # @main until Condor v2.1.0 is released, then back to @v2 (Condor#28)
+    uses: TomasGC/Condor/.github/workflows/kotlin-push-ci.yml@main
     secrets: inherit
     with:
       app-name: osprey
