@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.osprey.android.ActionTab
 import app.osprey.android.AndroidAppState
 import app.osprey.filesystem.FakeFileSystemRepository
 import app.osprey.jobs.JobQueue
@@ -56,12 +57,12 @@ class DrawerInstrumentedTest {
         override fun hasSavedSettings(): Boolean = false
     }
 
-    private fun showDrawer(onOpenHistory: () -> Unit = {}) {
+    private fun showDrawer(withLibrary: Boolean = true, onOpenHistory: () -> Unit = {}) {
         val fs = FakeFileSystemRepository()
         fs.addFolder(fs.root, "2021")
         val jobs = JobQueue(CoroutineScope(SupervisorJob() + Dispatchers.Default))
         val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { null }, {})
-        state.openLibrary(fs.root)
+        if (withLibrary) state.openLibrary(fs.root)
         composeRule.setContent {
             ShortScreen {
                 DrawerContent(
@@ -92,5 +93,25 @@ class DrawerInstrumentedTest {
         composeRule.waitForIdle()
 
         assertEquals(1, opened)
+    }
+
+    @Test
+    fun withoutAnOutputFolderTheDrawerOffersOnlySettings() {
+        showDrawer(withLibrary = false)
+
+        composeRule.onNodeWithText("⚙ Settings").assertExists()
+        ActionTab.entries.forEach { composeRule.onNodeWithText(it.label).assertDoesNotExist() }
+        composeRule.onNodeWithText("🗑 Trash").assertDoesNotExist()
+        composeRule.onNodeWithText("🕘 History").assertDoesNotExist()
+    }
+
+    @Test
+    fun withAnOutputFolderTheDrawerOffersTheActionsTrashAndHistory() {
+        showDrawer()
+
+        composeRule.onNodeWithText("⚙ Settings").assertExists()
+        composeRule.onNodeWithText("🗑 Trash").assertExists()
+        composeRule.onNodeWithText("🕘 History").assertExists()
+        ActionTab.entries.forEach { composeRule.onNodeWithText(it.label).assertExists() }
     }
 }
