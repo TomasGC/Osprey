@@ -14,8 +14,7 @@ concurrency:
 
 jobs:
   kotlin-pipeline:
-    # @main until Condor v2.1.0 is released, then back to @v2 (Condor#28)
-    uses: TomasGC/Condor/.github/workflows/kotlin-push-ci.yml@main
+    uses: TomasGC/Condor/.github/workflows/kotlin-push-ci.yml@v2
     secrets: inherit
     with:
       app-name: osprey
