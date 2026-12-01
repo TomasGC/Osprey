@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.UriPermission
 import android.net.Uri
+import android.os.Build
 import android.os.Process
 import android.provider.DocumentsContract
 import androidx.documentfile.provider.DocumentFile
@@ -29,6 +30,12 @@ private const val BREADCRUMB_ID = "breadcrumb_text"
 private const val ROOTS_LIST_ID = "roots_list"
 private const val ROOT_TITLE_ID = "android:id/title"
 private const val IMAGE_BUTTON = "android.widget.ImageButton"
+private const val ROOT_SUMMARY_ID = "android:id/summary"
+
+// Android 10's picker has no path bar to reach the storage root with, keeps New folder in its menu, where it has no id
+// of its own, and is already inside a folder it has just made.
+private const val NEW_FOLDER_LABEL = "menu_create_dir"
+private val isOldPicker = Build.VERSION.SDK_INT < Build.VERSION_CODES.R
 
 private const val FOLDER_PREFIX = "osprey_instrumented_"
 private const val STORAGE_ROOT = "/sdcard"
@@ -47,7 +54,8 @@ private const val POSITIVE_BUTTON = "android:id/button1"
  * The folder the SAF tests work in. A persisted read+write grant already on the device is reused (a phone's
  * one-time manual grant). With none, `-e grantViaPicker 1` makes the app ask for one: menu -> Settings -> Add folder ->
  * the system picker -> New folder -> Use this folder -> Allow, the way a person does it. With neither, null
- * (the tests skip). The picker is driven by resource ids, never by labels, so the phone's language does not matter.
+ * (the tests skip). The picker is driven by resource ids, and where there is none by its own text resource, so the
+ * phone's language does not matter.
  */
 object SafGrant {
     const val PICKER_ARGUMENT = "grantViaPicker"
@@ -98,15 +106,21 @@ object SafGrant {
         click(device, By.text("⚙ Settings"))
         click(device, By.text("Add folder"))
         device.wait(Until.hasObject(By.pkg(picker)), WAIT_MS)
-        // The picker opens where it was last left: go to the storage root, the first crumb, so the folder is made
-        // there. On a volume, open the list of roots and take the volume's.
-        if (onVolume) openRemovableVolume(device, picker) else click(device, By.res(picker, BREADCRUMB_ID))
+        // The picker opens where it was last left: go to the storage root, so the folder is made there.
+        if (onVolume) openRemovableVolume(device, picker) else openSharedStorage(device, picker)
         val name = "$FOLDER_PREFIX${System.currentTimeMillis()}"
-        click(device, By.res(picker, NEW_FOLDER_ID))
+        openNewFolderDialog(context, device, picker)
         device.wait(Until.findObject(By.clazz("android.widget.EditText")), WAIT_MS).text = name
         click(device, By.res(POSITIVE_BUTTON))
         device.wait(Until.gone(By.res(picker, DIALOG_TITLE_ID)), WAIT_MS)
-        click(device, By.text(name))
+        if (isOldPicker) {
+            // Allowing before the picker is in the folder would grant the whole storage.
+            check(device.wait(Until.hasObject(By.text(name)), WAIT_MS)) {
+                "the picker did not enter $name; on screen: ${onScreen(device)}"
+            }
+        } else {
+            click(device, By.text(name))
+        }
         click(device, By.res(POSITIVE_BUTTON))
         device.wait(Until.hasObject(By.res(picker, DIALOG_TITLE_ID)), WAIT_MS)
         click(device, By.res(POSITIVE_BUTTON))
@@ -192,19 +206,51 @@ object SafGrant {
             .filter { it.isNotEmpty() && it !in NOT_VOLUMES }
             .map { "$VOLUMES_ROOT/$it" }
 
-    /**
-     * Opens the picker's list of roots (the toolbar's one image button) and takes the last: the shared storage comes
-     * first and a volume after it. Neither is read by its label, which is the device's or the volume's own name.
-     */
+    /** The storage root: the first crumb of the path bar, or, without one, its entry in the list of roots. */
+    private fun openSharedStorage(device: UiDevice, picker: String) {
+        if (!isOldPicker) {
+            click(device, By.res(picker, BREADCRUMB_ID))
+            return
+        }
+        // The first entry that shows a free space is the shared storage: Downloads shows none, a volume comes after.
+        openRoot(device, picker) { list ->
+            list.children.firstOrNull { it.hasObject(By.res(ROOT_SUMMARY_ID)) }?.findObject(By.res(ROOT_TITLE_ID))
+                ?: error("no storage in the list of roots; on screen: ${onScreen(device)}")
+        }
+    }
+
+    /** A volume comes after the shared storage in the list of roots: take the last. */
     private fun openRemovableVolume(device: UiDevice, picker: String) {
+        openRoot(device, picker) { list ->
+            val titles = list.findObjects(By.res(ROOT_TITLE_ID))
+            check(titles.size > 1) { "no volume besides the shared storage in the picker: ${titles.map { it.text }}" }
+            titles.last()
+        }
+    }
+
+    /**
+     * Opens the picker's list of roots (the toolbar's one image button) and takes the one [choose] gives. No entry is
+     * read by its label, which is the device's or the volume's own name.
+     */
+    private fun openRoot(device: UiDevice, picker: String, choose: (UiObject2) -> UiObject2) {
         click(device, By.pkg(picker).clazz(IMAGE_BUTTON))
         retrying(device, "the list of roots") {
             val roots = device.wait(Until.findObject(By.res(picker, ROOTS_LIST_ID)), WAIT_MS)
                 ?: error("the picker shows no list of roots; on screen: ${onScreen(device)}")
-            val titles = roots.findObjects(By.res(ROOT_TITLE_ID))
-            check(titles.size > 1) { "no volume besides the shared storage in the picker: ${titles.map { it.text }}" }
-            titles.last().click()
+            choose(roots).click()
         }
+    }
+
+    private fun openNewFolderDialog(context: Context, device: UiDevice, picker: String) {
+        if (!isOldPicker) {
+            click(device, By.res(picker, NEW_FOLDER_ID))
+            return
+        }
+        val resources = context.createPackageContext(picker, 0).resources
+        val label = resources.getIdentifier(NEW_FOLDER_LABEL, "string", picker)
+        check(label != 0) { "$picker has no text named $NEW_FOLDER_LABEL" }
+        device.pressMenu()
+        click(device, By.text(resources.getString(label)))
     }
 
     private fun newGrant(context: Context, before: Set<Uri>): UriPermission? =
