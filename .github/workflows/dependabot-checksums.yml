@@ -19,8 +19,7 @@ concurrency:
 
 jobs:
   checksums:
-    # @main until Condor v2.1.0 is released, then @v2 (Condor#28)
-    uses: TomasGC/Condor/.github/workflows/kotlin-record-checksums.yml@main
+    uses: TomasGC/Condor/.github/workflows/kotlin-record-checksums.yml@v2
     with:
       linux-tasks: '["build", "detekt", ":core:integrationMock", ":core:integrationReal", ":desktop:integrationMock", ":desktop:integrationReal", ":desktop:e2e", ":core:koverVerify", "koverXmlReportMerged", ":app-instrumented:assembleDebug"]'
       windows-tasks: '["build", ":desktop:e2e"]'
