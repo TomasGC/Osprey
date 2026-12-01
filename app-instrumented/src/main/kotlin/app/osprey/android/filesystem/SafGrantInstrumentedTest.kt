@@ -6,6 +6,7 @@ import androidx.documentfile.provider.DocumentFile
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -31,6 +32,45 @@ class SafGrantInstrumentedTest {
         val folder = DocumentFile.fromTreeUri(context, grant.uri)
         assertTrue("the granted tree is not a folder", folder != null && folder.isDirectory)
         assertTrue("the granted tree is not writable", folder!!.canWrite())
+    }
+
+    @Test
+    fun theFlowAlwaysTakesTheSameFolder() {
+        assumeTrue(
+            "Pass -e ${SafGrant.PICKER_ARGUMENT} 1 to run this: it takes a new grant from the system picker.",
+            InstrumentationRegistry.getArguments().getString(SafGrant.PICKER_ARGUMENT) == "1",
+        )
+
+        val first = SafGrant.grantFromPicker(context)
+        val second = SafGrant.grantFromPicker(context)
+
+        assertEquals("primary:osprey_instrumented", DocumentsContract.getTreeDocumentId(first.uri))
+        assertEquals(first.uri, second.uri)
+    }
+
+    @Test
+    fun aLeftoverFolderIsTakenAgainAndEmptiedBeforeUse() {
+        // A folder whose access was lost: in a work profile only a new grant can reach it. Here the shell could
+        // remove it first, so the flow is told not to tidy.
+        assumeTrue(
+            "Pass -e ${SafGrant.PICKER_ARGUMENT} 1 to run this: it takes a new grant from the system picker.",
+            InstrumentationRegistry.getArguments().getString(SafGrant.PICKER_ARGUMENT) == "1",
+        )
+        assumeTrue(SKIP_NOT_SHARED, SafGrant.sharesStorageWithShell)
+        SafGrant.cleanUp(context)
+        val staged = StagedPaths(UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()))
+        val file = staged.file("/sdcard/osprey_instrumented/left_over.txt")
+        val nested = staged.file("/sdcard/osprey_instrumented/old/left_over.txt")
+
+        try {
+            val grant = SafGrant.grantFromPicker(context, tidyFirst = false)
+
+            assertEquals("primary:osprey_instrumented", DocumentsContract.getTreeDocumentId(grant.uri))
+            assertFalse("still there: $file", staged.exists(file))
+            assertFalse("still there: $nested", staged.exists(nested))
+        } finally {
+            staged.removeAll()
+        }
     }
 
     @Test

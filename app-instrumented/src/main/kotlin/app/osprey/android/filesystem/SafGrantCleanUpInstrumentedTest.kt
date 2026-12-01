@@ -42,6 +42,17 @@ class SafGrantCleanUpInstrumentedTest {
     }
 
     @Test
+    fun cleaningUpRemovesTheFlowsOwnFolderWherever() {
+        val atRoot = staged.folder("/sdcard/osprey_instrumented")
+        val deeper = staged.folder("/sdcard/Pictures/osprey_instrumented")
+
+        SafGrant.cleanUp(context)
+
+        assertFalse("still there: $atRoot", staged.exists(atRoot))
+        assertFalse("still there: $deeper", staged.exists(deeper))
+    }
+
+    @Test
     fun cleaningUpRemovesFlowFoldersNestedInAStaleOne() {
         val stale = staged.folder("/sdcard/Pictures/osprey_instrumented_$stamp")
         val inner = staged.folder("$stale/osprey_instrumented_${stamp + 1}/osprey_instrumented_${stamp + 2}")

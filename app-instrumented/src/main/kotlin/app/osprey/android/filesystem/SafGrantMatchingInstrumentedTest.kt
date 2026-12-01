@@ -28,16 +28,34 @@ class SafGrantMatchingInstrumentedTest {
     }
 
     @Test
+    fun theFlowsOwnFolderIsMatchedByItsExactName() {
+        assertTrue(SafGrant.isFlowTree("primary:osprey_instrumented"))
+        assertTrue(SafGrant.isFlowTree("primary:Pictures/osprey_instrumented/x"))
+        assertTrue(SafGrant.isFlowTree("1234-ABCD:osprey_instrumented"))
+    }
+
+    @Test
     fun aTreeThatIsNotTheFlowsIsNeverMatched() {
         assertFalse(SafGrant.isFlowTree("primary:DCIM"))
         assertFalse(SafGrant.isFlowTree("primary:Pictures"))
         assertFalse(SafGrant.isFlowTree("primary:"))
         assertFalse(SafGrant.isFlowTree("primary"))
-        // The name must start a path segment, and carry the whole prefix.
+        // The name must be a whole path segment, or start one with the prefix of the numbered folders.
         assertFalse(SafGrant.isFlowTree("primary:Pictures/my_osprey_instrumented_1"))
-        assertFalse(SafGrant.isFlowTree("primary:Pictures/osprey_instrumented"))
+        assertFalse(SafGrant.isFlowTree("primary:Pictures/my_osprey_instrumented"))
+        assertFalse(SafGrant.isFlowTree("primary:Pictures/osprey_instrumented-1"))
         // Text before the colon is the volume, not a folder.
         assertFalse(SafGrant.isFlowTree("osprey_instrumented_1:DCIM"))
+    }
+
+    @Test
+    fun onlyTheFlowsOwnFolderAtTheTopOfAStorageMayBeEmptied() {
+        // Emptying removes everything in it: no parent, no numbered folder, no namesake deeper down.
+        assertTrue(SafGrant.mayBeEmptied("primary:osprey_instrumented"))
+        assertTrue(SafGrant.mayBeEmptied("1234-ABCD:osprey_instrumented"))
+        listOf("primary:", "primary", "primary:Pictures", "primary:osprey_instrumented_1",
+            "primary:Pictures/osprey_instrumented", "primary:osprey_instrumented/x", "osprey_instrumented:DCIM")
+            .forEach { assertFalse("would empty $it", SafGrant.mayBeEmptied(it)) }
     }
 
     @Test
@@ -62,5 +80,8 @@ class SafGrantMatchingInstrumentedTest {
         val refused = runCatching { SafGrant.workFolder(context, "osprey_instrumented_test") }.exceptionOrNull()
 
         assertTrue("accepted: $refused", refused is IllegalArgumentException)
+        // Its folders are named prefix_time, so the flow's own name as a prefix would be removed too.
+        val own = runCatching { SafGrant.workFolder(context, "osprey_instrumented") }.exceptionOrNull()
+        assertTrue("accepted: $own", own is IllegalArgumentException)
     }
 }

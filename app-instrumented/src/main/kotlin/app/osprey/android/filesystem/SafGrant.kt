@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.UriPermission
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.os.Process
 import android.provider.DocumentsContract
 import androidx.documentfile.provider.DocumentFile
@@ -16,6 +17,7 @@ import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import java.io.File
 import java.util.regex.Pattern
 
 private const val QUICK_MS = 2_000L
@@ -37,7 +39,9 @@ private const val ROOT_SUMMARY_ID = "android:id/summary"
 private const val NEW_FOLDER_LABEL = "menu_create_dir"
 private val isOldPicker = Build.VERSION.SDK_INT < Build.VERSION_CODES.R
 
-private const val FOLDER_PREFIX = "osprey_instrumented_"
+// The one folder the picker flow works in. Folders numbered after it, left by earlier versions, are removed too.
+private const val FOLDER_NAME = "osprey_instrumented"
+private const val NUMBERED_PREFIX = "${FOLDER_NAME}_"
 private const val STORAGE_ROOT = "/sdcard"
 private const val PER_USER_RANGE = 100_000
 
@@ -45,7 +49,8 @@ private const val PER_USER_RANGE = 100_000
 internal const val SKIP_NOT_SHARED = "The shell does not see this user's storage (a work profile): nothing to stage."
 private const val VOLUMES_ROOT = "/storage"
 private val NOT_VOLUMES = setOf("emulated", "self")
-private const val FOLDER_MATCH = "-name $FOLDER_PREFIX*"
+// Arguments of `find`: no shell reads them, so the parentheses and the pattern reach it as typed.
+private const val FOLDER_MATCH = "( -name $FOLDER_NAME -o -name $NUMBERED_PREFIX* )"
 
 // Positive button of the picker's bottom bar (USE THIS FOLDER) and of its dialogs (OK, ALLOW), whatever the language.
 private const val POSITIVE_BUTTON = "android:id/button1"
@@ -53,7 +58,8 @@ private const val POSITIVE_BUTTON = "android:id/button1"
 /**
  * The folder the SAF tests work in. A persisted read+write grant already on the device is reused (a phone's
  * one-time manual grant). With none, `-e grantViaPicker 1` makes the app ask for one: menu -> Settings -> Add folder ->
- * the system picker -> New folder -> Use this folder -> Allow, the way a person does it. With neither, null
+ * the system picker -> [FOLDER_NAME], made when it is not there -> Use this folder -> Allow, the way a person does
+ * it; the folder is then emptied. With neither, null
  * (the tests skip). The picker is driven by resource ids, and where there is none by its own text resource, so the
  * phone's language does not matter.
  */
@@ -64,10 +70,10 @@ object SafGrant {
 
     /**
      * A new throwaway folder under the granted tree, or null when there is no grant (the caller skips). The prefix
-     * must not be the picker flow's: [cleanUp] removes every folder with that name, wherever it is.
+     * must not be the picker flow's: [cleanUp] removes every folder named after it, wherever it is.
      */
     fun workFolder(context: Context, prefix: String): DocumentFile? {
-        require(!prefix.startsWith(FOLDER_PREFIX)) { "$prefix is the picker flow's folder name, which cleanUp removes" }
+        require(!isFlowName(prefix)) { "$prefix is the picker flow's folder name, which cleanUp removes" }
         return root(context)?.let {
             it.createDirectory("${prefix}_${System.currentTimeMillis()}")
                 ?: error("could not create a throwaway test folder under the granted tree")
@@ -91,10 +97,12 @@ object SafGrant {
 
     /**
      * Takes a new grant from the system picker, through the app's own Add folder button; fails loudly if it can't.
-     * With [onVolume] the folder is made on the removable volume instead of the shared storage.
+     * With [onVolume] the folder is on the removable volume instead of the shared storage. A folder left there is
+     * taken again and emptied: the access that reaches it may be the only way left to do so. [tidyFirst] is off only
+     * for the test of that case.
      */
-    fun grantFromPicker(context: Context, onVolume: Boolean = false): UriPermission {
-        cleanUp(context) // a run that died leaves its folder and grant behind
+    fun grantFromPicker(context: Context, onVolume: Boolean = false, tidyFirst: Boolean = true): UriPermission {
+        if (tidyFirst) cleanUp(context) // a run that died leaves its folder and grant behind
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val picker = pickerPackage(device)
         val before = context.contentResolver.persistedUriPermissions.map { it.uri }.toSet()
@@ -108,45 +116,77 @@ object SafGrant {
         device.wait(Until.hasObject(By.pkg(picker)), WAIT_MS)
         // The picker opens where it was last left: go to the storage root, so the folder is made there.
         if (onVolume) openRemovableVolume(device, picker) else openSharedStorage(device, picker)
-        val name = "$FOLDER_PREFIX${System.currentTimeMillis()}"
-        openNewFolderDialog(context, device, picker)
-        device.wait(Until.findObject(By.clazz("android.widget.EditText")), WAIT_MS).text = name
-        click(device, By.res(POSITIVE_BUTTON))
-        device.wait(Until.gone(By.res(picker, DIALOG_TITLE_ID)), WAIT_MS)
-        if (isOldPicker) {
-            // Allowing before the picker is in the folder would grant the whole storage.
-            check(device.wait(Until.hasObject(By.text(name)), WAIT_MS)) {
-                "the picker did not enter $name; on screen: ${onScreen(device)}"
-            }
+        if (folderIsThere(device, onVolume)) {
+            click(device, By.text(FOLDER_NAME))
+            device.waitForIdle()
         } else {
-            click(device, By.text(name))
+            makeFolder(context, device, picker)
         }
         click(device, By.res(POSITIVE_BUTTON))
         device.wait(Until.hasObject(By.res(picker, DIALOG_TITLE_ID)), WAIT_MS)
         click(device, By.res(POSITIVE_BUTTON))
         val deadline = System.currentTimeMillis() + WAIT_MS
         while (newGrant(context, before) == null && System.currentTimeMillis() < deadline) Thread.sleep(GRANT_POLL_MS)
-        return newGrant(context, before)
+        val grant = newGrant(context, before)
             ?: error("the picker flow ended without a grant; on screen: ${onScreen(device)}")
+        requireFlowFolder(context, grant.uri)
+        empty(context, grant.uri)
+        return grant
+    }
+
+    /** Asked of the app's own view of the storage, which is the right user's in a work profile too. */
+    private fun folderIsThere(device: UiDevice, onVolume: Boolean): Boolean {
+        val storage = if (onVolume) removableVolumes(device).lastOrNull()?.let(::File)
+        else Environment.getExternalStorageDirectory()
+        return storage != null && File(storage, FOLDER_NAME).isDirectory
+    }
+
+    private fun makeFolder(context: Context, device: UiDevice, picker: String) {
+        openNewFolderDialog(context, device, picker)
+        device.wait(Until.findObject(By.clazz("android.widget.EditText")), WAIT_MS).text = FOLDER_NAME
+        click(device, By.res(POSITIVE_BUTTON))
+        device.wait(Until.gone(By.res(picker, DIALOG_TITLE_ID)), WAIT_MS)
+        if (isOldPicker) {
+            // The old picker is already inside the new folder: its name is then the path itself.
+            check(device.wait(Until.hasObject(By.text(FOLDER_NAME)), WAIT_MS)) {
+                "the picker did not enter $FOLDER_NAME; on screen: ${onScreen(device)}"
+            }
+        } else {
+            click(device, By.text(FOLDER_NAME))
+        }
+    }
+
+    /** The folder is emptied next: access to any other one is given back, and nothing in it is touched. */
+    private fun requireFlowFolder(context: Context, tree: Uri) {
+        val documentId = DocumentsContract.getTreeDocumentId(tree)
+        if (mayBeEmptied(documentId)) return
+        release(context, tree)
+        error("the picker gave access to '$documentId' instead of $FOLDER_NAME")
+    }
+
+    private fun empty(context: Context, tree: Uri) {
+        val folder = DocumentFile.fromTreeUri(context, tree) ?: error("no folder behind $tree")
+        folder.listFiles().forEach { check(it.delete()) { "could not remove ${it.name} from the test folder" } }
+    }
+
+    private fun release(context: Context, tree: Uri) {
+        context.contentResolver.releasePersistableUriPermission(
+            tree,
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+        )
     }
 
     /**
      * Removes what the picker flow leaves behind: its grants (read from the tree id,
-     * `primary:osprey_instrumented_<ms>`, or deeper when the picker was left in a folder of the flow's)
+     * `primary:osprey_instrumented`, or deeper when the picker was left in a folder of the flow's)
      * and its folders on the shared storage and the removable volumes, at any depth. Another grant or folder is
      * never touched, so a phone's own grant stays. Runs before each picker flow and when the run ends
      * (`OspreyInstrumentationRunner`).
      */
     fun cleanUp(context: Context) {
-        val resolver = context.contentResolver
         removeFlowFolders(context, flowTrees(held(context)))
         // Removing a folder through its grant revokes the grant: what is left to release is read again.
-        flowTrees(held(context)).forEach {
-            resolver.releasePersistableUriPermission(
-                it,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-            )
-        }
+        flowTrees(held(context)).forEach { release(context, it) }
         if (!sharesStorageWithShell) return
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         // `find` removes what it finds itself: the command is split at spaces, so a path handed back to `rm` would
@@ -182,7 +222,13 @@ object SafGrant {
      * path counts, not only the first: a picker left deep makes the flow create its folder inside the last one.
      */
     internal fun isFlowTree(documentId: String): Boolean =
-        documentId.substringAfter(':', "").split('/').any { it.startsWith(FOLDER_PREFIX) }
+        documentId.substringAfter(':', "").split('/').any(::isFlowName)
+
+    /** Whether a tree is the flow's folder itself, at the top of a storage: the only thing it may empty. */
+    internal fun mayBeEmptied(documentId: String): Boolean =
+        documentId.substringAfter(':', "") == FOLDER_NAME
+
+    private fun isFlowName(name: String): Boolean = name == FOLDER_NAME || name.startsWith(NUMBERED_PREFIX)
 
     /**
      * The full path of every folder this flow made on the shared storage and on the removable volumes, at any depth,
