@@ -21,7 +21,7 @@ class AndroidFileTransfer(private val context: Context) : FileTransfer {
         val source = (entry as AndroidFileHandle).documentFile
         val destDoc = (destFolder as AndroidFileHandle).documentFile
         val targetName = newName ?: source.name.orEmpty()
-        if (destDoc.findIgnoringCase(targetName) != null) {
+        if (destDoc.hasChildNamed(targetName, context.contentResolver)) {
             throw FileAlreadyExistsException("$targetName already exists in ${destDoc.name}")
         }
         val partial = destDoc.createFile(PARTIAL_MIME_TYPE, targetName + PARTIAL_SUFFIX)
@@ -34,7 +34,8 @@ class AndroidFileTransfer(private val context: Context) : FileTransfer {
         } finally {
             if (!finished) partial.delete()
         }
-        return AndroidFileHandle(destDoc.findFile(targetName) ?: error("copy produced no document"))
+        // renameTo moved this very document to its final name: no need to find it again in the folder (#86).
+        return AndroidFileHandle(partial)
     }
 
     private fun streamCopy(source: DocumentFile, target: DocumentFile) {
