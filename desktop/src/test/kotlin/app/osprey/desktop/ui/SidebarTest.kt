@@ -4,6 +4,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import app.osprey.desktop.ActionTab
 import app.osprey.desktop.AppState
 import app.osprey.desktop.FakeSettingsStore
 import app.osprey.desktop.filesystem.DesktopFileSystemRepository
@@ -94,4 +95,31 @@ class SidebarTest : TimedTest() {
 
             assertFalse(state.settingsState.showing)
         }
+
+    private fun stateWithoutLibrary() =
+        AppState(DesktopFileSystemRepository(), DesktopMediaMetadataReader(), FakeSettingsStore())
+
+    @Test
+    fun `without an output folder the sidebar offers only Settings`() = runComposeUiTest {
+        setContent { Sidebar(stateWithoutLibrary()) }
+
+        onNodeWithText("⚙").assertExists()
+        onNodeWithText("Settings").assertExists()
+        ActionTab.entries.forEach { onNodeWithText(it.label).assertDoesNotExist() }
+        onNodeWithText("History").assertDoesNotExist()
+        onNodeWithText("🕘").assertDoesNotExist()
+        onNodeWithText("🗑").assertDoesNotExist()
+    }
+
+    @Test
+    fun `once an output folder is set the actions, History and Trash appear`() = runComposeUiTest {
+        val state = stateWithoutLibrary()
+        setContent { Sidebar(state) }
+        state.openLibrary(library)
+        waitForIdle()
+
+        ActionTab.entries.forEach { onNodeWithText(it.label).assertExists() }
+        onNodeWithText("History").assertExists()
+        onNodeWithText("🗑").assertExists()
+    }
 }

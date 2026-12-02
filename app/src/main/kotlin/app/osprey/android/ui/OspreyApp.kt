@@ -203,6 +203,7 @@ fun DrawerContent(
     onOpenHistory: () -> Unit,
     onTabSelected: (ActionTab) -> Unit,
 ) {
+    val hasLibrary = state.libraryRoot != null
     Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text("Osprey", fontWeight = FontWeight.Bold, fontSize = 18.sp)
         Spacer(Modifier.height(16.dp))
@@ -216,16 +217,18 @@ fun DrawerContent(
         Spacer(Modifier.height(16.dp))
         HorizontalDivider()
         Spacer(Modifier.height(8.dp))
-        ActionTab.entries.forEach { tab ->
-            NavigationDrawerItem(
-                label = { Text(tab.label) },
-                selected = state.selectedTab == tab && !state.showsSettings && !state.showsTrash &&
-                    !state.showsHistory,
-                onClick = { onTabSelected(tab) },
-                modifier = Modifier.padding(vertical = 2.dp),
-            )
+        if (hasLibrary) {
+            ActionTab.entries.forEach { tab ->
+                NavigationDrawerItem(
+                    label = { Text(tab.label) },
+                    selected = state.selectedTab == tab && !state.showsSettings && !state.showsTrash &&
+                        !state.showsHistory,
+                    onClick = { onTabSelected(tab) },
+                    modifier = Modifier.padding(vertical = 2.dp),
+                )
+            }
+            HorizontalDivider()
         }
-        HorizontalDivider()
         Row {
             NavigationDrawerItem(
                 label = { Text("⚙ Settings") },
@@ -233,19 +236,23 @@ fun DrawerContent(
                 onClick = onOpenSettings,
                 modifier = Modifier.weight(1f).padding(vertical = 2.dp),
             )
+            if (hasLibrary) {
+                NavigationDrawerItem(
+                    label = { Text("🗑 Trash") },
+                    selected = state.showsTrash && !state.showsSettings,
+                    onClick = onOpenTrash,
+                    modifier = Modifier.weight(1f).padding(vertical = 2.dp),
+                )
+            }
+        }
+        if (hasLibrary) {
             NavigationDrawerItem(
-                label = { Text("🗑 Trash") },
-                selected = state.showsTrash && !state.showsSettings,
-                onClick = onOpenTrash,
-                modifier = Modifier.weight(1f).padding(vertical = 2.dp),
+                label = { Text("🕘 History") },
+                selected = state.showsHistory && !state.showsSettings,
+                onClick = onOpenHistory,
+                modifier = Modifier.padding(vertical = 2.dp),
             )
         }
-        NavigationDrawerItem(
-            label = { Text("🕘 History") },
-            selected = state.showsHistory && !state.showsSettings,
-            onClick = onOpenHistory,
-            modifier = Modifier.padding(vertical = 2.dp),
-        )
     }
 }
 

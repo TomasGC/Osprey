@@ -36,18 +36,19 @@ import app.osprey.desktop.AppState
 @Composable
 fun Sidebar(state: AppState) {
     val width = if (state.sidebarCollapsed) 56.dp else 230.dp
+    val hasLibrary = state.libraryPath != null
     Surface(modifier = Modifier.width(width).fillMaxHeight()) {
         Column(modifier = Modifier.fillMaxHeight().padding(vertical = 8.dp)) {
             SidebarHead(state)
             if (!state.sidebarCollapsed) {
                 LibraryBlock(state)
-                YearBlock(state)
+                if (hasLibrary) YearBlock(state)
             }
             Spacer(Modifier.height(8.dp))
-            NavList(state)
+            if (hasLibrary) NavList(state)
             Spacer(Modifier.weight(1f))
-            HistoryButton(state)
-            SettingsButton(state)
+            if (hasLibrary) HistoryButton(state)
+            SettingsButton(state, showTrash = hasLibrary)
         }
     }
 }
@@ -86,7 +87,7 @@ private fun HistoryButton(state: AppState) {
 
 /** The cog: opens the Settings screen, or returns to the actions when it is already open. */
 @Composable
-private fun SettingsButton(state: AppState) {
+private fun SettingsButton(state: AppState, showTrash: Boolean) {
     val toggleSettings = {
         state.showsTrash = false
         state.showsHistory = false
@@ -100,8 +101,10 @@ private fun SettingsButton(state: AppState) {
             Text("Settings", modifier = Modifier.clickable(onClick = toggleSettings))
             Spacer(Modifier.weight(1f))
         }
-        IconButton(onClick = state::toggleTrash) {
-            Text("🗑")
+        if (showTrash) {
+            IconButton(onClick = state::toggleTrash) {
+                Text("🗑")
+            }
         }
     }
 }
