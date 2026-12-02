@@ -21,6 +21,8 @@ internal fun DocumentFile.findIgnoringCase(name: String): DocumentFile? {
  * its name costs one provider call per child, so a lookup grew with the folder (#86).
  */
 internal fun DocumentFile.hasChildNamed(name: String, resolver: ContentResolver): Boolean {
+    // A plain folder (a file: document, as the tests use in the app's cache) has no provider: listing it is free.
+    if (!DocumentsContract.isTreeUri(uri)) return listFiles().any { it.name.equals(name, ignoreCase = true) }
     val children = DocumentsContract.buildChildDocumentsUriUsingTree(uri, DocumentsContract.getDocumentId(uri))
     val cursor = resolver.query(children, arrayOf(Document.COLUMN_DISPLAY_NAME), null, null, null)
         ?: error("cannot list $uri")

@@ -12,6 +12,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 private const val SMALL_FOLDER = 10
 private const val LARGE_FOLDER = 60
@@ -128,5 +129,28 @@ class SafCopyCostInstrumentedTest {
         }
 
         assertEquals(setOf("COPY.JPG"), namesIn(dest))
+    }
+
+    // The viewer's save keeps a backup beside the photo with copyTo, and its tests (and any plain folder) use file:
+    // documents, which have no provider to ask.
+    @Test
+    fun aCopyBetweenPlainFoldersWorksAndRefusesATakenName() {
+        val folder = File(base.cacheDir, "plain_copy_${System.nanoTime()}").also { it.mkdirs() }
+        try {
+            val dest = DocumentFile.fromFile(File(folder, "dest").also { it.mkdirs() })
+            val file = DocumentFile.fromFile(File(folder, "a.jpg").also { it.writeText("photo") })
+            val plain = AndroidFileTransfer(base)
+
+            val copy = plain.copyTo(AndroidFileHandle(file), AndroidFileHandle(dest), "copy.jpg")
+
+            assertEquals("copy.jpg", (copy as AndroidFileHandle).documentFile.name)
+            assertEquals("photo", File(folder, "dest/copy.jpg").readText())
+            assertThrows(FileAlreadyExistsException::class.java) {
+                plain.copyTo(AndroidFileHandle(file), AndroidFileHandle(dest), "COPY.jpg")
+            }
+            assertEquals(listOf("copy.jpg"), File(folder, "dest").list()!!.toList())
+        } finally {
+            folder.deleteRecursively()
+        }
     }
 }
