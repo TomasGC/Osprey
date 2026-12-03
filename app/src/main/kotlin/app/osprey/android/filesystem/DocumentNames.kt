@@ -3,7 +3,6 @@ package app.osprey.android.filesystem
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
-import android.provider.DocumentsContract.Document
 import androidx.documentfile.provider.DocumentFile
 import app.osprey.filesystem.ProviderRename
 
@@ -38,17 +37,7 @@ internal fun DocumentFile.childMovedTo(moved: Uri): DocumentFile? {
 private fun DocumentFile.childNames(resolver: ContentResolver): Map<Uri, String> {
     // A plain folder (a file: document, as the tests use in the app's cache) has no provider: listing it is free.
     if (!DocumentsContract.isTreeUri(uri)) return listFiles().associate { it.uri to it.name.orEmpty() }
-    val folder = uri
-    val children = DocumentsContract.buildChildDocumentsUriUsingTree(folder, DocumentsContract.getDocumentId(folder))
-    val columns = arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME)
-    val cursor = resolver.query(children, columns, null, null, null) ?: error("cannot list $folder")
-    return cursor.use {
-        buildMap {
-            while (it.moveToNext()) {
-                put(DocumentsContract.buildDocumentUriUsingTree(folder, it.getString(0)), it.getString(1).orEmpty())
-            }
-        }
-    }
+    return queryChildNames(resolver)
 }
 
 /** Renames this document, never accepting another name than the one asked for. */

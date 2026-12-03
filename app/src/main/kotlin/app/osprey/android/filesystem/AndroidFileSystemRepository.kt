@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
+import android.util.Log
 import androidx.documentfile.provider.DocumentFile
 import app.osprey.filesystem.ChannelRange
 import app.osprey.filesystem.ContentReplacer
@@ -19,6 +20,8 @@ import app.osprey.filesystem.ProviderMove
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.time.Instant
+
+private const val LOG_TAG = "OspreyFiles"
 
 /**
  * Real [FileSystemRepository] over the Storage Access Framework -- confirmed at interactive-UI
@@ -44,18 +47,21 @@ class AndroidFileSystemRepository(
     override fun list(folder: FileHandle): List<FileEntry> {
         val doc = folder.documentFile()
         if (!doc.isDirectory) return emptyList()
-        return doc.listFiles().map { it.toEntry() }
+        // A plain folder (a file: document, as the tests use in the app's cache) has no provider to ask.
+        if (!DocumentsContract.isTreeUri(doc.uri)) return doc.listFiles().map { it.toEntry() }
+        return context.listedEntries(doc)
     }
 
     override fun rename(entry: FileHandle, newName: String): FileHandle {
         val doc = entry.documentFile()
         val taken = doc.name == newName ||
-            doc.parentFile?.hasChildNamed(newName, context.contentResolver, except = doc.uri) == true
+            entry.parentDocument()?.hasChildNamed(newName, context.contentResolver, except = doc.uri) == true
         if (taken) {
             throw FileAlreadyExistsException("$newName already exists")
         }
         doc.renaming().to(newName)
-        return AndroidFileHandle(doc)
+        // The same document under its new name, and still in the same folder.
+        return entry
     }
 
     override fun move(entry: FileHandle, destFolder: FileHandle, newName: String?): FileHandle {
@@ -66,8 +72,8 @@ class AndroidFileSystemRepository(
         if (destDoc.hasChildNamed(targetName, context.contentResolver)) {
             throw FileAlreadyExistsException("$targetName already exists in ${destDoc.name}")
         }
-        val sourceParent = doc.parentFile ?: error("cannot move $name: no parent")
-        // Renames happen on `doc` while it is still the tree-rooted DocumentFile reached via list(), or on the one
+        val sourceParent = entry.parentDocument() ?: error("cannot move $name: no parent")
+        // Renames happen on `doc` while it is still the tree-rooted DocumentFile of `entry`, or on the one
         // picked in `destDoc` afterwards.
         lateinit var movedUri: Uri
         val moved by lazy { destDoc.childMovedTo(movedUri) ?: error("move produced no document") }
@@ -137,7 +143,24 @@ class AndroidFileSystemRepository(
 private fun DocumentFile.toEntry(): FileEntry =
     FileEntry(AndroidFileHandle(this), name.orEmpty(), isDirectory, if (isDirectory) 0 else length())
 
+// A provider that fails the query leaves the folder looking empty, as `DocumentFile.listFiles` does.
+@Suppress("TooGenericExceptionCaught") // a provider can throw any runtime exception
+private fun Context.listedEntries(folder: DocumentFile): List<FileEntry> {
+    val children = try {
+        folder.childDocuments(contentResolver)
+    } catch (e: Exception) {
+        Log.w(LOG_TAG, "cannot list ${folder.uri}", e)
+        emptyList()
+    }
+    return children.map {
+        val size = if (it.isDirectory) 0 else it.size ?: 0
+        FileEntry(AndroidFileHandle.listed(this, folder, it.uri), it.name.orEmpty(), it.isDirectory, size)
+    }
+}
+
 internal fun FileHandle.documentFile(): DocumentFile = (this as AndroidFileHandle).documentFile
+
+internal fun FileHandle.parentDocument(): DocumentFile? = (this as AndroidFileHandle).parent
 
 internal fun ContentResolver.openDescriptor(entry: FileHandle, mode: String): ParcelFileDescriptor {
     val uri = entry.documentFile().uri
