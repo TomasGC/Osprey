@@ -1,5 +1,10 @@
 package app.osprey.android.filesystem
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Environment
 import android.provider.DocumentsContract
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -13,6 +18,8 @@ import org.junit.Assume.assumeTrue
 import org.junit.BeforeClass
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 private const val VOLUME_WAIT_MS = 60_000L
 private const val VOLUME_POLL_MS = 500L
@@ -136,9 +143,33 @@ class SafGrantRemovableVolumeInstrumentedTest {
         @AfterClass
         @JvmStatic
         fun removeTheVirtualDisk() {
-            if (madeTheDisk) {
-                UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-                    .executeShellCommand("sm set-virtual-disk false")
+            if (madeTheDisk) removeAndWaitForTheSharedStorage()
+        }
+
+        /**
+         * Removing the disk makes Android reset its storage: the shared storage is unmounted a moment after the
+         * command returns, and mounted again about a second later. The next class must not start in between, so this
+         * waits for the system to announce the shared storage as mounted again, listening before it asks.
+         */
+        private fun removeAndWaitForTheSharedStorage() {
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            val context = instrumentation.targetContext
+            val shared = Environment.getExternalStorageDirectory().path
+            val mounted = CountDownLatch(1)
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    if (intent.data?.path == shared) mounted.countDown()
+                }
+            }
+            val filter = IntentFilter(Intent.ACTION_MEDIA_MOUNTED).apply { addDataScheme("file") }
+            context.registerReceiver(receiver, filter)
+            try {
+                UiDevice.getInstance(instrumentation).executeShellCommand("sm set-virtual-disk false")
+                check(mounted.await(VOLUME_WAIT_MS, TimeUnit.MILLISECONDS)) {
+                    "$shared was not mounted again after the virtual disk was removed"
+                }
+            } finally {
+                context.unregisterReceiver(receiver)
             }
         }
 
