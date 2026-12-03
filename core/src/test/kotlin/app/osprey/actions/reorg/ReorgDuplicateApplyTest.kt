@@ -2,7 +2,6 @@ package app.osprey.actions.reorg
 
 import app.osprey.filesystem.FakeFileSystemRepository
 import app.osprey.filesystem.FaultyFileSystemRepository
-import app.osprey.filesystem.FileEntry
 import app.osprey.filesystem.FileHandle
 import app.osprey.filesystem.FileSystemRepository
 import app.osprey.history.FileRecord
@@ -264,14 +263,13 @@ class ReorgDuplicateApplyTest {
         assertEquals(setOf("x.jpg"), names(output, "Trash", "2018", "Reorg"))
     }
 
-    /** A filesystem that lists every copy one byte larger than it is. */
+    /** A filesystem that says every copy is one byte larger than it is. */
     private class SizeLyingFs(private val inner: FileSystemRepository) : FileSystemRepository by inner {
         private val copies = mutableSetOf<FileHandle>()
 
         override fun copyTo(entry: FileHandle, destFolder: FileHandle, newName: String?): FileHandle =
             inner.copyTo(entry, destFolder, newName).also { copies += it }
 
-        override fun list(folder: FileHandle): List<FileEntry> =
-            inner.list(folder).map { if (it.handle in copies) it.copy(sizeBytes = it.sizeBytes + 1) else it }
+        override fun size(entry: FileHandle): Long = inner.size(entry) + if (entry in copies) 1 else 0
     }
 }

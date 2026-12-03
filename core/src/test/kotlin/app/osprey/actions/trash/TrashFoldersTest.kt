@@ -1,5 +1,6 @@
 package app.osprey.actions.trash
 
+import app.osprey.filesystem.CountingFileSystemRepository
 import app.osprey.filesystem.FakeFileSystemRepository
 import app.osprey.filesystem.FileHandle
 import org.junit.Assert.assertEquals
@@ -84,5 +85,19 @@ class TrashFoldersTest {
     fun `freeTrashName keeps the extension when it suffixes a taken name`() {
         assertEquals("a__dup2.jpg", freeTrashName("a.jpg", setOf("a.jpg", "a__dup1.jpg")))
         assertEquals("a.jpg", freeTrashName("a.jpg", setOf("b.jpg")))
+    }
+
+    @Test
+    fun `opening a trash folder with its names walks down once`() {
+        val disk = FakeFileSystemRepository()
+        val place = TrashLocation(disk.root, "2019")
+        disk.addFile(TrashFolders(disk).ensure(place, TrashAction.DEDUPE), "a.jpg")
+        val counting = CountingFileSystemRepository(disk)
+
+        val opened = TrashFolders(counting).open(place, TrashAction.DEDUPE)
+
+        assertEquals(setOf("a.jpg"), opened.names)
+        // The library, Trash, the year and the action folder: one read each.
+        assertEquals(4, counting.lists)
     }
 }

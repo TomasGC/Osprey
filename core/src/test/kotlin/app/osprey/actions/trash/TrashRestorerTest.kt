@@ -111,7 +111,7 @@ class TrashRestorerTest {
         lib.library("2019", "taken.jpg", "library".toByteArray())
         val conflict = restorer.plan(lib.root, listOf(taken)).conflicts.single()
 
-        val failure = restorer.resolve(lib.root, conflict, ConflictChoice.TRASH_COPY)
+        val failure = restorer.resolveAll(lib.root, listOf(conflict), ConflictChoice.TRASH_COPY).firstOrNull()
 
         assertNull(failure)
         assertEquals("trash", textOf("2019", "taken.jpg"))
@@ -125,7 +125,7 @@ class TrashRestorerTest {
         lib.library("2019", "taken.jpg", "library".toByteArray())
         val conflict = restorer.plan(lib.root, listOf(taken)).conflicts.single()
 
-        val failure = restorer.resolve(lib.root, conflict, ConflictChoice.LIBRARY_COPY)
+        val failure = restorer.resolveAll(lib.root, listOf(conflict), ConflictChoice.LIBRARY_COPY).firstOrNull()
 
         assertNull(failure)
         assertEquals("library", textOf("2019", "taken.jpg"))
@@ -139,7 +139,7 @@ class TrashRestorerTest {
         lib.library("2019", "taken__dup1.jpg")
         val conflict = restorer.plan(lib.root, listOf(taken)).conflicts.single()
 
-        val failure = restorer.resolve(lib.root, conflict, ConflictChoice.BOTH)
+        val failure = restorer.resolveAll(lib.root, listOf(conflict), ConflictChoice.BOTH).firstOrNull()
 
         assertNull(failure)
         assertEquals("library", textOf("2019", "taken.jpg"))
@@ -154,7 +154,7 @@ class TrashRestorerTest {
         val conflict = restorer.plan(lib.root, listOf(taken)).conflicts.single()
         lib.fs.delete(taken.handle)
 
-        val failure = restorer.resolve(lib.root, conflict, ConflictChoice.BOTH)
+        val failure = restorer.resolveAll(lib.root, listOf(conflict), ConflictChoice.BOTH).firstOrNull()
 
         assertEquals("Trash/2019/Dedupe/taken.jpg", failure?.label)
     }
@@ -166,7 +166,7 @@ class TrashRestorerTest {
         val conflict = restorer.plan(lib.root, listOf(taken)).conflicts.single()
         lib.fs.delete(taken.handle)
 
-        val failure = restorer.resolve(lib.root, conflict, ConflictChoice.TRASH_COPY)
+        val failure = restorer.resolveAll(lib.root, listOf(conflict), ConflictChoice.TRASH_COPY).firstOrNull()
 
         assertEquals("Trash/2019/Dedupe/taken.jpg", failure?.label)
         assertEquals("not in the Trash any more", failure?.reason)
@@ -183,7 +183,8 @@ class TrashRestorerTest {
             if (entry == taken.handle) FileAlreadyExistsException("taken.jpg appeared") else null
         }
 
-        val failure = TrashRestorer(faulty).resolve(lib.root, conflict, ConflictChoice.TRASH_COPY)
+        val settled = TrashRestorer(faulty).resolveAll(lib.root, listOf(conflict), ConflictChoice.TRASH_COPY)
+        val failure = settled.firstOrNull()
 
         assertEquals("taken.jpg appeared", failure?.reason)
         assertEquals("library", textOf("2019", "taken.jpg"))
@@ -211,7 +212,8 @@ class TrashRestorerTest {
             library.library("2019", "taken.jpg", "library".toByteArray())
             val conflict = TrashRestorer(library.fs).plan(library.root, listOf(taken)).conflicts.single()
 
-            assertNull("$choice", TrashRestorer(library.fs).resolve(library.root, conflict, choice))
+            val failures = TrashRestorer(library.fs).resolveAll(library.root, listOf(conflict), choice)
+            assertNull("$choice", failures.firstOrNull())
         }
     }
 

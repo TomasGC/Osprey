@@ -1,10 +1,10 @@
 package app.osprey.actions.reorg
 
+import app.osprey.filesystem.CountingFileSystemRepository
 import app.osprey.filesystem.DirectoryNotEmptyException
 import app.osprey.filesystem.FakeFileSystemRepository
 import app.osprey.filesystem.FaultyFileSystemRepository
 import app.osprey.filesystem.FileAlreadyExistsException
-import app.osprey.filesystem.FileEntry
 import app.osprey.filesystem.FileHandle
 import app.osprey.filesystem.FileSystemRepository
 import app.osprey.history.FileRecord
@@ -461,6 +461,31 @@ class ReorgPlannerTest {
         assertEquals(emptySet<String>(), yearNames(2018))
     }
 
+    /** The folder reads of moving [count] files out of an input. */
+    private fun listsToMove(count: Int): Int {
+        val disk = FakeFileSystemRepository()
+        val library = disk.addFolder(disk.root, "Library")
+        val input = disk.addFolder(disk.root, "Camera")
+        val dates = FakeMediaMetadataReader()
+        repeat(count) {
+            val handle = disk.addFile(input, "m$it.jpg", "photo $it".toByteArray())
+            dates.setCaptureDateTime(handle, MediaDate(LocalDateTime.of(2018, 6, 15, 12, 0), MediaDateSource.EXIF))
+        }
+        val source = listOf(ReorgSource(input, "Camera", InputMode.MOVE))
+        val plan = ReorgPlanner(disk, dates).plan(library, source)
+        val counting = CountingFileSystemRepository(disk)
+
+        val result = ReorgPlanner(counting, dates).apply(plan, library)
+
+        assertEquals(count, result.moved)
+        return counting.lists
+    }
+
+    @Test
+    fun `moving more files from an input reads no more folders`() {
+        assertEquals(listsToMove(1), listsToMove(3))
+    }
+
     @Test
     fun `apply discards a copy whose size differs from the source`() {
         file(camera, "a.jpg", 2018)
@@ -570,15 +595,14 @@ class ReorgPlannerTest {
             inner.copyTo(entry, destFolder, "${newName ?: "copy"}.part")
     }
 
-    /** A filesystem that lists every copy one byte larger than it is. */
+    /** A filesystem that says every copy is one byte larger than it is. */
     private class SizeLyingFs(private val inner: FileSystemRepository) : FileSystemRepository by inner {
         private val copies = mutableSetOf<FileHandle>()
 
         override fun copyTo(entry: FileHandle, destFolder: FileHandle, newName: String?): FileHandle =
             inner.copyTo(entry, destFolder, newName).also { copies += it }
 
-        override fun list(folder: FileHandle): List<FileEntry> =
-            inner.list(folder).map { if (it.handle in copies) it.copy(sizeBytes = it.sizeBytes + 1) else it }
+        override fun size(entry: FileHandle): Long = inner.size(entry) + if (entry in copies) 1 else 0
     }
 
     @Test

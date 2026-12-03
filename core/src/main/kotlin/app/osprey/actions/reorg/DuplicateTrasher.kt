@@ -1,9 +1,9 @@
 package app.osprey.actions.reorg
 
+import app.osprey.actions.trash.NamedFolders
 import app.osprey.actions.trash.TrashAction
 import app.osprey.actions.trash.TrashFolders
 import app.osprey.actions.trash.TrashLocation
-import app.osprey.actions.trash.freeTrashName
 import app.osprey.filesystem.FileHandle
 import app.osprey.filesystem.FileSystemRepository
 import app.osprey.filesystem.failureReason
@@ -20,7 +20,10 @@ internal class TrashOutcome(val trashed: Int, val failures: List<ReorgFailure>, 
  */
 internal class DuplicateTrasher(private val fs: FileSystemRepository, private val output: FileHandle) {
 
-    private val folders = TrashFolders(fs)
+    /** `Trash/<year>/Reorg` for each year this run files into. */
+    private val trashFolders = NamedFolders { year ->
+        TrashFolders(fs).open(TrashLocation(output, year), TrashAction.REORG)
+    }
 
     /** One file to set aside; [fallbackYear] is the other side's year, for a file whose own folder is no year. */
     private class Job(val side: DuplicateSide, val fallbackYear: String, val inLibrary: Boolean)
@@ -52,13 +55,13 @@ internal class DuplicateTrasher(private val fs: FileSystemRepository, private va
     /** Moves the file into the Trash and returns where it went, like `Trash/2018/Reorg/y.jpg`. */
     private fun setAside(job: Job): String {
         val year = listOf(job.side.year, job.fallbackYear).firstOrNull(::isYear) ?: error("no year to file it under")
-        val location = TrashLocation(output, year)
-        val folder = folders.ensure(location, TrashAction.REORG)
-        val name = freeTrashName(job.side.name, folders.existingNames(location, TrashAction.REORG))
-        if (job.inLibrary) {
-            fs.move(job.side.handle, folder, name)
-        } else {
-            fs.moveVerified(job.side.handle, job.side.sizeBytes, folder, name)
+        val name = trashFolders.place(year, job.side.name) { folder, free ->
+            if (job.inLibrary) {
+                fs.move(job.side.handle, folder, free)
+            } else {
+                fs.moveVerified(job.side.handle, job.side.sizeBytes, folder, free)
+            }
+            free
         }
         return "Trash/$year/${TrashAction.REORG.folderName}/$name"
     }

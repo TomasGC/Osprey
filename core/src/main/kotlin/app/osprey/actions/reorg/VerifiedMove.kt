@@ -15,8 +15,8 @@ internal fun FileSystemRepository.moveVerified(
     destName: String,
 ) {
     val copy = copyTo(source, destFolder, destName)
-    val copySize = list(destFolder).firstOrNull { it.name == destName }?.sizeBytes
-    if (copySize != sizeBytes || contentHash(copy) != contentHash(source)) {
+    // The copy answers for itself: listing the destination to find it grew with the folder (#163).
+    if (name(copy) != destName || size(copy) != sizeBytes || contentHash(copy) != contentHash(source)) {
         delete(copy)
         throw VerificationException("the copy differs from the source")
     }

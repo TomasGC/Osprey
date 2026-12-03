@@ -57,5 +57,7 @@ class AndroidFileTransfer(private val context: Context) : FileTransfer {
         return context.contentResolver.openInputStream(uri)?.use { sha256Hex(it) } ?: error("cannot open $uri")
     }
 
+    override fun name(entry: FileHandle): String = (entry as AndroidFileHandle).documentFile.name.orEmpty()
+
     override fun size(entry: FileHandle): Long = (entry as AndroidFileHandle).documentFile.length()
 }

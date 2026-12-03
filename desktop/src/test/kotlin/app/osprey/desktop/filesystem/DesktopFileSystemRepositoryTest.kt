@@ -300,6 +300,13 @@ class DesktopFileSystemRepositoryTest : TimedTest() {
     }
 
     @Test
+    fun `name is the file's own name`() {
+        val file = Files.writeString(tempDir.resolve("IMG_1.JPG"), "x")
+
+        assertEquals("IMG_1.JPG", repo.name(PathHandle(file)))
+    }
+
+    @Test
     fun `size is the number of bytes of the file`() {
         val file = tempDir.resolve("a.jpg").also { Files.write(it, ByteArray(1234)) }
 
