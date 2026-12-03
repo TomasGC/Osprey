@@ -138,15 +138,16 @@ class TrashController(
     }
 
     /** Settles [conflict] as [choice], then forgets it. A failure is added to the report. */
-    fun resolve(root: FileHandle, conflict: RestoreConflict, choice: ConflictChoice) {
-        val failure = TrashRestorer(fs).resolve(root, conflict, choice)
-        if (failure != null) report = report + "  FAILED ${failure.label}: ${failure.reason} (still in the Trash)"
-        conflicts = conflicts - conflict
-        refresh(root)
-    }
+    fun resolve(root: FileHandle, conflict: RestoreConflict, choice: ConflictChoice) =
+        resolveAll(root, choice, listOf(conflict))
 
-    /** Settles every waiting conflict the same way. */
-    fun resolveAll(root: FileHandle, choice: ConflictChoice) {
-        conflicts.forEach { resolve(root, it, choice) }
+    /** Settles [settled], every waiting conflict by default, the same way, then rescans the Trash once. */
+    fun resolveAll(root: FileHandle, choice: ConflictChoice, settled: List<RestoreConflict> = conflicts) {
+        if (settled.isEmpty()) return
+        TrashRestorer(fs).resolveAll(root, settled, choice).forEach {
+            report = report + "  FAILED ${it.label}: ${it.reason} (still in the Trash)"
+        }
+        conflicts = conflicts - settled.toSet()
+        refresh(root)
     }
 }

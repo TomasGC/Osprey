@@ -96,6 +96,8 @@ class FakeFileSystemRepository(private val ignoreCase: Boolean = false) : FileSy
     override fun contentHash(entry: FileHandle): String =
         sha256Hex(ByteArrayInputStream(nodes.getValue(entry.id()).bytes))
 
+    override fun name(entry: FileHandle): String = nodes.getValue(entry.id()).name
+
     override fun size(entry: FileHandle): Long = nodes.getValue(entry.id()).bytes.size.toLong()
 
     override fun readBytes(entry: FileHandle): ByteArray = nodes.getValue(entry.id()).bytes.copyOf()

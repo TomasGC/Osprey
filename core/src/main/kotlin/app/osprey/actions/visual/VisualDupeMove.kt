@@ -34,9 +34,9 @@ fun moveUncheckedToTrash(
     if (extras.isEmpty()) return MoveDupsResult(emptyList(), emptyList())
 
     val currentNames = fs.list(yearDir).map { it.name }.toSet()
-    val trashFolders = TrashFolders(fs)
-    val destination = trashFolders.ensure(trash, TrashAction.VISUAL_DUPES)
-    val taken = trashFolders.existingNames(trash, TrashAction.VISUAL_DUPES).toMutableSet()
+    val trashed = TrashFolders(fs).open(trash, TrashAction.VISUAL_DUPES)
+    val destination = trashed.handle
+    val taken = trashed.names
 
     val moved = mutableListOf<String>()
     val skipped = mutableListOf<String>()

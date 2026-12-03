@@ -301,7 +301,7 @@ class CaseOnlyNamesSafInstrumentedTest {
         val restorer = TrashRestorer(fs)
 
         val plan = restorer.plan(root, TrashScanner(fs).scan(root).entries)
-        assertNull(restorer.resolve(root, plan.conflicts.single(), ConflictChoice.TRASH_COPY))
+        assertNull(restorer.resolveAll(root, listOf(plan.conflicts.single()), ConflictChoice.TRASH_COPY).firstOrNull())
 
         assertEquals(setOf("2019/a.jpg=trashed", "Trash/2019/Replaced/A.JPG=library"), tree())
     }

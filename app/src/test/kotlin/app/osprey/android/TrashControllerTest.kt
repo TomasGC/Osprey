@@ -4,6 +4,7 @@ import app.osprey.actions.trash.ConflictChoice
 import app.osprey.actions.trash.TrashAction
 import app.osprey.actions.trash.TrashFolders
 import app.osprey.actions.trash.TrashLocation
+import app.osprey.filesystem.CountingFileSystemRepository
 import app.osprey.filesystem.FakeFileSystemRepository
 import app.osprey.filesystem.FileHandle
 import org.junit.Assert.assertEquals
@@ -246,5 +247,32 @@ class TrashControllerTest {
         assertTrue(controller.conflicts.isEmpty())
         assertEquals("lib a", textOf("2019", "a.jpg"))
         assertEquals(setOf("a.jpg", "b.jpg"), namesIn("Trash", "2019", "Dedupe"))
+    }
+
+    /** The folder reads of keeping the Trash copy of [count] conflicts at once. */
+    private fun listsToSettle(count: Int): Int {
+        val library = FakeFileSystemRepository()
+        val counting = CountingFileSystemRepository(library)
+        val settling = TrashController(counting, immediateJobQueue()) {}
+        val trashFolder = TrashFolders(library).ensure(TrashLocation(library.root, "2019"), TrashAction.DEDUPE)
+        repeat(count) {
+            library.addFile(trashFolder, "c$it.jpg")
+            library.addFile(library.createFolder(library.root, "2019"), "c$it.jpg")
+        }
+        settling.refresh(library.root)
+        settling.toggleTab()
+        settling.restore(library.root)
+        assertEquals(count, settling.conflicts.size)
+        val before = counting.lists
+
+        settling.resolveAll(library.root, ConflictChoice.TRASH_COPY)
+
+        assertTrue(settling.conflicts.isEmpty())
+        return counting.lists - before
+    }
+
+    @Test
+    fun `settling every conflict rescans the Trash once`() {
+        assertEquals(listsToSettle(1), listsToSettle(3))
     }
 }

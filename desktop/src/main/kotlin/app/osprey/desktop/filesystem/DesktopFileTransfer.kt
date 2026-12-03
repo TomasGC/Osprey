@@ -36,5 +36,7 @@ class DesktopFileTransfer : FileTransfer {
     override fun contentHash(entry: FileHandle): String =
         Files.newInputStream((entry as PathHandle).path).use { sha256Hex(it) }
 
+    override fun name(entry: FileHandle): String = (entry as PathHandle).path.fileName.toString()
+
     override fun size(entry: FileHandle): Long = Files.size((entry as PathHandle).path)
 }

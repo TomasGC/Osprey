@@ -21,6 +21,12 @@ class TrashFolders(private val fs: FileSystemRepository) {
         return existingOrNew(year, action.folderName)
     }
 
+    /** That folder, created if needed, with the names it holds. */
+    internal fun open(location: TrashLocation, action: TrashAction): NamedFolder = named(ensure(location, action))
+
+    internal fun named(folder: FileHandle): NamedFolder =
+        NamedFolder(folder, fs.list(folder).mapTo(mutableSetOf()) { it.name })
+
     /** The names already in that folder, or an empty set if it does not exist. Never creates anything. */
     fun existingNames(location: TrashLocation, action: TrashAction): Set<String> {
         val folder = fs.childFolder(location.libraryRoot, TRASH)
