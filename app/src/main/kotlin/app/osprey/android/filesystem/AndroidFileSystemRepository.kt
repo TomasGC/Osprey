@@ -104,7 +104,7 @@ class AndroidFileSystemRepository(
 
     override fun deleteEmptyFolder(folder: FileHandle) {
         val doc = folder.documentFile()
-        if (doc.listFiles().isNotEmpty()) {
+        if (context.mayHaveChildren(doc)) {
             throw DirectoryNotEmptyException("folder is not empty: ${doc.name}")
         }
         check(doc.delete()) { "delete failed: ${doc.name}" }
@@ -157,6 +157,17 @@ private fun Context.listedEntries(folder: DocumentFile): List<FileEntry> {
         FileEntry(AndroidFileHandle.listed(this, folder, it.uri), it.name.orEmpty(), it.isDirectory, size)
     }
 }
+
+// Never `listFiles`: it reads a failed query as no children, and the storage deletes a folder with its contents. A
+// folder that cannot be read is kept, as one that is not empty.
+@Suppress("TooGenericExceptionCaught") // a provider can throw any runtime exception
+private fun Context.mayHaveChildren(folder: DocumentFile): Boolean =
+    try {
+        folder.childNames(contentResolver).isNotEmpty()
+    } catch (e: Exception) {
+        Log.w(LOG_TAG, "cannot read ${folder.uri}", e)
+        true
+    }
 
 internal fun FileHandle.documentFile(): DocumentFile = (this as AndroidFileHandle).documentFile
 

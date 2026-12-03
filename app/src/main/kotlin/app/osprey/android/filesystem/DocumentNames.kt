@@ -34,7 +34,7 @@ internal fun DocumentFile.childMovedTo(moved: Uri): DocumentFile? {
 }
 
 /** The name of every child, by its URI. */
-private fun DocumentFile.childNames(resolver: ContentResolver): Map<Uri, String> {
+internal fun DocumentFile.childNames(resolver: ContentResolver): Map<Uri, String> {
     // A plain folder (a file: document, as the tests use in the app's cache) has no provider: listing it is free.
     if (!DocumentsContract.isTreeUri(uri)) return listFiles().associate { it.uri to it.name.orEmpty() }
     return queryChildNames(resolver)

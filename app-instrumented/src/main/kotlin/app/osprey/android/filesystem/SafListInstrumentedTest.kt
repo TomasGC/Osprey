@@ -7,9 +7,11 @@ import android.provider.DocumentsContract.Document
 import androidx.documentfile.provider.DocumentFile
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.osprey.filesystem.DirectoryNotEmptyException
 import app.osprey.filesystem.FileEntry
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
@@ -240,6 +242,34 @@ class SafListInstrumentedTest {
         }
 
         assertEquals(emptyList<FileEntry>(), list(folder))
+    }
+
+    // The storage deletes a folder with its contents: not knowing what is in it must never read as nothing in it.
+    @Test
+    fun aFolderWhoseChildrenCannotBeReadIsNotDeleted() {
+        val folder = folder("unreadable")
+        folder.file("a.jpg")
+        counting.answer = { uri, cursor ->
+            if (uri.lastPathSegment == CHILDREN_SEGMENT) throw SecurityException("refused") else cursor
+        }
+
+        assertThrows(DirectoryNotEmptyException::class.java) { fs.deleteEmptyFolder(AndroidFileHandle(folder)) }
+
+        counting.answer = { _, cursor -> cursor }
+        assertEquals(listOf("a.jpg"), list(folder).map { it.name })
+    }
+
+    @Test
+    fun onlyAnEmptyFolderIsDeleted() {
+        val parent = folder("deletion")
+        parent.createDirectory("empty")!!
+        parent.createDirectory("full")!!.file("a.jpg")
+        val entries = list(parent)
+
+        assertThrows(DirectoryNotEmptyException::class.java) { fs.deleteEmptyFolder(entries.named("full").handle) }
+        fs.deleteEmptyFolder(entries.named("empty").handle)
+
+        assertEquals(listOf("full"), list(parent).map { it.name })
     }
 
     // Plain file: documents have no provider to query, and no tree id to query it with.
