@@ -66,6 +66,64 @@ class SafOperationCostInstrumentedTest {
         return counting.queries
     }
 
+    /** The times [operation] asks the provider for the children of a folder. */
+    private fun listingsOf(operation: () -> Unit): Int {
+        var listings = 0
+        counting.answer = { uri, cursor ->
+            if (uri.lastPathSegment == "children") listings++
+            cursor
+        }
+        operation()
+        return listings
+    }
+
+    // The one query is the name check, which keeps a file from being overwritten: none to find the moved file (#165).
+    @Test
+    fun aMoveAsksForTheDestinationOnce() {
+        val destination = folderOf("destination", SMALL_FOLDER)
+        val entry = handle(file(folderOf("source", 0), "a.jpg"))
+
+        assertEquals(1, listingsOf { fs.move(entry, handle(destination)) })
+    }
+
+    @Test
+    fun anExistingFolderIsAskedForOnce() {
+        val parent = folderOf("parent", SMALL_FOLDER)
+        parent.createDirectory("2019")!!
+
+        assertEquals(1, listingsOf { fs.createFolder(handle(parent), "2019") })
+    }
+
+    @Test
+    fun aMovedFileCanBeReplacedRenamedAndMovedBack() {
+        val source = folderOf("source", 0)
+        val destination = folderOf("destination", 0)
+        file(destination, "taken.jpg")
+        val moved = fs.move(handle(file(source, "a.jpg", "one")), handle(destination))
+
+        fs.replaceContent(moved, "three".toByteArray())
+        val refusal = assertThrows(FileAlreadyExistsException::class.java) { fs.rename(moved, "TAKEN.jpg") }
+        val back = fs.move(fs.rename(moved, "b.jpg"), handle(source))
+
+        assertEquals("TAKEN.jpg already exists", refusal.message)
+        assertEquals(setOf("b.jpg"), namesIn(source))
+        assertEquals(setOf("taken.jpg"), namesIn(destination))
+        assertEquals("three", String(fs.readBytes(back)))
+    }
+
+    @Test
+    fun anExistingFolderStillKnowsItsParent() {
+        val parent = folderOf("parent", 0)
+        parent.createDirectory("2019")!!
+        parent.createDirectory("2020")!!
+        val folder = fs.createFolder(handle(parent), "2019")
+
+        val refusal = assertThrows(FileAlreadyExistsException::class.java) { fs.rename(folder, "2020") }
+
+        assertEquals("2020 already exists", refusal.message)
+        assertEquals(setOf("2019", "2020"), namesIn(parent))
+    }
+
     /** Runs [operation] with a small folder and with a large one, and requires the same number of calls. */
     private fun assertCostDoesNotGrow(operation: (folder: DocumentFile, other: DocumentFile) -> () -> Unit) {
         val small = queriesOf(operation(folderOf("small", SMALL_FOLDER), folderOf("small_other", 0)))

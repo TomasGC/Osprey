@@ -76,7 +76,7 @@ class AndroidFileSystemRepository(
         // Renames happen on `doc` while it is still the tree-rooted DocumentFile of `entry`, or on the one
         // picked in `destDoc` afterwards.
         lateinit var movedUri: Uri
-        val moved by lazy { destDoc.childMovedTo(movedUri) ?: error("move produced no document") }
+        val moved by lazy { context.movedInto(destDoc, movedUri) }
         ProviderMove(
             renameSource = { doc.renaming().to(it) },
             move = {
@@ -84,18 +84,18 @@ class AndroidFileSystemRepository(
                     DocumentsContract.moveDocument(context.contentResolver, doc.uri, sourceParent.uri, destDoc.uri)
                         ?: error("move failed: $name -> ${destDoc.name}")
             },
-            renameMoved = { moved.renaming().to(it) },
+            renameMoved = { moved.documentFile.renaming().to(it) },
         ).run(name, targetName) {
             sourceParent.hasChildNamed(targetName, context.contentResolver, except = doc.uri)
         }
-        return AndroidFileHandle(moved)
+        return moved
     }
 
     override fun createFolder(parent: FileHandle, name: String): FileHandle {
         val parentDoc = parent.documentFile()
-        val existing = parentDoc.childIgnoringCase(name, context.contentResolver)
+        val existing = context.childIgnoringCase(parentDoc, name)
         if (existing != null) {
-            if (existing.isDirectory) return AndroidFileHandle(existing)
+            if (existing.documentFile.isDirectory) return existing
             throw FileAlreadyExistsException("$name already exists as a file")
         }
         val created = parentDoc.createDirectory(name) ?: error("createFolder failed: $name")
