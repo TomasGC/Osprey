@@ -79,7 +79,9 @@ class SafGrantCleanUpInstrumentedTest {
     fun aSpaceInAFolderAboveTheFlowsDoesNotMakeCleanUpRemoveTheWrongOnes() {
         // The shell command is split at spaces. A path handed back to `rm` would break at the space and remove
         // `osprey_space_<stamp>`, the folder named like the part before it.
-        val decoy = staged.file("/sdcard/Pictures/osprey_space_$stamp/keep.txt")
+        // Staged as a folder too: removing only the file would leave the folder on the device (#162).
+        val named = staged.folder("/sdcard/Pictures/osprey_space_$stamp")
+        val decoy = staged.file("$named/keep.txt")
         val parent = staged.folder("/sdcard/Pictures/osprey_space_$stamp with a space")
         val flow = staged.folder("$parent/osprey_instrumented_$stamp")
 
