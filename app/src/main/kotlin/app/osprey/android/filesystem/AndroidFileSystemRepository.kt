@@ -2,6 +2,7 @@ package app.osprey.android.filesystem
 
 import android.content.ContentResolver
 import android.content.Context
+import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import androidx.documentfile.provider.DocumentFile
@@ -48,7 +49,9 @@ class AndroidFileSystemRepository(
 
     override fun rename(entry: FileHandle, newName: String): FileHandle {
         val doc = entry.documentFile()
-        if (doc.name == newName || doc.parentFile?.hasOther(newName, doc) == true) {
+        val taken = doc.name == newName ||
+            doc.parentFile?.hasChildNamed(newName, context.contentResolver, except = doc.uri) == true
+        if (taken) {
             throw FileAlreadyExistsException("$newName already exists")
         }
         doc.renaming().to(newName)
@@ -60,35 +63,31 @@ class AndroidFileSystemRepository(
         val destDoc = destFolder.documentFile()
         val name = doc.name.orEmpty()
         val targetName = newName ?: name
-        if (destDoc.findIgnoringCase(targetName) != null) {
+        if (destDoc.hasChildNamed(targetName, context.contentResolver)) {
             throw FileAlreadyExistsException("$targetName already exists in ${destDoc.name}")
         }
         val sourceParent = doc.parentFile ?: error("cannot move $name: no parent")
         // Renames happen on `doc` while it is still the tree-rooted DocumentFile reached via list(), or on the one
-        // found in `destDoc` afterwards: DocumentFile.fromSingleUri() (the shape moveDocument's result Uri would
-        // need) returns a wrapper whose renameTo() always throws.
-        var during = name
+        // picked in `destDoc` afterwards.
+        lateinit var movedUri: Uri
+        val moved by lazy { destDoc.childMovedTo(movedUri) ?: error("move produced no document") }
         ProviderMove(
-            renameSource = {
-                doc.renaming().to(it)
-                during = it
-            },
+            renameSource = { doc.renaming().to(it) },
             move = {
-                DocumentsContract.moveDocument(context.contentResolver, doc.uri, sourceParent.uri, destDoc.uri)
-                    ?: error("move failed: $name -> ${destDoc.name}")
+                movedUri =
+                    DocumentsContract.moveDocument(context.contentResolver, doc.uri, sourceParent.uri, destDoc.uri)
+                        ?: error("move failed: $name -> ${destDoc.name}")
             },
-            renameMoved = {
-                val moved = destDoc.findFile(during) ?: error("move produced no document")
-                moved.renaming().to(it)
-            },
-        ).run(name, targetName) { sourceParent.hasOther(targetName, doc) }
-        val moved = destDoc.findFile(targetName) ?: error("move produced no document")
+            renameMoved = { moved.renaming().to(it) },
+        ).run(name, targetName) {
+            sourceParent.hasChildNamed(targetName, context.contentResolver, except = doc.uri)
+        }
         return AndroidFileHandle(moved)
     }
 
     override fun createFolder(parent: FileHandle, name: String): FileHandle {
         val parentDoc = parent.documentFile()
-        val existing = parentDoc.findIgnoringCase(name)
+        val existing = parentDoc.childIgnoringCase(name, context.contentResolver)
         if (existing != null) {
             if (existing.isDirectory) return AndroidFileHandle(existing)
             throw FileAlreadyExistsException("$name already exists as a file")
