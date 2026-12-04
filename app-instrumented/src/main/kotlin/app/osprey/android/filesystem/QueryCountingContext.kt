@@ -33,6 +33,9 @@ internal class QueryCountingContext(base: Context) : ContextWrapper(base) {
     /** What a query answers, given its URI and the real provider's cursor: unchanged unless a test says otherwise. */
     var answer: (Uri, Cursor?) -> Cursor? = { _, cursor -> cursor }
 
+    /** What a provider call such as a move answers, given its method: unchanged unless a test says otherwise. */
+    var callAnswer: (String, Bundle?) -> Bundle? = { _, answer -> answer }
+
     private val real: ContentResolver = base.contentResolver
 
     private val counting: ContentResolver = ContentResolver.wrap(
@@ -51,7 +54,7 @@ internal class QueryCountingContext(base: Context) : ContextWrapper(base) {
             }
 
             override fun call(authority: String, method: String, arg: String?, extras: Bundle?): Bundle? =
-                real.call(Uri.parse("content://$authority"), method, arg, extras)
+                callAnswer(method, real.call(Uri.parse("content://$authority"), method, arg, extras))
 
             override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? = real.openFileDescriptor(uri, mode)
 

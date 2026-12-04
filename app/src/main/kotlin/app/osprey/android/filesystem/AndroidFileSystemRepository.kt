@@ -21,7 +21,7 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.time.Instant
 
-private const val LOG_TAG = "OspreyFiles"
+internal const val LOG_TAG = "OspreyFiles"
 
 /**
  * Real [FileSystemRepository] over the Storage Access Framework -- confirmed at interactive-UI

@@ -1,5 +1,7 @@
 package app.osprey.android.filesystem
 
+import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.documentfile.provider.DocumentFile
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -84,6 +86,25 @@ class SafOperationCostInstrumentedTest {
         val entry = handle(file(folderOf("source", 0), "a.jpg"))
 
         assertEquals(1, listingsOf { fs.move(entry, handle(destination)) })
+    }
+
+    // The storage's own answer says where the moved file is: it is looked at before the move is called done (#165).
+    @Test
+    @Suppress("DEPRECATION") // the typed getParcelable needs API 33
+    fun aMoveWhoseFileIsNotWhereTheStorageSaysFails() {
+        val destination = folderOf("destination", 0)
+        val entry = handle(file(folderOf("source", 0), "a.jpg"))
+        counting.callAnswer = { method, answer ->
+            answer?.getParcelable<Uri>("uri")?.takeIf { method.endsWith("moveDocument") }?.let { moved ->
+                val missing = DocumentsContract.getDocumentId(moved) + ".missing"
+                answer.putParcelable("uri", DocumentsContract.buildDocumentUriUsingTree(moved, missing))
+            }
+            answer
+        }
+
+        val failure = assertThrows(IllegalStateException::class.java) { fs.move(entry, handle(destination)) }
+
+        assertEquals("move produced no document", failure.message)
     }
 
     @Test
