@@ -16,6 +16,14 @@ fun restoreResultLines(result: TrashRestoreResult, conflicts: Int): List<String>
     return listOf(head) + stoppedLine(result.cancelled) + failureLines(result.failures)
 }
 
+/** What settling conflicts did, then one line per file it could not settle. */
+fun resolveResultLines(result: TrashResolveResult): List<String> {
+    val head = "  SETTLED ${result.settled}, failed ${result.failures.size}, " +
+        "empty folders removed ${result.prunedFolders}"
+    val stopped = stoppedLine(result.cancelled).map { "$it: ${result.notHandled} not handled, still in the Trash" }
+    return listOf(head) + stopped + failureLines(result.failures)
+}
+
 private fun stoppedLine(cancelled: Boolean): List<String> = if (cancelled) listOf(STOPPED_LINE) else emptyList()
 
 private fun failureLines(failures: List<TrashFailure>): List<String> =

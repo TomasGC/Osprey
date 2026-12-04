@@ -49,8 +49,12 @@ fun TrashDialogs(state: AppState, root: FileHandle, controller: TrashController)
     }
     controller.conflicts.firstOrNull()?.let { conflict ->
         RestoreConflictDialog(state, conflict, remaining = controller.conflicts.size) { choice, all ->
-            if (all) controller.resolveAll(root, choice) else controller.resolve(root, conflict, choice)
-            state.refreshYears()
+            if (all) {
+                controller.resolveAll(root, choice)
+            } else {
+                controller.resolve(root, conflict, choice)
+                state.refreshYears()
+            }
         }
     }
 }
