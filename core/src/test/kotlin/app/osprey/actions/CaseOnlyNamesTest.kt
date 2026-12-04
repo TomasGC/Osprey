@@ -302,7 +302,8 @@ class CaseOnlyNamesTest {
 
         val plan = restorer.plan(fs.root, trashEntries())
         assertEquals(emptyList<Any>(), plan.direct)
-        assertNull(restorer.resolveAll(fs.root, listOf(plan.conflicts.single()), ConflictChoice.BOTH).firstOrNull())
+        val settled = restorer.resolveAll(fs.root, listOf(plan.conflicts.single()), ConflictChoice.BOTH)
+        assertNull(settled.failures.firstOrNull())
 
         assertEquals(setOf("2019/A.JPG=library", "2019/a__dup1.jpg=trashed"), tree())
     }
@@ -329,7 +330,7 @@ class CaseOnlyNamesTest {
         val conflict = restorer.plan(fs.root, trashEntries().filter { it.action == TrashAction.DEDUPE })
             .conflicts.single()
 
-        assertNull(restorer.resolveAll(fs.root, listOf(conflict), ConflictChoice.TRASH_COPY).firstOrNull())
+        assertNull(restorer.resolveAll(fs.root, listOf(conflict), ConflictChoice.TRASH_COPY).failures.firstOrNull())
 
         assertEquals(
             setOf("2019/a.jpg=trashed", "Trash/2019/Replaced/a.jpg=older", "Trash/2019/Replaced/A__dup1.JPG=library"),
@@ -346,7 +347,7 @@ class CaseOnlyNamesTest {
         val restorer = TrashRestorer(faulty)
         val conflict = restorer.plan(fs.root, trashEntries()).conflicts.single()
 
-        restorer.resolveAll(fs.root, listOf(conflict), ConflictChoice.TRASH_COPY).firstOrNull()
+        restorer.resolveAll(fs.root, listOf(conflict), ConflictChoice.TRASH_COPY).failures.firstOrNull()
 
         assertEquals(setOf("2019/A.JPG=library", "Trash/2019/Dedupe/a.jpg=trashed"), tree())
     }

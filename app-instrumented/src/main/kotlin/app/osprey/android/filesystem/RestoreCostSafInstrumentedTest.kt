@@ -80,7 +80,7 @@ class RestoreCostSafInstrumentedTest {
 
         if (conflicts) {
             assertEquals(files, plan.conflicts.size)
-            assertEquals(0, restorer.resolveAll(output, plan.conflicts, ConflictChoice.TRASH_COPY).size)
+            assertEquals(0, restorer.resolveAll(output, plan.conflicts, ConflictChoice.TRASH_COPY).failures.size)
         } else {
             assertEquals(files, restorer.restore(output, plan).restored)
         }

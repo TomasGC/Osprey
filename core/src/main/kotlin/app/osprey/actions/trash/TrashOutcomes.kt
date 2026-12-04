@@ -18,3 +18,11 @@ fun restoreOutcome(result: TrashRestoreResult, conflicts: Int): JobOutcome = Job
     failures = result.failures.size,
     stopped = result.cancelled,
 )
+
+/** What settling conflicts says about itself once over (#167). */
+fun resolveOutcome(result: TrashResolveResult): JobOutcome = JobOutcome(
+    summary = withStoppedNote("Trash: ${result.settled} settled, ${result.failures.size} failed", result.cancelled),
+    lines = resolveResultLines(result),
+    failures = result.failures.size,
+    stopped = result.cancelled,
+)

@@ -4,6 +4,8 @@ import app.osprey.filesystem.FileAlreadyExistsException
 import app.osprey.filesystem.FileEntry
 import app.osprey.filesystem.FileHandle
 import app.osprey.filesystem.FileSystemRepository
+import app.osprey.history.FileRecord
+import app.osprey.history.FileResult
 import app.osprey.jobs.JobControl
 import app.osprey.jobs.NoJobControl
 import app.osprey.jobs.forEachUntilStopped
@@ -57,28 +59,37 @@ class TrashRestorer(private val fs: FileSystemRepository) {
         return TrashRestoreResult(restored, failures, pruned, cancelled = !finished)
     }
 
-    /** Settles every one of [conflicts] as [choice], reading each folder once; returns the failures. */
+    /**
+     * Settles [conflicts] as [choice], reading each folder once. [control] is asked before each file and told how it
+     * went; a file that cannot be settled stays in the Trash and is listed in the result.
+     */
     fun resolveAll(
         libraryRoot: FileHandle,
         conflicts: List<RestoreConflict>,
         choice: ConflictChoice,
-    ): List<TrashFailure> {
+        control: JobControl = NoJobControl,
+    ): TrashResolveResult {
         val run = RestoreRun(fs, libraryRoot)
+        val failures = mutableListOf<TrashFailure>()
         val touched = linkedSetOf<Pair<String, TrashAction>>()
-        val failures = conflicts.mapNotNull { conflict ->
+        var settled = 0
+        control.forEachUntilStopped(conflicts, { it.entry.label }) { conflict ->
             val entry = conflict.entry
-            val failure = attempt(entry.label) {
-                when (choice) {
-                    ConflictChoice.LIBRARY_COPY -> Unit
-                    ConflictChoice.BOTH -> run.keepBoth(entry)
-                    ConflictChoice.TRASH_COPY -> run.keepTrashCopy(conflict)
-                }
+            var done = ""
+            val failure = attempt(entry.label) { done = run.settle(conflict, choice) }
+            val moved = choice != ConflictChoice.LIBRARY_COPY
+            if (failure == null) {
+                settled++
+                if (moved) touched += entry.year to entry.action
+                control.record(FileRecord(entry.label, if (moved) FileResult.Done else FileResult.Skipped, done))
+            } else {
+                failures += failure
+                control.record(FileRecord(entry.label, FileResult.Failed, failure.reason))
             }
-            if (failure == null && choice != ConflictChoice.LIBRARY_COPY) touched += entry.year to entry.action
-            failure
         }
-        touched.forEach { (year, action) -> run.locator.prune(year, action) }
-        return failures
+        val pruned = touched.sumOf { (year, action) -> run.locator.prune(year, action) }
+        val notHandled = conflicts.size - settled - failures.size
+        return TrashResolveResult(settled, failures, pruned, notHandled)
     }
 
     private fun namesInYear(libraryRoot: FileHandle, year: String): Map<String, FileEntry> {

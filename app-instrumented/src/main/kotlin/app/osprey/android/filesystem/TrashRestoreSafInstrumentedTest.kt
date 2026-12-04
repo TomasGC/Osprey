@@ -3,6 +3,7 @@ package app.osprey.android.filesystem
 import androidx.documentfile.provider.DocumentFile
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.osprey.actions.trash.ConflictChoice
 import app.osprey.actions.trash.TrashRestorer
 import app.osprey.actions.trash.TrashScanner
 import org.junit.After
@@ -65,5 +66,23 @@ class TrashRestoreSafInstrumentedTest {
         assertEquals(setOf(NAME, SUFFIXED), year?.listFiles()?.mapNotNull { it.name }?.toSet())
         assertArrayEquals(DEDUPE_BYTES, bytesOf(year?.findFile(NAME)))
         assertArrayEquals(VISUAL_BYTES, bytesOf(year?.findFile(SUFFIXED)))
+    }
+
+    /** What the provider throws for a file that is gone must fail that file, not the whole job (#167). */
+    @Test
+    fun aLibraryFileRemovedSinceTheQuestionFailsKeepTrashCopyAndTheTrashFilesStay() {
+        val year = library.createDirectory("2021") ?: error("could not create 2021")
+        seed(year, DEDUPE_BYTES)
+        val root = AndroidFileHandle(library)
+        val restorer = TrashRestorer(fs)
+        val conflicts = restorer.plan(root, TrashScanner(fs).scan(root).entries).conflicts
+        assertEquals(2, conflicts.size)
+        check(year.findFile(NAME)!!.delete()) { "could not delete the library file" }
+
+        val result = restorer.resolveAll(root, conflicts, ConflictChoice.TRASH_COPY)
+
+        assertEquals(2, result.failures.size)
+        assertEquals(0, result.settled)
+        assertEquals(2, TrashScanner(fs).scan(root).entries.size)
     }
 }

@@ -4,6 +4,8 @@ import app.osprey.filesystem.FileHandle
 import app.osprey.filesystem.FileSystemRepository
 
 private const val NOT_IN_TRASH = "not in the Trash any more"
+private const val REPLACED = "restored; the library file went to Replaced"
+private const val KEPT_LIBRARY = "kept the library copy; still in the Trash"
 
 /** What one restore remembers, so that each folder is looked up and read once for all its files (#163). */
 internal class RestoreRun(private val fs: FileSystemRepository, private val libraryRoot: FileHandle) {
@@ -26,16 +28,26 @@ internal class RestoreRun(private val fs: FileSystemRepository, private val libr
         intoYear(entry.year) { fs.move(file, it, newName) }
     }
 
-    /** Moves the Trash's file into its year under the first name free there. */
-    fun keepBoth(entry: TrashEntry) {
+    /** Settles [conflict] as [choice] and says what that did. */
+    fun settle(conflict: RestoreConflict, choice: ConflictChoice): String = when (choice) {
+        ConflictChoice.LIBRARY_COPY -> KEPT_LIBRARY
+        ConflictChoice.BOTH -> "restored as ${keepBoth(conflict.entry)}"
+        ConflictChoice.TRASH_COPY -> {
+            keepTrashCopy(conflict)
+            REPLACED
+        }
+    }
+
+    /** Moves the Trash's file into its year under the first name free there, and returns that name. */
+    private fun keepBoth(entry: TrashEntry): String {
         val file = find(entry)
-        intoYear(entry.year) {
-            library.place(entry.year, entry.name) { folder, free -> fs.move(file, folder, free) }
+        return intoYear(entry.year) {
+            library.place(entry.year, entry.name) { folder, free -> free.also { fs.move(file, folder, it) } }
         }
     }
 
     /** Moves the library's file into `Replaced`, then the Trash's file into its place; undoes the first on failure. */
-    fun keepTrashCopy(conflict: RestoreConflict) {
+    private fun keepTrashCopy(conflict: RestoreConflict) {
         val entry = conflict.entry
         val file = find(entry)
         // The library file keeps its own name, which may differ from the Trash file's by case (#132).
@@ -55,8 +67,8 @@ internal class RestoreRun(private val fs: FileSystemRepository, private val libr
     private fun yearFolder(year: String): FileHandle = yearFolders.getOrPut(year) { fs.createFolder(libraryRoot, year) }
 
     /** Runs [action] on the year's folder, and forgets the folder if it fails: it may be gone. */
-    private fun intoYear(year: String, action: (FileHandle) -> Unit) {
+    private fun <T> intoYear(year: String, action: (FileHandle) -> T): T {
         val folder = yearFolder(year)
-        runCatching { action(folder) }.onFailure { yearFolders.remove(year) }.getOrThrow()
+        return runCatching { action(folder) }.onFailure { yearFolders.remove(year) }.getOrThrow()
     }
 }

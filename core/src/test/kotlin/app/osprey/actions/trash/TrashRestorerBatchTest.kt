@@ -39,7 +39,8 @@ class TrashRestorerBatchTest {
         val conflicts = conflicts(count, library)
         val counting = CountingFileSystemRepository(library.fs)
 
-        assertEquals(emptyList<TrashFailure>(), TrashRestorer(counting).resolveAll(library.root, conflicts, choice))
+        val settled = TrashRestorer(counting).resolveAll(library.root, conflicts, choice)
+        assertEquals(emptyList<TrashFailure>(), settled.failures)
 
         return counting.lists
     }
@@ -97,7 +98,7 @@ class TrashRestorerBatchTest {
 
     @Test
     fun `keeping both for two files of one name gives each its own name`() {
-        val failures = TrashRestorer(lib.fs).resolveAll(lib.root, twinConflicts(), ConflictChoice.BOTH)
+        val failures = TrashRestorer(lib.fs).resolveAll(lib.root, twinConflicts(), ConflictChoice.BOTH).failures
 
         assertEquals(emptyList<TrashFailure>(), failures)
         assertEquals(setOf("c.jpg", "c__dup1.jpg", "c__dup2.jpg"), lib.namesIn(YEAR))
@@ -108,7 +109,7 @@ class TrashRestorerBatchTest {
         val conflicts = conflicts(3)
         lib.fs.delete(conflicts[1].entry.handle)
 
-        val failures = TrashRestorer(lib.fs).resolveAll(lib.root, conflicts, ConflictChoice.BOTH)
+        val failures = TrashRestorer(lib.fs).resolveAll(lib.root, conflicts, ConflictChoice.BOTH).failures
 
         assertEquals(listOf(conflicts[1].entry.label), failures.map { it.label })
         assertEquals(5, lib.namesIn(YEAR).size)
@@ -129,7 +130,7 @@ class TrashRestorerBatchTest {
             null
         }
 
-        val failures = TrashRestorer(faulty).resolveAll(lib.root, conflicts, ConflictChoice.TRASH_COPY)
+        val failures = TrashRestorer(faulty).resolveAll(lib.root, conflicts, ConflictChoice.TRASH_COPY).failures
 
         assertEquals(emptyList<TrashFailure>(), failures)
         assertEquals(ANOTHER_APP, textOf("Trash", YEAR, "Replaced", taken))
@@ -153,7 +154,7 @@ class TrashRestorerBatchTest {
             null
         }
 
-        val failures = TrashRestorer(faulty).resolveAll(lib.root, conflicts, ConflictChoice.BOTH)
+        val failures = TrashRestorer(faulty).resolveAll(lib.root, conflicts, ConflictChoice.BOTH).failures
 
         assertEquals(emptyList<TrashFailure>(), failures)
         assertEquals(ANOTHER_APP, textOf(YEAR, intruder))
@@ -196,7 +197,7 @@ class TrashRestorerBatchTest {
             }
         }
 
-        val failures = TrashRestorer(faulty).resolveAll(lib.root, conflicts, ConflictChoice.BOTH)
+        val failures = TrashRestorer(faulty).resolveAll(lib.root, conflicts, ConflictChoice.BOTH).failures
 
         assertEquals(listOf("folder is gone"), failures.map { it.reason })
         assertEquals(1, lib.namesIn(YEAR).size)
@@ -210,7 +211,7 @@ class TrashRestorerBatchTest {
         // Moves 3 and 4 are the second conflict: its library file is parked, then its Trash file brought in.
         faulty.failMove = { if (++moves == 4) IOException("locked") else null }
 
-        val failures = TrashRestorer(faulty).resolveAll(lib.root, conflicts, ConflictChoice.TRASH_COPY)
+        val failures = TrashRestorer(faulty).resolveAll(lib.root, conflicts, ConflictChoice.TRASH_COPY).failures
 
         assertEquals(listOf("locked"), failures.map { it.reason })
         assertEquals("trash 0", textOf(YEAR, "c0.jpg"))

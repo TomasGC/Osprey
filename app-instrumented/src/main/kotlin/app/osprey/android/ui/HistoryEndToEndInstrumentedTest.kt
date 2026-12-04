@@ -4,8 +4,11 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -360,5 +363,38 @@ class HistoryEndToEndInstrumentedTest {
         composeRule.onNodeWithText("Trash/2021/Dedupe/IMG_001.jpg: restored").assertExists()
         composeRule.onNodeWithText("Trash/2021/VisualDupes/IMG_001.jpg: restored as IMG_001_VisualDupes.jpg")
             .assertExists()
+    }
+
+    @Test
+    fun settlingEveryRestoreConflictFromTheDialogIsAJobWithARunInTheHistory() {
+        val fs = FakeFileSystemRepository()
+        val year = fs.addFolder(fs.root, "2021")
+        val dedupe = fs.addFolder(fs.addFolder(fs.addFolder(fs.root, "Trash"), "2021"), "Dedupe")
+        listOf("a.jpg", "b.jpg").forEach {
+            fs.addFile(year, it, "library".toByteArray())
+            fs.addFile(dedupe, it, "trashed".toByteArray())
+        }
+        val state = launch(fs)
+        composeRule.setContent { OspreyApp(state) }
+        openTrashFromTheDrawer()
+        click("Select all in this tab")
+        click("Restore")
+        waitForJobs(state)
+        composeRule.waitForIdle()
+
+        composeRule.onNode(isToggleable() and hasAnyAncestor(isDialog())).performClick()
+        click("Keep both")
+        waitForJobs(state)
+        composeRule.waitForIdle()
+
+        assertEquals(
+            listOf("a.jpg", "a__dup1.jpg", "b.jpg", "b__dup1.jpg"),
+            fs.list(year).map { it.name }.sorted(),
+        )
+        openHistoryFromTheDrawer()
+        composeRule.onNode(hasText("Trash restore conflicts") and hasClickAction()).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Trash/2021/Dedupe/a.jpg: restored as a__dup1.jpg").assertExists()
+        composeRule.onNodeWithText("Trash/2021/Dedupe/b.jpg: restored as b__dup1.jpg").assertExists()
     }
 }

@@ -186,7 +186,8 @@ class CaseOnlyNamesRealTest : TimedTest() {
 
         val plan = restorer.plan(root, TrashScanner(harness.fs).scan(root).entries)
         assertTrue("no direct restore onto it", plan.direct.isEmpty())
-        assertNull(restorer.resolveAll(root, listOf(plan.conflicts.single()), ConflictChoice.TRASH_COPY).firstOrNull())
+        val settled = restorer.resolveAll(root, listOf(plan.conflicts.single()), ConflictChoice.TRASH_COPY)
+        assertNull(settled.failures.firstOrNull())
 
         assertEquals(setOf("2019/a.jpg=trashed", "Trash/2019/Replaced/A.JPG=library"), tree())
     }
