@@ -20,6 +20,9 @@ android {
 
     targetProjectPath = ":app"
 
+    // Ships with the SDK: MockPackageManager, to hide the documents provider from one test (#166).
+    useLibrary("android.test.mock")
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21

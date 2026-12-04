@@ -20,7 +20,7 @@ class AndroidContentReplacer(
 
     override fun replaceContent(entry: FileHandle, bytes: ByteArray) {
         val doc = entry.documentFile()
-        val folder = doc.parentFile ?: error("cannot replace ${doc.name}: no parent")
+        val folder = entry.parentDocument() ?: error("cannot replace ${doc.name}: no parent")
         BackedUpReplace(transfer, context::readAllBytes)
             .replace(entry, AndroidFileHandle(folder), doc.name.orEmpty(), bytes, ::truncateAndWrite)
     }
