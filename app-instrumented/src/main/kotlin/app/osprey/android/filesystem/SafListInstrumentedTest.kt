@@ -1,9 +1,15 @@
 package app.osprey.android.filesystem
 
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
 import android.database.Cursor
 import android.database.CursorWrapper
 import android.net.Uri
 import android.provider.DocumentsContract.Document
+import android.test.mock.MockPackageManager
 import androidx.documentfile.provider.DocumentFile
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -272,6 +278,20 @@ class SafListInstrumentedTest {
         assertEquals(listOf("full"), list(parent).map { it.name })
     }
 
+    // The library takes a URI for the tree's root when it does not see a documents provider behind it (#166): a listed
+    // file must then be refused, never answered or acted on as the folder the user granted.
+    @Test
+    fun aListedFileTheLibraryWouldTakeForTheRootIsRefused() {
+        val folder = folder("hidden")
+        folder.file("a.jpg")
+        val blind = AndroidFileSystemRepository(WithoutDocumentStorage(base))
+        val entry = blind.list(AndroidFileHandle(folder)).single()
+
+        val refusal = assertThrows(IllegalStateException::class.java) { blind.name(entry.handle) }
+
+        assertEquals(true, refusal.message!!.startsWith("cannot open "))
+    }
+
     // Plain file: documents have no provider to query, and no tree id to query it with.
     @Test
     fun aPlainFolderIsListed() {
@@ -286,6 +306,16 @@ class SafListInstrumentedTest {
         } finally {
             plain.deleteRecursively()
         }
+    }
+}
+
+/** A context whose package manager knows no documents provider. */
+private class WithoutDocumentStorage(base: Context) : ContextWrapper(base) {
+    // MockPackageManager is deprecated, and still the platform's only package manager a test can extend.
+    @Suppress("DEPRECATION")
+    override fun getPackageManager(): PackageManager = object : MockPackageManager() {
+        override fun queryIntentContentProviders(intent: Intent, flags: Int): MutableList<ResolveInfo> =
+            mutableListOf()
     }
 }
 
