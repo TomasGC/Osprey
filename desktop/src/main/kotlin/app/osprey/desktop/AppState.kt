@@ -18,6 +18,7 @@ import app.osprey.history.contentStateOf
 import app.osprey.jobs.JobQueue
 import app.osprey.media.MediaMetadataReader
 import app.osprey.settings.SettingsStore
+import app.osprey.settings.settingsLocked
 import app.osprey.viewer.TurnSaver
 import app.osprey.viewer.ViewTurns
 import java.nio.file.Files
@@ -44,6 +45,8 @@ class AppState(
     private val settingsStore: SettingsStore,
     val history: JobHistoryStore = InMemoryJobHistoryStore(),
     val jobs: JobQueue = JobQueue(CoroutineScope(SupervisorJob() + Dispatchers.IO), RunRecorder(history)),
+    /** Asks the user for a folder under a title, null when cancelled: the system dialog, or a test's answer. */
+    val folderPicker: (String) -> Path? = ::pickFolder,
 ) {
 
     /**
@@ -52,7 +55,7 @@ class AppState(
      */
     val viewTurns = ViewTurns(TurnSaver(fs)::save, RunRecorder(history), fs::contentStateOf)
 
-    val settingsState = SettingsState(settingsStore) { openLibrary(it) }
+    val settingsState = SettingsState(settingsStore, { settingsLocked(jobs.entries.value) }) { openLibrary(it) }
     var libraryPath by mutableStateOf<Path?>(null)
 
     /** Names the library in the History (#83): its path, empty until one is chosen. */
@@ -92,6 +95,7 @@ class AppState(
     fun start() = Snapshot.withoutReadObservation { settingsState.start() }
 
     fun openLibrary(path: Path) {
+        trash.forget()
         libraryPath = path
         years = listYears(path)
         selectedYear = years.lastOrNull()

@@ -17,6 +17,7 @@ import app.osprey.jobs.JobQueue
 import app.osprey.media.MediaMetadataReader
 import app.osprey.settings.FolderSetting
 import app.osprey.settings.SettingsStore
+import app.osprey.settings.settingsLocked
 import app.osprey.viewer.TurnSaver
 import app.osprey.viewer.ViewTurns
 
@@ -51,6 +52,7 @@ class AndroidAppState(
 
     val settingsState = SettingsState(
         settingsStore,
+        locked = { settingsLocked(jobs.entries.value) },
         onOutputChosen = { folder ->
             resolveFolder(folder)?.let {
                 libraryReference = folder.reference
@@ -105,6 +107,7 @@ class AndroidAppState(
     }
 
     fun openLibrary(root: FileHandle) {
+        trash.forget()
         libraryRoot = root
         years = listYears(fs, root)
         selectedYear = years.lastOrNull()

@@ -37,7 +37,7 @@ class ReorgController(
     private var cachedPlan: ReorgPlan? = null
 
     fun onScan(output: FileHandle) {
-        if (!claim()) return
+        if (!state.claim()) return
         review.cancel()
         state.appliedSuffix = ""
         jobs.enqueue("Reorg scan", onDone = { state.busy = false }, writes = false) { control ->
@@ -80,7 +80,7 @@ class ReorgController(
      * happens unless [RetryPlanner.canRetry] says the run can be retried on the library selected now.
      */
     fun onRetry(output: FileHandle, run: RunRecord) {
-        if (!RetryPlanner.canRetry(run, library(), null) || !claim()) return
+        if (!RetryPlanner.canRetry(run, library(), null) || !state.claim()) return
         jobs.enqueue(
             "Reorg retry",
             onDone = { state.busy = false; onApplied() },
@@ -102,7 +102,7 @@ class ReorgController(
     }
 
     private fun apply(plan: ReorgPlan, output: FileHandle, choices: List<DuplicateChoice>) {
-        if (!claim()) return
+        if (!state.claim()) return
         cachedPlan = null
         state.applyEnabled = false
         jobs.enqueue(
@@ -124,11 +124,5 @@ class ReorgController(
             failures = failed,
             stopped = result.cancelled,
         )
-    }
-
-    private fun claim(): Boolean {
-        if (state.busy) return false
-        state.busy = true
-        return true
     }
 }

@@ -14,28 +14,12 @@ import app.osprey.history.RunState
 import app.osprey.jobs.JobProgress
 import app.osprey.jobs.JobQueue
 import app.osprey.jobs.JobState
-import kotlin.coroutines.CoroutineContext
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-
-/** Runs nothing until told to, so a test can look at a job that is still waiting. */
-private class HeldDispatcher : CoroutineDispatcher() {
-
-    private val held = ArrayDeque<Runnable>()
-
-    override fun dispatch(context: CoroutineContext, block: Runnable) {
-        held.addLast(block)
-    }
-
-    fun runAll() {
-        while (held.isNotEmpty()) held.removeFirst().run()
-    }
-}
 
 /** "Do this for all" on restore conflicts runs as a job (#167). */
 class TrashConflictJobTest {
@@ -211,5 +195,19 @@ class TrashConflictJobTest {
         assertTrue(controller.conflicts.isEmpty())
         controller.state.busy = false
         assertEquals(2, controller.conflicts.size)
+    }
+
+    @Test
+    fun `a second Trash job is not queued while one waits`() {
+        controller = TrashController(watched, jobs, { library }) { changed++ }
+        conflicting("a.jpg")
+        controller.refresh(root)
+        controller.toggleTab()
+
+        controller.restore(root)
+        controller.restore(root)
+        controller.confirmDelete(root)
+
+        assertEquals(1, jobs.entries.value.size)
     }
 }

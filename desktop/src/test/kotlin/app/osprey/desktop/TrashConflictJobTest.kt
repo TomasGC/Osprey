@@ -14,8 +14,6 @@ import app.osprey.jobs.JobProgress
 import app.osprey.jobs.JobQueue
 import app.osprey.jobs.JobState
 import java.nio.file.Files
-import kotlin.coroutines.CoroutineContext
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,20 +21,6 @@ import org.junit.Assert.assertTrue
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
-
-/** Runs nothing until told to, so a test can look at a job that is still waiting. */
-private class HeldDispatcher : CoroutineDispatcher() {
-
-    private val held = ArrayDeque<Runnable>()
-
-    override fun dispatch(context: CoroutineContext, block: Runnable) {
-        held.addLast(block)
-    }
-
-    fun runAll() {
-        while (held.isNotEmpty()) held.removeFirst().run()
-    }
-}
 
 /** "Do this for all" on restore conflicts runs as a job (#167), here on the real file system. */
 class TrashConflictJobTest : TimedTest() {
@@ -229,5 +213,19 @@ class TrashConflictJobTest : TimedTest() {
         assertEquals("Trash: 1 settled, 1 failed", run().summary)
         assertTrue(Files.exists(folder.resolve("Trash/2019/Dedupe/a.jpg")))
         assertEquals("trash", Files.readString(folder.resolve("2019/b.jpg")))
+    }
+
+    @Test
+    fun `a second Trash job is not queued while one waits`() {
+        controller = TrashController(watched, jobs, { library }) { changed++ }
+        conflicting("a.jpg")
+        controller.refresh(root)
+        controller.toggleTab()
+
+        controller.restore(root)
+        controller.restore(root)
+        controller.confirmDelete(root)
+
+        assertEquals(1, jobs.entries.value.size)
     }
 }

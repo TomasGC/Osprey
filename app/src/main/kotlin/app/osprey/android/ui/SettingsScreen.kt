@@ -21,6 +21,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +39,8 @@ import app.osprey.android.rememberFolderPicker
 import app.osprey.settings.FolderSetting
 import app.osprey.settings.InputFolderSetting
 import app.osprey.settings.InputMode
+import app.osprey.settings.SETTINGS_LOCKED_MESSAGE
+import app.osprey.settings.settingsLocked
 
 private const val MODE_HELP =
     "Copy keeps the original in the input folder. Move removes it once the copy is verified. " +
@@ -55,14 +58,20 @@ fun SettingsScreen(appState: AndroidAppState) {
     val pickOutput = rememberFolderPicker { state.chooseOutput(folderSetting(context, it)) }
     val pickInput = rememberFolderPicker { state.addInput(folderSetting(context, it)) }
     var showHelp by remember { mutableStateOf(false) }
+    val entries by appState.jobs.entries.collectAsState()
+    val locked = settingsLocked(entries)
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
-            OutputBlock(state, pickOutput)
+            if (locked) {
+                Text(SETTINGS_LOCKED_MESSAGE, color = MaterialTheme.colorScheme.error)
+                Spacer(Modifier.height(16.dp))
+            }
+            OutputBlock(state, locked, pickOutput)
             Spacer(Modifier.height(16.dp))
             HorizontalDivider()
             Spacer(Modifier.height(16.dp))
-            InputsBlock(state, pickInput) { showHelp = true }
+            InputsBlock(state, locked, pickInput) { showHelp = true }
             state.message?.let {
                 Spacer(Modifier.height(12.dp))
                 Text(it, color = MaterialTheme.colorScheme.error)
@@ -84,20 +93,20 @@ fun SettingsScreen(appState: AndroidAppState) {
 }
 
 @Composable
-private fun OutputBlock(state: SettingsState, pickOutput: () -> Unit) {
+private fun OutputBlock(state: SettingsState, locked: Boolean, pickOutput: () -> Unit) {
     Text("Output media folder", fontWeight = FontWeight.SemiBold)
     Text("Where the year folders and the Trash live. Every action works here.", fontSize = 12.sp)
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         FolderLabel(state.settings.output, Modifier.weight(1f))
-        Button(onClick = pickOutput) {
+        Button(onClick = pickOutput, enabled = !locked) {
             Text(if (state.settings.isConfigured) "Change" else "Choose folder")
         }
     }
 }
 
 @Composable
-private fun InputsBlock(state: SettingsState, pickInput: () -> Unit, onHelp: () -> Unit) {
+private fun InputsBlock(state: SettingsState, locked: Boolean, pickInput: () -> Unit, onHelp: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Input media folders", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         IconButton(onClick = onHelp) { Text("ⓘ") }
@@ -107,13 +116,13 @@ private fun InputsBlock(state: SettingsState, pickInput: () -> Unit, onHelp: () 
     if (state.settings.inputs.isEmpty()) {
         Text("None yet.", fontSize = 12.sp)
     }
-    state.settings.inputs.forEach { InputRow(state, it) }
+    state.settings.inputs.forEach { InputRow(state, it, locked) }
     Spacer(Modifier.height(8.dp))
-    OutlinedButton(onClick = pickInput) { Text("Add folder") }
+    OutlinedButton(onClick = pickInput, enabled = !locked) { Text("Add folder") }
 }
 
 @Composable
-private fun InputRow(state: SettingsState, input: InputFolderSetting) {
+private fun InputRow(state: SettingsState, input: InputFolderSetting, locked: Boolean) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -123,12 +132,13 @@ private fun InputRow(state: SettingsState, input: InputFolderSetting) {
         Text(if (input.mode == InputMode.MOVE) "Move" else "Copy")
         Switch(
             checked = input.mode == InputMode.MOVE,
+            enabled = !locked,
             onCheckedChange = { move ->
                 val mode = if (move) InputMode.MOVE else InputMode.COPY
                 state.setInputMode(input.folder.reference, mode)
             },
         )
-        IconButton(onClick = { state.removeInput(input.folder.reference) }) { Text("✕") }
+        IconButton(onClick = { state.removeInput(input.folder.reference) }, enabled = !locked) { Text("✕") }
     }
 }
 
