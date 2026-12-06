@@ -13,4 +13,11 @@ class ActionUiState {
     /** True while a job of this action is waiting or running: its buttons are off, a second one is not queued. */
     var busy by mutableStateOf(false)
     var appliedSuffix by mutableStateOf("")
+
+    /** Marks the action busy before queueing a job of it; false, changing nothing, when it already is. */
+    fun claim(): Boolean {
+        if (busy) return false
+        busy = true
+        return true
+    }
 }

@@ -86,6 +86,19 @@ class TrashController(
         action = action?.takeIf { it in actions } ?: actions.firstOrNull()
     }
 
+    /**
+     * Drops what was shown and ticked for the library being left (#172). Waiting conflicts stay: they are kept for
+     * their own library (#167).
+     */
+    fun forget() {
+        contents = TrashContents(emptyList())
+        selection = TrashSelection()
+        year = null
+        action = null
+        confirmation = null
+        report = emptyList()
+    }
+
     fun selectYear(newYear: String) {
         year = newYear
         action = contents.actions(newYear).firstOrNull()
@@ -109,7 +122,7 @@ class TrashController(
     fun confirmDelete(root: FileHandle) {
         confirmation = null
         val selected = selection.entriesIn(contents)
-        if (selected.isEmpty() || !claim()) return
+        if (selected.isEmpty() || !state.claim()) return
         jobs.enqueue(
             "Trash delete",
             onDone = { state.busy = false; onChanged() },
@@ -124,7 +137,7 @@ class TrashController(
 
     fun restore(root: FileHandle) {
         val selected = selection.entriesIn(contents)
-        if (selected.isEmpty() || !claim()) return
+        if (selected.isEmpty() || !state.claim()) return
         val from = library()
         jobs.enqueue(
             "Trash restore",
@@ -142,12 +155,6 @@ class TrashController(
         }
     }
 
-    private fun claim(): Boolean {
-        if (state.busy) return false
-        state.busy = true
-        return true
-    }
-
     /** Settles [conflict] alone as [choice], then forgets it. A failure is added to the report. */
     fun resolve(root: FileHandle, conflict: RestoreConflict, choice: ConflictChoice) {
         TrashRestorer(fs).resolveAll(root, listOf(conflict), choice).failures.forEach {
@@ -163,7 +170,7 @@ class TrashController(
      */
     fun resolveAll(root: FileHandle, choice: ConflictChoice) {
         val settled = conflicts
-        if (settled.isEmpty() || !claim()) return
+        if (settled.isEmpty() || !state.claim()) return
         waiting = emptyList()
         jobs.enqueue(
             "Trash restore conflicts",

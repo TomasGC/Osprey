@@ -24,6 +24,7 @@ private const val QUICK_MS = 2_000L
 private const val WAIT_MS = 10_000L
 private const val GRANT_POLL_MS = 250L
 private const val STALE_RETRIES = 3
+private const val SETTLE_MS = 200L
 
 // The picker's own ids, the same in Google's and AOSP's DocumentsUI; only the package prefix differs.
 private const val NEW_FOLDER_ID = "option_menu_create_dir"
@@ -123,16 +124,60 @@ object SafGrant {
     ): UriPermission {
         if (tidyFirst) cleanUp(context) // a run that died leaves its folder and grant behind
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        val picker = pickerPackage(device)
         val before = context.contentResolver.persistedUriPermissions.map { it.uri }.toSet()
+        chooseInPicker(context, openPicker(context, "Add folder"), name, onVolume)
+        val deadline = System.currentTimeMillis() + WAIT_MS
+        while (newGrant(context, before) == null && System.currentTimeMillis() < deadline) Thread.sleep(GRANT_POLL_MS)
+        val grant = newGrant(context, before)
+            ?: error("the picker flow ended without a grant; on screen: ${onScreen(device)}")
+        requireFlowFolder(context, grant.uri, name)
+        empty(context, grant.uri)
+        return grant
+    }
+
+    /** Starts the app, opens its Settings and presses [button]; returns the package of the picker it opens. */
+    fun openPicker(context: Context, button: String): String {
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        val picker = pickerPackage(device)
         context.startActivity(
             context.packageManager.getLaunchIntentForPackage(context.packageName)!!
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
         )
-        click(device, By.text("☰"))
-        click(device, By.text("⚙ Settings"))
-        click(device, By.text("Add folder"))
+        openFromMenu(device, "⚙ Settings")
+        click(device, By.text(button))
         device.wait(Until.hasObject(By.pkg(picker)), WAIT_MS)
+        return picker
+    }
+
+    /**
+     * Opens the app's menu and takes [entry]. The menu slides in, and a tap on it may not reach the entry (seen on a
+     * Galaxy S9+: the menu stayed open and nothing changed): the entry is tapped once it stays put, and tapped again
+     * while the menu is still open.
+     */
+    fun openFromMenu(device: UiDevice, entry: String) {
+        click(device, By.text("☰"))
+        repeat(STALE_RETRIES) {
+            retrying(device, entry) { tapOnceStill(device, entry) }
+            if (device.wait(Until.gone(By.text(entry)), QUICK_MS)) return
+        }
+        error("the menu did not close after $entry; on screen: ${onScreen(device)}")
+    }
+
+    private fun tapOnceStill(device: UiDevice, entry: String) {
+        var node = find(device, By.text(entry)) ?: error("no $entry in the menu; on screen: ${onScreen(device)}")
+        var bounds = node.visibleBounds
+        do {
+            val before = bounds
+            Thread.sleep(SETTLE_MS)
+            node = device.findObject(By.text(entry)) ?: error("$entry left the menu")
+            bounds = node.visibleBounds
+        } while (bounds != before)
+        node.click()
+    }
+
+    /** In the picker [openPicker] opened: takes the folder [name], made when it is not there, and allows it. */
+    fun chooseInPicker(context: Context, picker: String, name: String = FOLDER_NAME, onVolume: Boolean = false) {
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         // The picker opens where it was last left: go to the storage root, so the folder is made there.
         if (onVolume) openRemovableVolume(device, picker) else openSharedStorage(device, picker)
         if (folderIsThere(device, onVolume, name)) {
@@ -144,13 +189,6 @@ object SafGrant {
         click(device, By.res(POSITIVE_BUTTON))
         device.wait(Until.hasObject(By.res(picker, DIALOG_TITLE_ID)), WAIT_MS)
         click(device, By.res(POSITIVE_BUTTON))
-        val deadline = System.currentTimeMillis() + WAIT_MS
-        while (newGrant(context, before) == null && System.currentTimeMillis() < deadline) Thread.sleep(GRANT_POLL_MS)
-        val grant = newGrant(context, before)
-            ?: error("the picker flow ended without a grant; on screen: ${onScreen(device)}")
-        requireFlowFolder(context, grant.uri, name)
-        empty(context, grant.uri)
-        return grant
     }
 
     /** Asked of the app's own view of the storage, which is the right user's in a work profile too. */

@@ -32,7 +32,7 @@ class SimpleActionController<Plan>(
     private var cachedPlan: Plan? = null
 
     fun onScan(yearDir: FileHandle, scope: String? = null) {
-        if (!claim()) return
+        if (!state.claim()) return
         val label = scopedName(name, scope)
         state.appliedSuffix = ""
         jobs.enqueue("$label scan", onDone = { state.busy = false }, writes = false) { control ->
@@ -55,7 +55,7 @@ class SimpleActionController<Plan>(
 
     fun onApply(yearDir: FileHandle, scope: String? = null) {
         val plan = cachedPlan ?: return
-        if (!claim()) return
+        if (!state.claim()) return
         val label = scopedName(name, scope)
         cachedPlan = null
         state.applyEnabled = false
@@ -80,7 +80,7 @@ class SimpleActionController<Plan>(
     fun onRetry(yearDir: FileHandle, run: RunRecord, scope: String? = null) {
         val wiring = retry ?: return
         val filter = wiring.filter
-        if (!RetryPlanner.canRetry(run, wiring.library(), scope) || !claim()) return
+        if (!RetryPlanner.canRetry(run, wiring.library(), scope) || !state.claim()) return
         val label = scopedName(name, scope)
         jobs.enqueue(
             "$label retry",
@@ -103,11 +103,5 @@ class SimpleActionController<Plan>(
                 failures = failures,
             )
         }
-    }
-
-    private fun claim(): Boolean {
-        if (state.busy) return false
-        state.busy = true
-        return true
     }
 }
