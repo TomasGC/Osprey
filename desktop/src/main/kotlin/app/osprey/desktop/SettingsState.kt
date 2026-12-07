@@ -13,11 +13,13 @@ import java.nio.file.Paths
 /**
  * The Settings screen's state over a [SettingsSession]: every accepted change is saved at once, a
  * refused one saves nothing and sets [message]. [onOutputChosen] opens the output as the library.
- * While [locked] says so, no change is accepted at all (#172).
+ * While [locked] says so, no change is accepted at all (#172). [onChanged] runs after every accepted change, so what
+ * was scanned from the old settings can be dropped (#174).
  */
 class SettingsState(
     private val store: SettingsStore,
     private val locked: () -> Boolean,
+    private val onChanged: () -> Unit,
     private val onOutputChosen: (Path) -> Unit,
 ) {
 
@@ -66,6 +68,7 @@ class SettingsState(
         val changed = next.changedSince(session)
         if (changed) store.save(next.settings)
         session = next
+        if (changed) onChanged()
         return changed
     }
 }

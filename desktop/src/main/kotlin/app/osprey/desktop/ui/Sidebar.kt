@@ -20,17 +20,21 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.osprey.desktop.ActionTab
 import app.osprey.desktop.AppState
+import app.osprey.settings.YEAR_LOCKED_MESSAGE
+import app.osprey.settings.settingsLocked
 
 /** Library path, year picker, the action list and the Settings cog -- collapsible, like the POC's burger sidebar. */
 @Composable
@@ -112,11 +116,17 @@ private fun SettingsButton(state: AppState, showTrash: Boolean) {
 @Composable
 private fun YearBlock(state: AppState) {
     Column(modifier = Modifier.padding(14.dp)) {
-        Text("Year", fontSize = 11.sp)
-        Spacer(Modifier.height(6.dp))
         var expanded by remember { mutableStateOf(false) }
+        val entries by state.jobs.entries.collectAsState()
+        val locked = settingsLocked(entries)
+        Text(
+            if (locked) YEAR_LOCKED_MESSAGE else "Year",
+            fontSize = 11.sp,
+            color = if (locked) MaterialTheme.colorScheme.error else Color.Unspecified,
+        )
+        Spacer(Modifier.height(6.dp))
         Box {
-            OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), enabled = !locked) {
                 Text(state.selectedYear ?: "--")
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

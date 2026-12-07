@@ -36,6 +36,13 @@ class ReorgController(
     val review = DuplicateReview()
     private var cachedPlan: ReorgPlan? = null
 
+    /** Drops the scan and the question about its duplicates, as what it was made from has changed (#174). */
+    fun forget() {
+        cachedPlan = null
+        review.cancel()
+        state.clear()
+    }
+
     fun onScan(output: FileHandle) {
         if (!state.claim()) return
         review.cancel()
