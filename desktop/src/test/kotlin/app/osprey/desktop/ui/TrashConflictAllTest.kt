@@ -16,6 +16,7 @@ import app.osprey.desktop.testing.TimedTest
 import app.osprey.history.RunState
 import app.osprey.history.openHistory
 import app.osprey.jobs.JobState
+import app.osprey.navigation.TRASH_LABEL
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.coroutines.flow.first
@@ -78,7 +79,8 @@ class TrashConflictAllTest : TimedTest() {
     fun `settling every conflict from the dialog is a job with a run in the History`() = runComposeUiTest {
         val state = launch()
         setContent { OspreyApp(state) }
-        click(state, "🗑")
+        openFromSidebar(TRASH_LABEL)
+        waitForJobs(state)
         click(state, "Select all in this tab")
         click(state, "Restore")
 

@@ -13,8 +13,10 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import app.osprey.desktop.media.decodeHeicPixelBuffer
 import app.osprey.desktop.testing.TimedTest
 import app.osprey.desktop.ui.OspreyApp
+import app.osprey.desktop.ui.openFromSidebar
 import app.osprey.fixtures.Photos
 import app.osprey.media.PixelBuffer
+import app.osprey.navigation.TRASH_LABEL
 import java.nio.file.Files
 import java.nio.file.Path
 import org.json.JSONArray
@@ -88,7 +90,7 @@ class RealPhotoEndToEndTest : TimedTest() {
         val state = desktopAppState()
         state.start()
         setContent { OspreyApp(state) }
-        onNodeWithText("🗑").performClick()
+        openFromSidebar(TRASH_LABEL)
         waitUntil(timeoutMillis = WAIT_MS) { onAllNodesWithContentDescription(name).fetchSemanticsNodes().isNotEmpty() }
     }
 

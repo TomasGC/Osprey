@@ -11,6 +11,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -29,6 +30,8 @@ import app.osprey.media.FakeMediaMetadataReader
 import app.osprey.media.MediaDate
 import app.osprey.media.MediaDateSource
 import app.osprey.media.utcToLocal
+import app.osprey.navigation.HISTORY_LABEL
+import app.osprey.navigation.TRASH_LABEL
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
 import java.io.File
@@ -149,13 +152,13 @@ class HistoryEndToEndInstrumentedTest {
 
     private fun openHistoryFromTheDrawer() {
         openDrawer()
-        composeRule.onNodeWithText("🕘 History").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription(HISTORY_LABEL).performScrollTo().performClick()
         composeRule.waitForIdle()
     }
 
     private fun openTrashFromTheDrawer() {
         openDrawer()
-        composeRule.onNodeWithText("🗑 Trash").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription(TRASH_LABEL).performScrollTo().performClick()
         composeRule.waitForIdle()
     }
 

@@ -15,7 +15,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-private const val FINISHED_KEPT = 5
+/** How many finished jobs the queue, and so the job strip, keeps until they are dismissed. */
+const val FINISHED_KEPT = 5
 
 /**
  * Runs jobs one after the other on [scope]'s dispatcher. [enqueue] returns at once; [entries] is what a

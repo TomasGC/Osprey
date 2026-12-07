@@ -15,6 +15,8 @@ import app.osprey.desktop.media.DesktopMediaMetadataReader
 import app.osprey.desktop.testing.TimedTest
 import app.osprey.jobs.JobOutcome
 import app.osprey.jobs.JobState
+import app.osprey.navigation.SETTINGS_LABEL
+import app.osprey.navigation.TRASH_LABEL
 import app.osprey.settings.SETTINGS_LOCKED_MESSAGE
 import java.nio.file.Files
 import java.nio.file.Path
@@ -76,7 +78,7 @@ class SettingsLockUiTest : TimedTest() {
     fun `no setting can be changed while a job runs, and all can once it is over`() = runComposeUiTest {
         val state = launch(library("a"))
         setContent { OspreyApp(state) }
-        click("⚙")
+        openFromSidebar(SETTINGS_LABEL)
         settingsControls().forEach { it.assertIsEnabled() }
         onNodeWithText(SETTINGS_LOCKED_MESSAGE).assertDoesNotExist()
 
@@ -106,14 +108,14 @@ class SettingsLockUiTest : TimedTest() {
         val state = launch(library("a"))
         val other = library("b")
         setContent { OspreyApp(state) }
-        click("🗑")
+        openFromSidebar(TRASH_LABEL)
         click("Select all in this tab")
         onNodeWithText("1 selected").assertExists()
 
-        click("⚙")
+        openFromSidebar(SETTINGS_LABEL)
         state.settingsState.chooseOutput(other)
         waitForIdle()
-        click("🗑")
+        openFromSidebar(TRASH_LABEL)
 
         onNodeWithText("Nothing selected").assertExists()
         onNodeWithText("🗑 Delete").assertIsNotEnabled()

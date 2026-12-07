@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -13,6 +14,7 @@ import app.osprey.history.InMemoryJobHistoryStore
 import app.osprey.history.RunState
 import app.osprey.jobs.JobQueue
 import app.osprey.media.FakeMediaMetadataReader
+import app.osprey.navigation.SETTINGS_LABEL
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
 import java.time.Instant
@@ -25,7 +27,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-private const val MENU_ENTRY = "⚙ Settings"
+private const val MENU_ENTRY = SETTINGS_LABEL
 private val T0: Instant = Instant.parse("2019-05-04T12:00:00Z")
 
 /** The Back button around the menu, in the real app shell over the core fakes. */
@@ -61,7 +63,7 @@ class DrawerBackInstrumentedTest {
     private fun openMenu() {
         composeRule.onNodeWithText("☰").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText(MENU_ENTRY).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(MENU_ENTRY).assertIsDisplayed()
     }
 
     private fun pressBack() {
@@ -77,7 +79,7 @@ class DrawerBackInstrumentedTest {
         pressBack()
 
         assertFalse("Back left the app", composeRule.activity.isFinishing)
-        composeRule.onNodeWithText(MENU_ENTRY).assertIsNotDisplayed()
+        composeRule.onNodeWithContentDescription(MENU_ENTRY).assertIsNotDisplayed()
     }
 
     @Test
@@ -104,7 +106,7 @@ class DrawerBackInstrumentedTest {
 
         pressBack()
 
-        composeRule.onNodeWithText(MENU_ENTRY).assertIsNotDisplayed()
+        composeRule.onNodeWithContentDescription(MENU_ENTRY).assertIsNotDisplayed()
         composeRule.onNodeWithText("Back").assertIsDisplayed()
     }
 }

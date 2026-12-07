@@ -1,6 +1,7 @@
 package app.osprey.desktop.ui
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.TooltipArea
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,15 +29,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.osprey.desktop.ActionTab
 import app.osprey.desktop.AppState
+import app.osprey.navigation.HISTORY_ICON
+import app.osprey.navigation.HISTORY_LABEL
+import app.osprey.navigation.SETTINGS_ICON
+import app.osprey.navigation.SETTINGS_LABEL
+import app.osprey.navigation.TRASH_ICON
+import app.osprey.navigation.TRASH_LABEL
 import app.osprey.settings.YEAR_LOCKED_MESSAGE
 import app.osprey.settings.settingsLocked
 
-/** Library path, year picker, the action list and the Settings cog -- collapsible, like the POC's burger sidebar. */
+/** The sidebar's scrollbar, shown beside the actions when they do not fit (#175). */
+internal const val SIDEBAR_SCROLLBAR_TAG = "sidebar-scrollbar"
+
+/**
+ * Library path, year picker, the action list, then History, Settings and the Trash -- collapsible, like the POC's
+ * burger sidebar. History, Settings and the Trash stay at the bottom whatever the height the job strip leaves; the
+ * library, the year and the actions above them scroll, with a scrollbar, when they do not fit (#175).
+ */
 @Composable
 fun Sidebar(state: AppState) {
     val width = if (state.sidebarCollapsed) 56.dp else 230.dp
@@ -44,15 +61,15 @@ fun Sidebar(state: AppState) {
     Surface(modifier = Modifier.width(width).fillMaxHeight()) {
         Column(modifier = Modifier.fillMaxHeight().padding(vertical = 8.dp)) {
             SidebarHead(state)
-            if (!state.sidebarCollapsed) {
-                LibraryBlock(state)
-                if (hasLibrary) YearBlock(state)
+            ScrollingWithBar(SIDEBAR_SCROLLBAR_TAG, modifier = Modifier.weight(1f)) {
+                if (!state.sidebarCollapsed) {
+                    LibraryBlock(state)
+                    if (hasLibrary) YearBlock(state)
+                }
+                Spacer(Modifier.height(8.dp))
+                if (hasLibrary) NavList(state)
             }
-            Spacer(Modifier.height(8.dp))
-            if (hasLibrary) NavList(state)
-            Spacer(Modifier.weight(1f))
-            if (hasLibrary) HistoryButton(state)
-            SettingsButton(state, showTrash = hasLibrary)
+            ScreenButtons(state, hasLibrary)
         }
     }
 }
@@ -76,40 +93,42 @@ private fun LibraryBlock(state: AppState) {
     }
 }
 
-/** The clock: opens the History screen (#79), or returns to the actions when it is already open. */
+/**
+ * History, Settings and the Trash: icons only, named for a screen reader and by a tooltip on hover (#175); the reader
+ * hears the name alone, not the icon. One row under the actions, stacked when the sidebar is collapsed, since three
+ * buttons do not fit its width. Each opens its screen, or returns to the actions when it is already open; History and
+ * the Trash need a library (#159).
+ */
 @Composable
-private fun HistoryButton(state: AppState) {
-    Row(modifier = Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = state::toggleHistory) {
-            Text("🕘")
-        }
-        if (!state.sidebarCollapsed) {
-            Text("History", modifier = Modifier.clickable(onClick = state::toggleHistory))
-        }
-    }
-}
-
-/** The cog: opens the Settings screen, or returns to the actions when it is already open. */
-@Composable
-private fun SettingsButton(state: AppState, showTrash: Boolean) {
+private fun ScreenButtons(state: AppState, hasLibrary: Boolean) {
     val toggleSettings = {
         state.showsTrash = false
         state.showsHistory = false
         state.settingsState.showing = !state.settingsState.showing
     }
-    Row(modifier = Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = toggleSettings) {
-            Text("⚙")
+    val buttons = @Composable {
+        if (hasLibrary) ScreenButton(HISTORY_ICON, HISTORY_LABEL, state::toggleHistory)
+        ScreenButton(SETTINGS_ICON, SETTINGS_LABEL, toggleSettings)
+        if (hasLibrary) ScreenButton(TRASH_ICON, TRASH_LABEL, state::toggleTrash)
+    }
+    val modifier = Modifier.padding(horizontal = 10.dp)
+    if (state.sidebarCollapsed) Column(modifier) { buttons() } else Row(modifier) { buttons() }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ScreenButton(icon: String, label: String, onClick: () -> Unit) {
+    TooltipArea(tooltip = { Tooltip(label) }) {
+        IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = label }) {
+            Text(icon, modifier = Modifier.clearAndSetSemantics {})
         }
-        if (!state.sidebarCollapsed) {
-            Text("Settings", modifier = Modifier.clickable(onClick = toggleSettings))
-            Spacer(Modifier.weight(1f))
-        }
-        if (showTrash) {
-            IconButton(onClick = state::toggleTrash) {
-                Text("🗑")
-            }
-        }
+    }
+}
+
+@Composable
+private fun Tooltip(label: String) {
+    Surface(tonalElevation = 4.dp, shape = MaterialTheme.shapes.small) {
+        Text(label, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), fontSize = 12.sp)
     }
 }
 

@@ -22,6 +22,8 @@ import app.osprey.history.FileResult
 import app.osprey.history.UNDO_WINDOW_MS
 import app.osprey.history.openHistory
 import app.osprey.jobs.JobState
+import app.osprey.navigation.HISTORY_LABEL
+import app.osprey.navigation.TRASH_LABEL
 import java.awt.image.BufferedImage
 import java.io.IOException
 import java.nio.file.Files
@@ -103,7 +105,7 @@ class HistoryEndToEndTest : TimedTest() {
         onNodeWithText("Flatten 2021 scan: count=3").assertExists()
         assertTrue(Files.exists(year.resolve("a.jpg")))
         assertFalse(Files.exists(year.resolve("sub").resolve("a.jpg")))
-        click("🕘")
+        openFromSidebar(HISTORY_LABEL)
         onNodeWithText("Done (2)").assertExists()
         onNode(hasText("Flatten 2021 apply") and hasClickAction()).performClick()
         waitForIdle()
@@ -118,7 +120,7 @@ class HistoryEndToEndTest : TimedTest() {
             val state = launch()
             setContent { OspreyApp(state) }
             flattenThroughTheScreen(state)
-            click("🕘")
+            openFromSidebar(HISTORY_LABEL)
 
             click("Clear successful")
             onNodeWithText("2 runs removed").assertExists()
@@ -170,7 +172,7 @@ class HistoryEndToEndTest : TimedTest() {
 
         val second = launch()
         setContent { OspreyApp(second) }
-        click("🕘")
+        openFromSidebar(HISTORY_LABEL)
 
         onNodeWithText("Interrupted (1)").assertExists()
         onNodeWithText("Done (2)").assertExists()
@@ -183,7 +185,7 @@ class HistoryEndToEndTest : TimedTest() {
         val state = launch(fs)
         setContent { OspreyApp(state) }
         flattenThroughTheScreen(state)
-        click("🕘")
+        openFromSidebar(HISTORY_LABEL)
         onNode(hasText("Flatten 2021 apply") and hasClickAction()).performClick()
         waitForIdle()
         onNodeWithText("Retry failed (1)").assertExists()
@@ -215,7 +217,7 @@ class HistoryEndToEndTest : TimedTest() {
         state.trash.confirmDelete(root)
         waitForJobs(state)
         setContent { OspreyApp(state) }
-        click("🕘")
+        openFromSidebar(HISTORY_LABEL)
         onNode(hasText("Trash delete") and hasClickAction()).performClick()
         waitForIdle()
 
@@ -246,7 +248,7 @@ class HistoryEndToEndTest : TimedTest() {
             val state = launch()
             setContent { OspreyApp(state) }
 
-            click("🗑")
+            openFromSidebar(TRASH_LABEL)
             click("Select all in this tab")
             click("VisualDupes (1)")
             click("Select all in this tab")
@@ -257,7 +259,7 @@ class HistoryEndToEndTest : TimedTest() {
             onNode(hasText("RESTORED 2, failed 0", substring = true)).assertExists()
             assertEquals("dedupe", Files.readString(year.resolve("IMG_001.jpg")))
             assertEquals("visual", Files.readString(year.resolve("IMG_001_VisualDupes.jpg")))
-            click("🕘")
+            openFromSidebar(HISTORY_LABEL)
             onNode(hasText("Trash restore") and hasClickAction()).performClick()
             waitForIdle()
             onNodeWithText("Trash/2021/Dedupe/IMG_001.jpg: restored").assertExists()

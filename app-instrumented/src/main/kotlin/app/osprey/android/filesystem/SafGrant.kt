@@ -17,6 +17,7 @@ import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import app.osprey.navigation.SETTINGS_LABEL
 import java.io.File
 import java.util.regex.Pattern
 
@@ -143,33 +144,33 @@ object SafGrant {
             context.packageManager.getLaunchIntentForPackage(context.packageName)!!
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
         )
-        openFromMenu(device, "⚙ Settings")
+        openFromMenu(device, SETTINGS_LABEL)
         click(device, By.text(button))
         device.wait(Until.hasObject(By.pkg(picker)), WAIT_MS)
         return picker
     }
 
     /**
-     * Opens the app's menu and takes [entry]. The menu slides in, and a tap on it may not reach the entry (seen on a
-     * Galaxy S9+: the menu stayed open and nothing changed): the entry is tapped once it stays put, and tapped again
-     * while the menu is still open.
+     * Opens the app's menu and takes the entry a screen reader names [entry]: an icon with no word beside it (#175).
+     * The menu slides in, and a tap on it may not reach the entry (seen on a Galaxy S9+: the menu stayed open and
+     * nothing changed): the entry is tapped once it stays put, and tapped again while the menu is still open.
      */
     fun openFromMenu(device: UiDevice, entry: String) {
         click(device, By.text("☰"))
         repeat(STALE_RETRIES) {
             retrying(device, entry) { tapOnceStill(device, entry) }
-            if (device.wait(Until.gone(By.text(entry)), QUICK_MS)) return
+            if (device.wait(Until.gone(By.desc(entry)), QUICK_MS)) return
         }
         error("the menu did not close after $entry; on screen: ${onScreen(device)}")
     }
 
     private fun tapOnceStill(device: UiDevice, entry: String) {
-        var node = find(device, By.text(entry)) ?: error("no $entry in the menu; on screen: ${onScreen(device)}")
+        var node = find(device, By.desc(entry)) ?: error("no $entry in the menu; on screen: ${onScreen(device)}")
         var bounds = node.visibleBounds
         do {
             val before = bounds
             Thread.sleep(SETTLE_MS)
-            node = device.findObject(By.text(entry)) ?: error("$entry left the menu")
+            node = device.findObject(By.desc(entry)) ?: error("$entry left the menu")
             bounds = node.visibleBounds
         } while (bounds != before)
         node.click()
