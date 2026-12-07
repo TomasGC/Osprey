@@ -55,14 +55,30 @@ class AppState(
      */
     val viewTurns = ViewTurns(TurnSaver(fs)::save, RunRecorder(history), fs::contentStateOf)
 
-    val settingsState = SettingsState(settingsStore, { settingsLocked(jobs.entries.value) }) { openLibrary(it) }
+    val settingsState = SettingsState(
+        settingsStore,
+        { settingsLocked(jobs.entries.value) },
+        { reorg.forget() },
+    ) { openLibrary(it) }
     var libraryPath by mutableStateOf<Path?>(null)
 
     /** Names the library in the History (#83): its path, empty until one is chosen. */
     val libraryLabel: String get() = libraryPath?.toString().orEmpty()
 
     var years by mutableStateOf<List<String>>(emptyList())
-    var selectedYear by mutableStateOf<String?>(null)
+    private var year by mutableStateOf<String?>(null)
+
+    /**
+     * The year the actions run on. Picking another one drops the scans made on the old one, and is refused while a
+     * job is waiting or running, as the settings are: a job and its result belong to the year it was asked on (#174).
+     */
+    var selectedYear: String?
+        get() = year
+        set(value) {
+            if (value == year || settingsLocked(jobs.entries.value)) return
+            year = value
+            forgetYearScans()
+        }
     var selectedTab by mutableStateOf(ActionTab.REORG)
     var sidebarCollapsed by mutableStateOf(false)
 
@@ -96,9 +112,16 @@ class AppState(
 
     fun openLibrary(path: Path) {
         trash.forget()
+        forgetYearScans()
+        reorg.forget()
         libraryPath = path
         years = listYears(path)
-        selectedYear = years.lastOrNull()
+        year = years.lastOrNull()
+    }
+
+    /** Drops the scans of the actions that run on one year: the year, or its library, is no longer theirs. */
+    private fun forgetYearScans() {
+        listOf(flatten, rename, dedupe, dates, standardize).forEach { it.forget() }
     }
 
     /** Opens the Trash screen, freshly read, or goes back to the actions when it is already open. */
@@ -143,7 +166,10 @@ class AppState(
     fun refreshYears() {
         val library = libraryPath ?: return
         years = listYears(library)
-        if (selectedYear !in years) selectedYear = years.lastOrNull()
+        if (year !in years) {
+            year = years.lastOrNull()
+            forgetYearScans()
+        }
     }
 
     /** The currently selected year folder, or null until a library and a year are both chosen. */

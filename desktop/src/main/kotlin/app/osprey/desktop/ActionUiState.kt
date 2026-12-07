@@ -14,6 +14,14 @@ class ActionUiState {
     var busy by mutableStateOf(false)
     var appliedSuffix by mutableStateOf("")
 
+    /** Empties the pane: a scan of what is no longer selected shows nothing and cannot be applied (#174). */
+    fun clear() {
+        summary = ""
+        lines = emptyList()
+        applyEnabled = false
+        appliedSuffix = ""
+    }
+
     /** Marks the action busy before queueing a job of it; false, changing nothing, when it already is. */
     fun claim(): Boolean {
         if (busy) return false

@@ -27,12 +27,14 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,6 +47,8 @@ import app.osprey.android.retry
 import app.osprey.android.retryQuestion
 import app.osprey.android.filesystem.AndroidFileHandle
 import app.osprey.filesystem.FileHandle
+import app.osprey.settings.YEAR_LOCKED_MESSAGE
+import app.osprey.settings.settingsLocked
 import kotlinx.coroutines.launch
 
 private const val DATES_LIMITATION =
@@ -210,8 +214,6 @@ fun DrawerContent(
         Text(libraryLabel(state.libraryRoot), fontSize = 12.sp)
         if (state.years.isNotEmpty()) {
             Spacer(Modifier.height(16.dp))
-            Text("Year", fontSize = 12.sp)
-            Spacer(Modifier.height(6.dp))
             YearPicker(state)
         }
         Spacer(Modifier.height(16.dp))
@@ -266,19 +268,29 @@ private fun screenTitle(state: AndroidAppState): String = when {
 @Composable
 private fun YearPicker(state: AndroidAppState) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(state.selectedYear ?: "--")
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            state.years.forEach { year ->
-                DropdownMenuItem(
-                    text = { Text(year) },
-                    onClick = {
-                        state.selectedYear = year
-                        expanded = false
-                    },
-                )
+    val entries by state.jobs.entries.collectAsState()
+    val locked = settingsLocked(entries)
+    Column {
+        Text(
+            if (locked) YEAR_LOCKED_MESSAGE else "Year",
+            fontSize = 12.sp,
+            color = if (locked) MaterialTheme.colorScheme.error else Color.Unspecified,
+        )
+        Spacer(Modifier.height(6.dp))
+        Box {
+            OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), enabled = !locked) {
+                Text(state.selectedYear ?: "--")
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                state.years.forEach { year ->
+                    DropdownMenuItem(
+                        text = { Text(year) },
+                        onClick = {
+                            state.selectedYear = year
+                            expanded = false
+                        },
+                    )
+                }
             }
         }
     }

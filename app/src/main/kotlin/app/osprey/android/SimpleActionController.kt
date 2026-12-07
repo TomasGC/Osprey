@@ -31,6 +31,12 @@ class SimpleActionController<Plan>(
     val state = ActionUiState()
     private var cachedPlan: Plan? = null
 
+    /** Drops the scan, as the year or library it was made on is no longer the one selected (#174). */
+    fun forget() {
+        cachedPlan = null
+        state.clear()
+    }
+
     fun onScan(yearDir: FileHandle, scope: String? = null) {
         if (!state.claim()) return
         val label = scopedName(name, scope)

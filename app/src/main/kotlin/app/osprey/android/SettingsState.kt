@@ -14,11 +14,13 @@ import app.osprey.settings.SettingsStore
  * refused one saves nothing and sets [message]. [onOutputChosen] opens the output as the library.
  * A folder grant that no setting refers to any more is handed to [releaseGrant], so refused picks
  * and removed folders never pile up against the system's limit on persisted grants. While [locked]
- * says so, no change is accepted at all (#172).
+ * says so, no change is accepted at all (#172). [onChanged] runs after every accepted change, so what was scanned
+ * from the old settings can be dropped (#174).
  */
 class SettingsState(
     private val store: SettingsStore,
     private val locked: () -> Boolean,
+    private val onChanged: () -> Unit,
     private val onOutputChosen: (FolderSetting) -> Unit,
     private val releaseGrant: (String) -> Unit,
 ) {
@@ -72,6 +74,7 @@ class SettingsState(
         val changed = next.changedSince(session)
         if (changed) store.save(next.settings)
         session = next
+        if (changed) onChanged()
         return changed
     }
 

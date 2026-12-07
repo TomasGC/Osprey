@@ -53,6 +53,7 @@ class AndroidAppState(
     val settingsState = SettingsState(
         settingsStore,
         locked = { settingsLocked(jobs.entries.value) },
+        onChanged = { reorg.forget() },
         onOutputChosen = { folder ->
             resolveFolder(folder)?.let {
                 libraryReference = folder.reference
@@ -67,7 +68,19 @@ class AndroidAppState(
     /** Names the library in the History (#83): the saved reference of the output folder, empty until one is chosen. */
     var libraryReference by mutableStateOf("")
     var years by mutableStateOf<List<String>>(emptyList())
-    var selectedYear by mutableStateOf<String?>(null)
+    private var year by mutableStateOf<String?>(null)
+
+    /**
+     * The year the actions run on. Picking another one drops the scans made on the old one, and is refused while a
+     * job is waiting or running, as the settings are: a job and its result belong to the year it was asked on (#174).
+     */
+    var selectedYear: String?
+        get() = year
+        set(value) {
+            if (value == year || settingsLocked(jobs.entries.value)) return
+            year = value
+            forgetYearScans()
+        }
     var selectedTab by mutableStateOf(ActionTab.REORG)
 
     /** Whether the Trash screen is showing instead of the selected action. */
@@ -108,9 +121,16 @@ class AndroidAppState(
 
     fun openLibrary(root: FileHandle) {
         trash.forget()
+        forgetYearScans()
+        reorg.forget()
         libraryRoot = root
         years = listYears(fs, root)
-        selectedYear = years.lastOrNull()
+        year = years.lastOrNull()
+    }
+
+    /** Drops the scans of the actions that run on one year: the year, or its library, is no longer theirs. */
+    private fun forgetYearScans() {
+        listOf(flatten, rename, dedupe, dates, standardize).forEach { it.forget() }
     }
 
     /** Opens the Trash screen, freshly read, or goes back to the actions when it is already open. */
@@ -151,7 +171,10 @@ class AndroidAppState(
     fun refreshYears() {
         val root = libraryRoot ?: return
         years = listYears(fs, root)
-        if (selectedYear !in years) selectedYear = years.lastOrNull()
+        if (year !in years) {
+            year = years.lastOrNull()
+            forgetYearScans()
+        }
     }
 
     /** The currently selected year folder, or null until a library and a year are both chosen. */
