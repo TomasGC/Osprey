@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -15,6 +16,8 @@ import app.osprey.jobs.JobOutcome
 import app.osprey.jobs.JobQueue
 import app.osprey.jobs.JobState
 import app.osprey.media.FakeMediaMetadataReader
+import app.osprey.navigation.SETTINGS_LABEL
+import app.osprey.navigation.TRASH_LABEL
 import app.osprey.settings.FolderLocation
 import app.osprey.settings.FolderSetting
 import app.osprey.settings.MediaSettings
@@ -81,9 +84,11 @@ class SettingsLockInstrumentedTest {
         composeRule.waitForIdle()
     }
 
-    private fun openFromMenu(entry: String) {
+    /** Opens [label]'s screen from the menu: History, Settings and the Trash are icons a screen reader names. */
+    private fun openFromMenu(label: String) {
         click("☰")
-        click(entry)
+        composeRule.onNodeWithContentDescription(label).performClick()
+        composeRule.waitForIdle()
     }
 
     private fun settingsControls() = listOf(
@@ -96,7 +101,7 @@ class SettingsLockInstrumentedTest {
     @Test
     fun noSettingCanBeChangedWhileAJobRunsAndAllCanOnceItIsOver() {
         show()
-        openFromMenu("⚙ Settings")
+        openFromMenu(SETTINGS_LABEL)
         settingsControls().forEach { it.assertIsEnabled() }
         composeRule.onNodeWithText(SETTINGS_LOCKED_MESSAGE).assertDoesNotExist()
 
@@ -120,14 +125,14 @@ class SettingsLockInstrumentedTest {
     @Test
     fun aFileTickedInOneLibraryIsNotTickedInTheNext() {
         show()
-        openFromMenu("🗑 Trash")
+        openFromMenu(TRASH_LABEL)
         click("Select all in this tab")
         composeRule.onNodeWithText("1 selected").assertExists()
 
-        openFromMenu("⚙ Settings")
+        openFromMenu(SETTINGS_LABEL)
         composeRule.runOnUiThread { state.settingsState.chooseOutput(folder("b")) }
         composeRule.waitForIdle()
-        openFromMenu("🗑 Trash")
+        openFromMenu(TRASH_LABEL)
 
         composeRule.onNodeWithText("Nothing selected").assertExists()
         composeRule.onNodeWithText("🗑 Delete").assertIsNotEnabled()

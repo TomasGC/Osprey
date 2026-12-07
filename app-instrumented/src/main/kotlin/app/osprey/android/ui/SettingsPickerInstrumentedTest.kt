@@ -15,6 +15,8 @@ import app.osprey.OspreyApplication
 import app.osprey.android.filesystem.SafGrant
 import app.osprey.jobs.JobOutcome
 import app.osprey.jobs.JobState
+import app.osprey.navigation.SETTINGS_LABEL
+import app.osprey.navigation.TRASH_LABEL
 import app.osprey.settings.SETTINGS_LOCKED_MESSAGE
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -151,7 +153,7 @@ class SettingsPickerInstrumentedTest {
     }
 
     private fun tickTheTrash() {
-        openFromMenu("🗑 Trash")
+        openFromMenu(TRASH_LABEL)
         click("Select all in this tab")
         shown("1 selected")
     }
@@ -161,12 +163,12 @@ class SettingsPickerInstrumentedTest {
         choose("Choose folder", FIRST)
         trashAFile()
         tickTheTrash()
-        openFromMenu("⚙ Settings")
+        openFromMenu(SETTINGS_LABEL)
         SafGrant.chooseInPicker(context, pressChange(), SECOND)
         waitFor("the second folder") { library() == "primary:$SECOND" }
         trashAFile()
 
-        openFromMenu("🗑 Trash")
+        openFromMenu(TRASH_LABEL)
 
         shown("Nothing selected")
     }
@@ -176,12 +178,12 @@ class SettingsPickerInstrumentedTest {
         choose("Choose folder", FIRST)
         trashAFile()
         tickTheTrash()
-        openFromMenu("⚙ Settings")
+        openFromMenu(SETTINGS_LABEL)
         val picker = pressChange()
 
         repeat(BACK_PRESSES) { if (device.hasObject(By.pkg(picker))) device.pressBack().also { device.waitForIdle() } }
         shown("Change")
-        openFromMenu("🗑 Trash")
+        openFromMenu(TRASH_LABEL)
 
         shown("1 selected")
         assertEquals("primary:$FIRST", library())
@@ -190,7 +192,7 @@ class SettingsPickerInstrumentedTest {
     @Test
     fun duringAJobChangeOpensNoPicker() {
         choose("Choose folder", FIRST)
-        openFromMenu("⚙ Settings")
+        openFromMenu(SETTINGS_LABEL)
         holdAJob()
         shown(SETTINGS_LOCKED_MESSAGE)
 
@@ -208,7 +210,7 @@ class SettingsPickerInstrumentedTest {
     @Test
     fun aJobThatStartsWhileThePickerIsOpenHasThePickRefusedAndItsAccessGivenBack() {
         choose("Choose folder", FIRST)
-        openFromMenu("⚙ Settings")
+        openFromMenu(SETTINGS_LABEL)
         val picker = pressChange()
         holdAJob()
 

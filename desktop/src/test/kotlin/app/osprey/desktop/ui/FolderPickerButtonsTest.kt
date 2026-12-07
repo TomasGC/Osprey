@@ -13,6 +13,7 @@ import app.osprey.desktop.media.DesktopMediaMetadataReader
 import app.osprey.desktop.testing.TimedTest
 import app.osprey.jobs.JobOutcome
 import app.osprey.jobs.JobQueue
+import app.osprey.navigation.SETTINGS_LABEL
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.coroutines.CoroutineScope
@@ -65,7 +66,7 @@ class FolderPickerButtonsTest : TimedTest() {
         )
         state.settingsState.chooseOutput(first)
         setContent { OspreyApp(state) }
-        click("⚙")
+        openFromSidebar(SETTINGS_LABEL)
         return state
     }
 

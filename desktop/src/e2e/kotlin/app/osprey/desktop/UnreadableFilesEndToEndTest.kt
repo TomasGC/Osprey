@@ -11,8 +11,10 @@ import app.osprey.desktop.filesystem.DesktopFileSystemRepository
 import app.osprey.desktop.media.uprightDesktopMediaMetadataReader
 import app.osprey.desktop.testing.TimedTest
 import app.osprey.desktop.ui.OspreyApp
+import app.osprey.desktop.ui.openFromSidebar
 import app.osprey.history.openHistory
 import app.osprey.jobs.JobState
+import app.osprey.navigation.HISTORY_LABEL
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
@@ -69,7 +71,7 @@ class UnreadableFilesEndToEndTest : TimedTest() {
         }
         waitForIdle()
         onNodeWithText("Visual Dupes 2021 scan: 0 groups, 1 file could not be read").assertIsDisplayed()
-        onNodeWithText("🕘").performClick()
+        openFromSidebar(HISTORY_LABEL)
         waitForIdle()
         onNode(hasText("Visual Dupes 2021 scan") and hasClickAction()).performClick()
         waitForIdle()

@@ -4,9 +4,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberWindowState
 import app.osprey.desktop.OspreyConfig
 import app.osprey.desktop.desktopAppState
 import app.osprey.desktop.ui.CloseGuard
+import app.osprey.desktop.ui.DEFAULT_WINDOW_SIZE
 import app.osprey.desktop.ui.OspreyApp
 import app.osprey.desktop.ui.TaskbarEffect
 import app.osprey.jobs.closeRisk
@@ -29,6 +31,7 @@ fun main(args: Array<String>) {
         Window(
             // The entries are read here, in the click, not in this scope: reading them would recompose it on every job.
             onCloseRequest = { if (closeRisk(state.jobs.entries.value)) asking = true else exitApplication() },
+            state = rememberWindowState(size = DEFAULT_WINDOW_SIZE),
             title = "Osprey",
         ) {
             OspreyApp(state)

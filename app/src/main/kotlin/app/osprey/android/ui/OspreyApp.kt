@@ -1,25 +1,16 @@
 package app.osprey.android.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationDrawerItem
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,15 +18,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.osprey.android.ActionTab
@@ -45,10 +29,11 @@ import app.osprey.android.SimpleActionController
 import app.osprey.android.canRetry
 import app.osprey.android.retry
 import app.osprey.android.retryQuestion
-import app.osprey.android.filesystem.AndroidFileHandle
 import app.osprey.filesystem.FileHandle
-import app.osprey.settings.YEAR_LOCKED_MESSAGE
-import app.osprey.settings.settingsLocked
+import app.osprey.jobs.JOB_STRIP_MAX_SHARE
+import app.osprey.navigation.HISTORY_LABEL
+import app.osprey.navigation.SETTINGS_LABEL
+import app.osprey.navigation.TRASH_LABEL
 import kotlinx.coroutines.launch
 
 private const val DATES_LIMITATION =
@@ -106,16 +91,25 @@ fun OspreyApp(state: AndroidAppState) {
                     )
                 },
             ) { padding ->
-                Column(modifier = Modifier.padding(padding)) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        OspreyContent(state)
-                    }
-                    JobStrip(state.jobs)
-                }
+                ContentWithStrip(state, padding)
             }
             ReorgReviewHost(state)
         }
         CloseDrawerOnBack(drawerState, scope)
+    }
+}
+
+/** The screen, with the job strip under it, never taller than its share of the room (#175). */
+@Composable
+private fun ContentWithStrip(state: AndroidAppState, padding: PaddingValues) {
+    BoxWithConstraints(modifier = Modifier.padding(padding)) {
+        val stripMaxHeight = maxHeight * JOB_STRIP_MAX_SHARE
+        Column {
+            Box(modifier = Modifier.weight(1f)) {
+                OspreyContent(state)
+            }
+            JobStrip(state.jobs, stripMaxHeight)
+        }
     }
 }
 
@@ -198,103 +192,10 @@ private fun controllerFor(state: AndroidAppState, tab: ActionTab): SimpleActionC
     ActionTab.VISUAL -> error("Visual Dupes is handled separately above")
 }
 
-/** The menu behind the top bar's ☰: library, year, the actions, then Settings, Trash and History. */
-@Composable
-fun DrawerContent(
-    state: AndroidAppState,
-    onOpenSettings: () -> Unit,
-    onOpenTrash: () -> Unit,
-    onOpenHistory: () -> Unit,
-    onTabSelected: (ActionTab) -> Unit,
-) {
-    val hasLibrary = state.libraryRoot != null
-    Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Text("Osprey", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-        Spacer(Modifier.height(16.dp))
-        Text(libraryLabel(state.libraryRoot), fontSize = 12.sp)
-        if (state.years.isNotEmpty()) {
-            Spacer(Modifier.height(16.dp))
-            YearPicker(state)
-        }
-        Spacer(Modifier.height(16.dp))
-        HorizontalDivider()
-        Spacer(Modifier.height(8.dp))
-        if (hasLibrary) {
-            ActionTab.entries.forEach { tab ->
-                NavigationDrawerItem(
-                    label = { Text(tab.label) },
-                    selected = state.selectedTab == tab && !state.showsSettings && !state.showsTrash &&
-                        !state.showsHistory,
-                    onClick = { onTabSelected(tab) },
-                    modifier = Modifier.padding(vertical = 2.dp),
-                )
-            }
-            HorizontalDivider()
-        }
-        Row {
-            NavigationDrawerItem(
-                label = { Text("⚙ Settings") },
-                selected = state.showsSettings,
-                onClick = onOpenSettings,
-                modifier = Modifier.weight(1f).padding(vertical = 2.dp),
-            )
-            if (hasLibrary) {
-                NavigationDrawerItem(
-                    label = { Text("🗑 Trash") },
-                    selected = state.showsTrash && !state.showsSettings,
-                    onClick = onOpenTrash,
-                    modifier = Modifier.weight(1f).padding(vertical = 2.dp),
-                )
-            }
-        }
-        if (hasLibrary) {
-            NavigationDrawerItem(
-                label = { Text("🕘 History") },
-                selected = state.showsHistory && !state.showsSettings,
-                onClick = onOpenHistory,
-                modifier = Modifier.padding(vertical = 2.dp),
-            )
-        }
-    }
-}
-
 private fun screenTitle(state: AndroidAppState): String = when {
-    state.showsSettings -> "Settings"
-    state.showsTrash -> "Trash"
-    state.showsHistory -> "History"
+    state.showsSettings -> SETTINGS_LABEL
+    state.showsTrash -> TRASH_LABEL
+    state.showsHistory -> HISTORY_LABEL
     else -> state.selectedTab.label
 }
 
-@Composable
-private fun YearPicker(state: AndroidAppState) {
-    var expanded by remember { mutableStateOf(false) }
-    val entries by state.jobs.entries.collectAsState()
-    val locked = settingsLocked(entries)
-    Column {
-        Text(
-            if (locked) YEAR_LOCKED_MESSAGE else "Year",
-            fontSize = 12.sp,
-            color = if (locked) MaterialTheme.colorScheme.error else Color.Unspecified,
-        )
-        Spacer(Modifier.height(6.dp))
-        Box {
-            OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), enabled = !locked) {
-                Text(state.selectedYear ?: "--")
-            }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                state.years.forEach { year ->
-                    DropdownMenuItem(
-                        text = { Text(year) },
-                        onClick = {
-                            state.selectedYear = year
-                            expanded = false
-                        },
-                    )
-                }
-            }
-        }
-    }
-}
-
-private fun libraryLabel(root: FileHandle?): String =
-    (root as? AndroidFileHandle)?.documentFile?.name?.let { "Library: $it" } ?: "No library selected"

@@ -4,12 +4,14 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import app.osprey.desktop.testing.TimedTest
 import app.osprey.desktop.ui.OspreyApp
+import app.osprey.desktop.ui.openFromSidebar
 import app.osprey.jobs.JobOutcome
 import app.osprey.jobs.JobState
+import app.osprey.navigation.SETTINGS_LABEL
+import app.osprey.navigation.TRASH_LABEL
 import app.osprey.settings.SETTINGS_LOCKED_MESSAGE
 import java.nio.file.Files
 import java.nio.file.Path
@@ -64,11 +66,6 @@ class SettingsChangeEndToEndTest : TimedTest() {
         return state
     }
 
-    private fun ComposeUiTest.click(text: String) {
-        onNodeWithText(text).performClick()
-        waitForIdle()
-    }
-
     private fun ComposeUiTest.assertTrashShows(name: String) = waitUntil(timeoutMillis = WAIT_MS) {
         onAllNodesWithText(name, substring = true).fetchSemanticsNodes().isNotEmpty()
     }
@@ -76,12 +73,12 @@ class SettingsChangeEndToEndTest : TimedTest() {
     @Test
     fun `a new output folder is shown by the Trash, saved, and opened by the next launch`() = runComposeUiTest {
         val state = launch()
-        click("🗑")
+        openFromSidebar(TRASH_LABEL)
         assertTrashShows("first.jpg")
-        click("⚙")
+        openFromSidebar(SETTINGS_LABEL)
 
         state.settingsState.chooseOutput(second)
-        click("🗑")
+        openFromSidebar(TRASH_LABEL)
 
         assertTrashShows("second.jpg")
         onNodeWithText("first.jpg", substring = true).assertDoesNotExist()
@@ -92,7 +89,7 @@ class SettingsChangeEndToEndTest : TimedTest() {
     @Test
     fun `during a job the saved settings stay, and the next launch opens the same folder`() = runComposeUiTest {
         val state = launch()
-        click("⚙")
+        openFromSidebar(SETTINGS_LABEL)
         state.jobs.enqueue("Probe") {
             release.await(WAIT_MS, TimeUnit.MILLISECONDS)
             JobOutcome("done")

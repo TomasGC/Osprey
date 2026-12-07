@@ -1,6 +1,7 @@
 package app.osprey.desktop.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -20,20 +21,24 @@ import app.osprey.desktop.canRetry
 import app.osprey.desktop.retry
 import app.osprey.desktop.retryQuestion
 import app.osprey.filesystem.FileHandle
+import app.osprey.jobs.JOB_STRIP_MAX_SHARE
 
 /** App shell: collapsible sidebar + a content area switching between the five simple-action tabs. */
 @Composable
 fun OspreyApp(state: AppState) {
     MaterialTheme(colorScheme = darkColorScheme()) {
         Surface(modifier = Modifier.fillMaxSize()) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    Sidebar(state)
-                    Box(modifier = Modifier.fillMaxHeight()) {
-                        OspreyContent(state)
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val stripMaxHeight = maxHeight * JOB_STRIP_MAX_SHARE
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        Sidebar(state)
+                        Box(modifier = Modifier.fillMaxHeight()) {
+                            OspreyContent(state)
+                        }
                     }
+                    JobStrip(state.jobs, stripMaxHeight)
                 }
-                JobStrip(state.jobs)
             }
             ReorgReviewHost(state)
         }

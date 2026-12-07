@@ -23,9 +23,11 @@ import app.osprey.desktop.testing.TimedTest
 import app.osprey.desktop.testing.toJpeg
 import app.osprey.desktop.testing.toPng
 import app.osprey.desktop.ui.OspreyApp
+import app.osprey.desktop.ui.openFromSidebar
 import app.osprey.history.FileResult
 import app.osprey.media.ExifOrientation
 import app.osprey.media.JpegOrientation
+import app.osprey.navigation.TRASH_LABEL
 import java.awt.image.BufferedImage
 import java.nio.file.Files
 import java.nio.file.Path
@@ -103,7 +105,7 @@ class ViewerEndToEndTest : TimedTest() {
         val state = desktopAppState()
         state.start()
         setContent { OspreyApp(state) }
-        onNodeWithText("🗑").performClick()
+        openFromSidebar(TRASH_LABEL)
         waitUntil(timeoutMillis = WAIT_MS) {
             listOf(PLAIN, PLAIN_PNG, TAG_6, TAG_8).all {
                 onAllNodesWithContentDescription(it).fetchSemanticsNodes().isNotEmpty()

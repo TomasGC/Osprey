@@ -8,6 +8,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import app.osprey.desktop.testing.TimedTest
 import app.osprey.desktop.ui.OspreyApp
+import app.osprey.desktop.ui.openFromSidebar
+import app.osprey.navigation.SETTINGS_LABEL
+import app.osprey.navigation.TRASH_LABEL
 import java.awt.GraphicsEnvironment
 import java.nio.file.Files
 import java.nio.file.Path
@@ -75,13 +78,13 @@ class FolderPickerEndToEndTest : TimedTest() {
     @Test
     fun `Change takes the folder chosen in the dialog, and the Trash forgets what was ticked`() = runComposeUiTest {
         val state = launch()
-        click("🗑")
+        openFromSidebar(TRASH_LABEL)
         click("Select all in this tab")
         onNodeWithText("1 selected").assertExists()
-        click("⚙")
+        openFromSidebar(SETTINGS_LABEL)
 
         val title = pick("Change", second)
-        click("🗑")
+        openFromSidebar(TRASH_LABEL)
 
         assertEquals(OUTPUT_TITLE, title)
         assertEquals(second, state.libraryPath)
@@ -92,12 +95,12 @@ class FolderPickerEndToEndTest : TimedTest() {
     @Test
     fun `cancelling the dialog keeps the folder and the ticks`() = runComposeUiTest {
         val state = launch()
-        click("🗑")
+        openFromSidebar(TRASH_LABEL)
         click("Select all in this tab")
-        click("⚙")
+        openFromSidebar(SETTINGS_LABEL)
 
         pick("Change", null)
-        click("🗑")
+        openFromSidebar(TRASH_LABEL)
 
         assertEquals(first, state.libraryPath)
         onNodeWithText("1 selected").assertExists()
@@ -106,7 +109,7 @@ class FolderPickerEndToEndTest : TimedTest() {
     @Test
     fun `Add folder adds the folder chosen in the dialog`() = runComposeUiTest {
         val state = launch()
-        click("⚙")
+        openFromSidebar(SETTINGS_LABEL)
 
         val title = pick("Add folder", input)
 
