@@ -25,6 +25,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,7 +73,7 @@ fun DuplicateReviewDialog(
     Box(modifier = Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures {} }) {
         // The dialog covers the whole window, system bars included: its content stays clear of them (#176).
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-            Column(modifier = Modifier.safeDrawingPadding().padding(8.dp)) {
+            Column(modifier = Modifier.safeDrawingPadding().padding(8.dp).testTag("review")) {
                 ReviewTitle(view, review)
                 Spacer(Modifier.height(4.dp))
                 ColumnHeaders(view, review)
