@@ -1,9 +1,11 @@
 package app.osprey.android.ui
 
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -12,7 +14,12 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.osprey.actions.reorg.DuplicateReview
 import app.osprey.actions.reorg.DuplicateSide
@@ -100,6 +107,56 @@ class DuplicateReviewInstrumentedTest {
     private fun pressBack() {
         composeRule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         composeRule.waitForIdle()
+    }
+
+    // The dialog covers the whole window, and the app draws behind the system bars (#176): its question and its
+    // buttons must stay clear of them.
+    @Test
+    fun theQuestionAndTheButtonsStayClearOfTheSystemBars() {
+        val bars = showBehindTheSystemBars()
+
+        assertClearOf(
+            bars,
+            top = composeRule.onNodeWithText("Which files do you want to keep?"),
+            bottom = composeRule.onNodeWithText("Cancel"),
+        )
+    }
+
+    @Test
+    fun thePreviewsPhotoAndControlsStayClearOfTheSystemBars() {
+        val bars = showBehindTheSystemBars()
+
+        click("Open 2018/a.jpg")
+
+        assertClearOf(
+            bars,
+            top = composeRule.onNodeWithTag("viewer"),
+            bottom = composeRule.onNodeWithContentDescription("Save turn"),
+        )
+    }
+
+    /** The dialog in a window drawn behind the system bars, as the app's is; returns the bars' sizes in pixels. */
+    private fun showBehindTheSystemBars(): Insets {
+        lateinit var bars: Insets
+        composeRule.activityRule.scenario.onActivity { it.enableEdgeToEdge() }
+        show(pair("a.jpg"))
+        composeRule.activityRule.scenario.onActivity { activity ->
+            bars = ViewCompat.getRootWindowInsets(activity.window.decorView)!!
+                .getInsets(WindowInsetsCompat.Type.systemBars())
+        }
+        assertTrue("the window is not drawn behind the status bar", bars.top > 0)
+        return bars
+    }
+
+    /** [top] starts below the status bar, [bottom] ends above the navigation bar. */
+    private fun assertClearOf(bars: Insets, top: SemanticsNodeInteraction, bottom: SemanticsNodeInteraction) {
+        val density = composeRule.density.density
+        val screen = composeRule.onRoot().getUnclippedBoundsInRoot()
+        val roomAbove = top.getUnclippedBoundsInRoot().top.value * density
+        val roomBelow = (screen.bottom - bottom.getUnclippedBoundsInRoot().bottom).value * density
+
+        assertTrue("the top is under the status bar", roomAbove >= bars.top)
+        assertTrue("the bottom is under the navigation bar", roomBelow >= bars.bottom)
     }
 
     @Test

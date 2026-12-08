@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
@@ -69,8 +70,9 @@ fun DuplicateReviewDialog(
     val view = review.view.collectAsState().value ?: return
     BackHandler { if (view.previewing != null) review.preview(null) else onCancel() }
     Box(modifier = Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures {} }) {
+        // The dialog covers the whole window, system bars included: its content stays clear of them (#176).
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-            Column(modifier = Modifier.padding(8.dp)) {
+            Column(modifier = Modifier.safeDrawingPadding().padding(8.dp)) {
                 ReviewTitle(view, review)
                 Spacer(Modifier.height(4.dp))
                 ColumnHeaders(view, review)
@@ -78,7 +80,9 @@ fun DuplicateReviewDialog(
                 ReviewFooter(view.footer, onContinue, onCancel)
             }
         }
-        view.previewing?.let { ReviewPreview(view, review, it, mediaMetadataReader, viewTurns) }
+        view.previewing?.let {
+            Box(Modifier.safeDrawingPadding()) { ReviewPreview(view, review, it, mediaMetadataReader, viewTurns) }
+        }
     }
 }
 
