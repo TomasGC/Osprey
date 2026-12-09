@@ -1,17 +1,17 @@
 package app.osprey.android.ui
 
+import android.graphics.Rect
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.ui.test.SemanticsNodeInteraction
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
-import androidx.compose.ui.test.onRoot
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import kotlin.math.roundToInt
 import org.junit.Assert.assertTrue
 
 /**
@@ -36,7 +36,8 @@ fun AndroidComposeTestRule<ActivityScenarioRule<ComponentActivity>, ComponentAct
 
 /**
  * Fails unless [top] starts below the status bar, [bottom] ends above the navigation bar, and both keep clear of a
- * navigation bar at the side (landscape).
+ * navigation bar at the side (landscape). Measured in screen pixels against the activity's window, so a node shown in
+ * a dialog of its own is measured too.
  */
 fun AndroidComposeTestRule<ActivityScenarioRule<ComponentActivity>, ComponentActivity>.assertClearOfSystemBars(
     top: SemanticsNodeInteraction,
@@ -44,23 +45,27 @@ fun AndroidComposeTestRule<ActivityScenarioRule<ComponentActivity>, ComponentAct
 ) {
     waitForIdle()
     lateinit var bars: Insets
+    lateinit var window: Rect
     activityRule.scenario.onActivity { activity ->
-        bars = ViewCompat.getRootWindowInsets(activity.window.decorView)!!
-            .getInsets(WindowInsetsCompat.Type.systemBars())
+        val decor = activity.window.decorView
+        bars = ViewCompat.getRootWindowInsets(decor)!!.getInsets(WindowInsetsCompat.Type.systemBars())
+        val origin = IntArray(2).also(decor::getLocationOnScreen)
+        window = Rect(origin[0], origin[1], origin[0] + decor.width, origin[1] + decor.height)
     }
     assertTrue("the window is not drawn behind the status bar", bars.top > 0)
-    val pixels = density.density
-    val screen = onRoot().getUnclippedBoundsInRoot()
     for (node in listOf(top, bottom)) {
-        val bounds = node.getUnclippedBoundsInRoot()
-        assertTrue("something is under a navigation bar at the left", bounds.left.value * pixels >= bars.left)
-        assertTrue(
-            "something is under a navigation bar at the right",
-            (screen.right - bounds.right).value * pixels >= bars.right,
-        )
+        val bounds = node.onScreen()
+        assertTrue("something is under a navigation bar at the left", bounds.left - window.left >= bars.left)
+        assertTrue("something is under a navigation bar at the right", window.right - bounds.right >= bars.right)
     }
-    val roomAbove = top.getUnclippedBoundsInRoot().top.value * pixels
-    val roomBelow = (screen.bottom - bottom.getUnclippedBoundsInRoot().bottom).value * pixels
-    assertTrue("the top is under the status bar", roomAbove >= bars.top)
-    assertTrue("the bottom is under the navigation bar", roomBelow >= bars.bottom)
+    assertTrue("the top is under the status bar", top.onScreen().top - window.top >= bars.top)
+    assertTrue("the bottom is under the navigation bar", window.bottom - bottom.onScreen().bottom >= bars.bottom)
+}
+
+/** Where the node is on the screen, in pixels, unclipped. */
+private fun SemanticsNodeInteraction.onScreen(): Rect {
+    val node = fetchSemanticsNode()
+    val left = node.positionOnScreen.x.roundToInt()
+    val top = node.positionOnScreen.y.roundToInt()
+    return Rect(left, top, left + node.size.width, top + node.size.height)
 }
