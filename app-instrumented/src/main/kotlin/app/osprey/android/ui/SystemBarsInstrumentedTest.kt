@@ -26,7 +26,7 @@ private const val BARS_SETTLE_MS = 5_000L
 
 /** The real activity with its manifest theme: one title bar, the app's own, and system bars in its colours (#176). */
 @RunWith(AndroidJUnit4::class)
-class TitleBarInstrumentedTest {
+class SystemBarsInstrumentedTest {
 
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
