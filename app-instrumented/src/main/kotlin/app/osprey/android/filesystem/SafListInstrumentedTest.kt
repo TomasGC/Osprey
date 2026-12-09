@@ -1,15 +1,10 @@
 package app.osprey.android.filesystem
 
-import android.content.Context
-import android.content.ContextWrapper
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.content.pm.ResolveInfo
 import android.database.Cursor
 import android.database.CursorWrapper
 import android.net.Uri
+import android.os.Process
 import android.provider.DocumentsContract.Document
-import android.test.mock.MockPackageManager
 import androidx.documentfile.provider.DocumentFile
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -27,6 +22,7 @@ import java.io.File
 private const val SMALL_FOLDER = 10
 private const val LARGE_FOLDER = 60
 private const val CHILDREN_SEGMENT = "children"
+private const val UIDS_PER_USER = 100_000
 
 /**
  * Listing through the real Storage Access Framework (#166): the number of provider calls must not grow with the number
@@ -279,15 +275,17 @@ class SafListInstrumentedTest {
     }
 
     // The library takes a URI for the tree's root when it does not see a documents provider behind it (#166): a listed
-    // file must then be refused, never answered or acted on as the folder the user granted.
+    // file must then be refused, never answered or acted on as the folder the user granted. An authority with a user id
+    // in front (`0@...`) reaches the same provider, and is one the library does not recognise.
     @Test
     fun aListedFileTheLibraryWouldTakeForTheRootIsRefused() {
-        val folder = folder("hidden")
-        folder.file("a.jpg")
-        val blind = AndroidFileSystemRepository(WithoutDocumentStorage(base))
-        val entry = blind.list(AndroidFileHandle(folder)).single()
+        root().file("a.jpg")
+        val granted = testRoot!!.uri
+        val aliased = granted.buildUpon().encodedAuthority("${Process.myUid() / UIDS_PER_USER}@${granted.authority}")
+        val blindRoot = DocumentFile.fromTreeUri(base, aliased.build())!!
+        val entry = fs.list(AndroidFileHandle(blindRoot)).single()
 
-        val refusal = assertThrows(IllegalStateException::class.java) { blind.name(entry.handle) }
+        val refusal = assertThrows(IllegalStateException::class.java) { fs.name(entry.handle) }
 
         assertEquals(true, refusal.message!!.startsWith("cannot open "))
     }
@@ -306,16 +304,6 @@ class SafListInstrumentedTest {
         } finally {
             plain.deleteRecursively()
         }
-    }
-}
-
-/** A context whose package manager knows no documents provider. */
-private class WithoutDocumentStorage(base: Context) : ContextWrapper(base) {
-    // MockPackageManager is deprecated, and still the platform's only package manager a test can extend.
-    @Suppress("DEPRECATION")
-    override fun getPackageManager(): PackageManager = object : MockPackageManager() {
-        override fun queryIntentContentProviders(intent: Intent, flags: Int): MutableList<ResolveInfo> =
-            mutableListOf()
     }
 }
 

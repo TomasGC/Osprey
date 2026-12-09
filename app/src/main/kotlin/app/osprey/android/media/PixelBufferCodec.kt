@@ -6,11 +6,12 @@ import android.graphics.BitmapFactory
 import android.graphics.BitmapRegionDecoder
 import android.graphics.Rect
 import android.net.Uri
+import android.os.Build
+import android.os.ParcelFileDescriptor
 import app.osprey.media.PhotoRegion
 import app.osprey.media.PhotoSize
 import app.osprey.media.PixelBuffer
 import app.osprey.media.subsampleStepFor
-import java.io.FileDescriptor
 import java.io.IOException
 
 /**
@@ -41,17 +42,24 @@ fun readImageSize(context: Context, uri: Uri): PhotoSize? {
 // An image the region decoder refuses keeps its smaller picture: the caller needs only to know there is no detail.
 @Suppress("SwallowedException")
 fun decodeImageRegion(context: Context, uri: Uri, region: PhotoRegion, sampleSize: Int): PixelBuffer? = try {
-    context.contentResolver.openFileDescriptor(uri, "r")?.use { decodeRegionOf(it.fileDescriptor, region, sampleSize) }
+    context.contentResolver.openFileDescriptor(uri, "r")?.use { decodeRegionOf(it, region, sampleSize) }
 } catch (e: IOException) {
     null
 } catch (e: IllegalArgumentException) {
     null
 }
 
-// The replacement overload starts at API 31; minSdk is 26.
-@Suppress("DEPRECATION")
-private fun decodeRegionOf(descriptor: FileDescriptor, region: PhotoRegion, sampleSize: Int): PixelBuffer? {
-    val decoder = BitmapRegionDecoder.newInstance(descriptor, false)
+// The overload that takes no `shareable` flag starts at API 31, where the one with it is deprecated; minSdk is 26.
+private fun openRegionDecoder(descriptor: ParcelFileDescriptor): BitmapRegionDecoder =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        BitmapRegionDecoder.newInstance(descriptor)
+    } else {
+        @Suppress("DEPRECATION")
+        BitmapRegionDecoder.newInstance(descriptor.fileDescriptor, false)
+    }
+
+private fun decodeRegionOf(descriptor: ParcelFileDescriptor, region: PhotoRegion, sampleSize: Int): PixelBuffer? {
+    val decoder = openRegionDecoder(descriptor)
     try {
         val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
         val bounds = Rect(region.left, region.top, region.left + region.width, region.top + region.height)

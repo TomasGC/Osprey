@@ -5,13 +5,16 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import app.osprey.android.ui.OspreyApp
+import app.osprey.android.ui.ospreyBackground
 import app.osprey.jobs.JobState
 import kotlinx.coroutines.launch
 
@@ -22,6 +25,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Both system bars take the app's background (#176), drawn behind as Android 15 and later always do.
+        // Left to the theme, One UI painted its own light navigation bar under the dark app.
+        enableEdgeToEdge(SystemBarStyle.dark(ospreyBackground), SystemBarStyle.dark(ospreyBackground))
         val app = application as OspreyApplication
         val state = app.appState
         setContent {

@@ -36,6 +36,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,7 +60,9 @@ import app.osprey.history.runFileGroups
 import app.osprey.history.runSubtitle
 import app.osprey.history.runWhenText
 import java.time.ZoneId
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * The History screen (#79, #110): runs by state, a run's page, and the clear button, which removes the checked runs or
@@ -127,14 +130,18 @@ private fun SwipeableRun(run: RunRecord, view: HistoryView, zone: ZoneId, contro
         RunRow(run, view, zone, controller)
         return
     }
-    val swipe = rememberSwipeToDismissBoxState(
-        confirmValueChange = {
-            if (it == SwipeToDismissBoxValue.StartToEnd) controller.remove(setOf(run.id))
-            it == SwipeToDismissBoxValue.StartToEnd
-        },
-    )
+    val swipe = rememberSwipeToDismissBoxState()
+    val scope = rememberCoroutineScope()
     SwipeToDismissBox(
         state = swipe,
+        onDismiss = {
+            if (it == SwipeToDismissBoxValue.StartToEnd) {
+                controller.remove(setOf(run.id))
+                // The box stays dismissed until told otherwise: an Undo brings the run back with this state saved,
+                // and it would be dismissed again at once.
+                scope.launch(start = CoroutineStart.UNDISPATCHED) { swipe.snapTo(SwipeToDismissBoxValue.Settled) }
+            }
+        },
         enableDismissFromEndToStart = false,
         // Drawn only during a swipe: at rest it showed at the card's corners and behind its checkbox.
         backgroundContent = {
@@ -185,14 +192,9 @@ private fun RunCard(run: RunRecord, zone: ZoneId, modifier: Modifier, onPress: (
 /** What a removal says, with the way back (Undo); a swipe in either direction makes the removal final at once. */
 @Composable
 private fun RemovalNotice(text: String, onUndo: () -> Unit, onDismiss: () -> Unit, modifier: Modifier) {
-    val swipe = rememberSwipeToDismissBoxState(
-        confirmValueChange = {
-            if (it != SwipeToDismissBoxValue.Settled) onDismiss()
-            true
-        },
-    )
+    val swipe = rememberSwipeToDismissBoxState()
     val onNotice = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary)
-    SwipeToDismissBox(state = swipe, modifier = modifier, backgroundContent = {}) {
+    SwipeToDismissBox(state = swipe, onDismiss = { onDismiss() }, modifier = modifier, backgroundContent = {}) {
         Surface(
             shape = RoundedCornerShape(8.dp),
             color = MaterialTheme.colorScheme.inverseSurface,

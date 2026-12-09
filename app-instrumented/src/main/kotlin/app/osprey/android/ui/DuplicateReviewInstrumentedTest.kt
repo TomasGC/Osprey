@@ -102,6 +102,56 @@ class DuplicateReviewInstrumentedTest {
         composeRule.waitForIdle()
     }
 
+    // The dialog covers the whole window, and the app draws behind the system bars (#176): what it shows must stay
+    // clear of them.
+    @Test
+    fun theDialogsContentStaysClearOfTheSystemBars() {
+        showBehindTheSystemBars()
+
+        assertContentClear()
+    }
+
+    @Test
+    fun inLandscapeTheDialogsContentStaysClearOfTheSystemBars() = inLandscape {
+        showBehindTheSystemBars()
+
+        assertContentClear()
+    }
+
+    @Test
+    fun thePreviewsPhotoAndControlsStayClearOfTheSystemBars() {
+        showBehindTheSystemBars()
+
+        click("Open 2018/a.jpg")
+
+        assertPreviewClear()
+    }
+
+    @Test
+    fun inLandscapeThePreviewsPhotoAndControlsStayClearOfTheSystemBars() = inLandscape {
+        showBehindTheSystemBars()
+
+        click("Open 2018/a.jpg")
+
+        assertPreviewClear()
+    }
+
+    private fun showBehindTheSystemBars() {
+        composeRule.drawBehindSystemBars()
+        show(pair("a.jpg"))
+    }
+
+    // The whole content, not the question and Cancel alone: in landscape both sit far from a side navigation bar.
+    private fun assertContentClear() = composeRule.assertClearOfSystemBars(
+        top = composeRule.onNodeWithTag("review"),
+        bottom = composeRule.onNodeWithTag("review"),
+    )
+
+    private fun assertPreviewClear() = composeRule.assertClearOfSystemBars(
+        top = composeRule.onNodeWithTag("viewer"),
+        bottom = composeRule.onNodeWithContentDescription("Save turn"),
+    )
+
     @Test
     fun showsTheQuestionBothHeadersARowPerPairAndAnEmptyTrashCount() {
         show(pair("a.jpg"), pair("b.jpg"))
