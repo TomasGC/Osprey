@@ -2,6 +2,7 @@ package app.osprey.android.filesystem
 
 import android.net.Uri
 import android.provider.DocumentsContract
+import androidx.core.os.BundleCompat
 import androidx.documentfile.provider.DocumentFile
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -90,12 +91,12 @@ class SafOperationCostInstrumentedTest {
 
     // The storage's own answer says where the moved file is: it is looked at before the move is called done (#165).
     @Test
-    @Suppress("DEPRECATION") // the typed getParcelable needs API 33
     fun aMoveWhoseFileIsNotWhereTheStorageSaysFails() {
         val destination = folderOf("destination", 0)
         val entry = handle(file(folderOf("source", 0), "a.jpg"))
         counting.callAnswer = { method, answer ->
-            answer?.getParcelable<Uri>("uri")?.takeIf { method.endsWith("moveDocument") }?.let { moved ->
+            val moved = answer?.let { BundleCompat.getParcelable(it, "uri", Uri::class.java) }
+            if (answer != null && moved != null && method.endsWith("moveDocument")) {
                 val missing = DocumentsContract.getDocumentId(moved) + ".missing"
                 answer.putParcelable("uri", DocumentsContract.buildDocumentUriUsingTree(moved, missing))
             }
