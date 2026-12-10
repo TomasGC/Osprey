@@ -222,8 +222,7 @@ class HistoryScreenInstrumentedTest {
         screen()
         click("Dates")
 
-        composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
-        composeRule.waitForIdle()
+        composeRule.pressSystemBack()
 
         composeRule.onNodeWithText("Failed (1)").assertExists()
         assertNull(controller.view.value.selected)
@@ -231,11 +230,6 @@ class HistoryScreenInstrumentedTest {
 
     private fun startSelecting(action: String) {
         composeRule.onNodeWithText(action).performTouchInput { longClick() }
-        composeRule.waitForIdle()
-    }
-
-    private fun back() {
-        composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeRule.waitForIdle()
     }
 
@@ -344,7 +338,7 @@ class HistoryScreenInstrumentedTest {
         screen()
         startSelecting("Reorg")
 
-        back()
+        composeRule.pressSystemBack()
 
         composeRule.onNodeWithText("Clear successful").assertExists()
         composeRule.onNodeWithContentDescription("Select Reorg").assertDoesNotExist()

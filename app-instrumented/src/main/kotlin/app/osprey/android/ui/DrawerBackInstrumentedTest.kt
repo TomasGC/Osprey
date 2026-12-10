@@ -22,6 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -68,17 +69,17 @@ class DrawerBackInstrumentedTest {
         composeRule.onNodeWithContentDescription(MENU_ENTRY).assertIsDisplayed()
     }
 
-    private fun pressBack() {
-        composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
-        composeRule.waitForIdle()
-    }
-
     @Test
     fun backWithTheMenuOpenClosesTheMenuAndStaysInTheApp() {
         show(appState())
         openMenu()
+        // Leaving through Back lands later (see below), so "stays" is checked before it: a handler takes Back.
+        composeRule.runOnUiThread {
+            val back = composeRule.activity.onBackPressedDispatcher
+            assertTrue("Nothing takes Back with the menu open", back.hasEnabledCallbacks())
+        }
 
-        pressBack()
+        composeRule.pressSystemBack()
 
         assertFalse("Back left the app", composeRule.activity.isFinishing)
         composeRule.onNodeWithContentDescription(MENU_ENTRY).assertIsNotDisplayed()
@@ -89,10 +90,23 @@ class DrawerBackInstrumentedTest {
         show(appState())
         val activity = composeRule.activity
 
-        pressBack()
+        composeRule.pressSystemBack()
 
         // Back on a task's root activity finishes it only when the system calls back, after onBackPressed has
         // returned. The activity is held from before Back: the rule's accessor fails once it is destroyed.
+        composeRule.waitUntil("Back did not leave the app", LEAVE_TIMEOUT_MS) { activity.isFinishing }
+    }
+
+    @Test
+    fun backLeavesTheAppOnceTheMenuHasBeenClosed() {
+        show(appState())
+        openMenu()
+        composeRule.pressSystemBack()
+        composeRule.onNodeWithContentDescription(MENU_ENTRY).assertIsNotDisplayed()
+        val activity = composeRule.activity
+
+        composeRule.pressSystemBack()
+
         composeRule.waitUntil("Back did not leave the app", LEAVE_TIMEOUT_MS) { activity.isFinishing }
     }
 
@@ -109,7 +123,7 @@ class DrawerBackInstrumentedTest {
         composeRule.onNodeWithText("Back").assertIsDisplayed()
         openMenu()
 
-        pressBack()
+        composeRule.pressSystemBack()
 
         composeRule.onNodeWithContentDescription(MENU_ENTRY).assertIsNotDisplayed()
         composeRule.onNodeWithText("Back").assertIsDisplayed()

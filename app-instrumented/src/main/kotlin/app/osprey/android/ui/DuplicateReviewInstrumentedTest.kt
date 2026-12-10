@@ -97,11 +97,6 @@ class DuplicateReviewInstrumentedTest {
         composeRule.waitForIdle()
     }
 
-    private fun pressBack() {
-        composeRule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        composeRule.waitForIdle()
-    }
-
     // The dialog covers the whole window, and the app draws behind the system bars (#176): what it shows must stay
     // clear of them.
     @Test
@@ -281,11 +276,11 @@ class DuplicateReviewInstrumentedTest {
         show(pair("a.jpg"))
         click("Open Camera/a.jpg")
 
-        pressBack()
+        composeRule.pressSystemBack()
         composeRule.onNodeWithTag("viewer").assertDoesNotExist()
         assertEquals(0, cancelled)
 
-        pressBack()
+        composeRule.pressSystemBack()
         assertEquals(1, cancelled)
     }
 
