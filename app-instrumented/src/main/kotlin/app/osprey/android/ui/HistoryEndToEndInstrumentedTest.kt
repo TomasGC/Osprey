@@ -176,8 +176,7 @@ class HistoryEndToEndInstrumentedTest {
         composeRule.onNode(hasText("Flatten 2021 apply") and hasClickAction()).performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("2021/sub/a.jpg: moved up as a.jpg").assertExists()
-        composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
-        composeRule.waitForIdle()
+        composeRule.pressSystemBack()
         composeRule.onNodeWithText("Done (2)").assertExists()
     }
 
