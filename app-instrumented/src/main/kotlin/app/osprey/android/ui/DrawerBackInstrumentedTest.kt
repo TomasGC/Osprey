@@ -22,12 +22,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 private const val MENU_ENTRY = SETTINGS_LABEL
+
+/** Long enough for a loaded CI emulator to finish an activity; a passing run does not wait for it. */
+private const val LEAVE_TIMEOUT_MS = 10_000L
 private val T0: Instant = Instant.parse("2019-05-04T12:00:00Z")
 
 /** The Back button around the menu, in the real app shell over the core fakes. */
@@ -85,10 +87,13 @@ class DrawerBackInstrumentedTest {
     @Test
     fun backWithTheMenuClosedStillLeavesTheApp() {
         show(appState())
+        val activity = composeRule.activity
 
         pressBack()
 
-        assertTrue("Back did not leave the app", composeRule.activity.isFinishing)
+        // Back on a task's root activity finishes it only when the system calls back, after onBackPressed has
+        // returned. The activity is held from before Back: the rule's accessor fails once it is destroyed.
+        composeRule.waitUntil("Back did not leave the app", LEAVE_TIMEOUT_MS) { activity.isFinishing }
     }
 
     @Test
