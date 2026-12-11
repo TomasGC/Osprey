@@ -1,6 +1,11 @@
 package app.osprey.android.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasAnySibling
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -21,6 +26,7 @@ import app.osprey.settings.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -86,5 +92,50 @@ class VisualDupesPreviewInstrumentedTest {
         openThePreview()
 
         assertPreviewClear()
+    }
+
+    @Test
+    fun inLandscapeThePhotoGetsMostOfTheHeight() = inLandscape {
+        openThePreview()
+        addFinishedJobs(jobs)
+
+        composeRule.assertPhotoGetsMostOfTheHeight()
+    }
+
+    @Test
+    fun inPortraitTheControlsStayBelowThePhoto() {
+        openThePreview()
+        addFinishedJobs(jobs)
+
+        composeRule.assertControlsBelowThePhoto()
+    }
+
+    @Test
+    fun thePreviewIsStillOpenAfterTheActivityIsMadeAgain() {
+        openThePreview()
+
+        composeRule.recreateWith { OspreyApp(state) }
+
+        composeRule.onNodeWithTag("viewer").assertExists()
+    }
+
+    @Test
+    fun thePreviewsTickIsTheGroupsKeep() {
+        openThePreview()
+        val tick = composeRule.onNode(isToggleable() and hasAnySibling(hasText("Keep this one")))
+        val kept = { state.visual.groupsIn(state.yearHandle()!!).single().keep[FIRST] }
+        val before = kept()
+
+        tick.performClick()
+
+        assertEquals(before != true, kept())
+        if (before == true) tick.assertIsOff() else tick.assertIsOn()
+    }
+
+    @Test
+    fun backClosesThePreviewAndStaysInTheApp() {
+        openThePreview()
+
+        composeRule.assertBackClosesThePreview()
     }
 }

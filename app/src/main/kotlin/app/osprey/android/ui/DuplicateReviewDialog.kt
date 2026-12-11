@@ -81,9 +81,7 @@ fun DuplicateReviewDialog(
                 ReviewFooter(view.footer, onContinue, onCancel)
             }
         }
-        view.previewing?.let {
-            Box(Modifier.safeDrawingPadding()) { ReviewPreview(view, review, it, mediaMetadataReader, viewTurns) }
-        }
+        view.previewing?.let { ReviewPreview(view, review, it, mediaMetadataReader, viewTurns) }
     }
 }
 

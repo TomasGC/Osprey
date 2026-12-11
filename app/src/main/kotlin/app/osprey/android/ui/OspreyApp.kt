@@ -49,6 +49,7 @@ fun OspreyApp(state: AndroidAppState) {
     MaterialTheme(colorScheme = ospreyColors) {
         ModalNavigationDrawer(
             drawerState = drawerState,
+            gesturesEnabled = state.preview == null,
             drawerContent = {
                 ModalDrawerSheet {
                     DrawerContent(
@@ -92,6 +93,7 @@ fun OspreyApp(state: AndroidAppState) {
             ) { padding ->
                 ContentWithStrip(state, padding)
             }
+            PreviewHost(state)
             ReorgReviewHost(state)
         }
         CloseDrawerOnBack(drawerState, scope)

@@ -1,11 +1,16 @@
 package app.osprey.android.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -13,9 +18,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.osprey.filesystem.FileHandle
 import app.osprey.media.MediaDate
@@ -23,6 +30,7 @@ import app.osprey.media.MediaMetadataReader
 import app.osprey.media.PixelBuffer
 import app.osprey.viewer.ViewTurns
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,6 +42,11 @@ private const val EDGE_MARGIN = 3f
 private const val FINGER_GAP = 40f
 private const val PINCH_SPREAD = 200f
 private const val DRAG = 80f
+private const val LARGE_TEXT = 2f
+private const val SMALL_HEIGHT_DP = 360f
+
+/** A one-line text button is a little taller than an arrow button; two lines are about twice as tall. */
+private const val ONE_LINE = 1.5f
 private val ONE_PIXEL = PixelBuffer(1, 1, intArrayOf(0xFF336699.toInt()))
 
 /**
@@ -173,6 +186,33 @@ class ViewerGesturesInstrumentedTest {
         settle()
 
         assertEquals(1, closed)
+    }
+
+    // A small phone turned sideways, with text twice the size: the panel beside the photo scrolls.
+    @Test
+    fun everyControlCanBeReachedOnASmallScreenWithLargeText() = inLandscape {
+        composeRule.setContent {
+            // The density that makes this screen as short as a small phone's, in dp.
+            val density = LocalContext.current.resources.displayMetrics.heightPixels / SMALL_HEIGHT_DP
+            CompositionLocalProvider(LocalDensity provides Density(density, fontScale = LARGE_TEXT)) {
+                MediaPreview(
+                    reader, turns, handle, "IMG_0001.jpg", checked = false, checkLabel = "Keep",
+                    onCheckedChange = {}, onClose = { closed++ },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        val controls = listOf("Rotate left", "Rotate right", "Save turn").map(composeRule::onNodeWithContentDescription)
+        for (control in controls + composeRule.onNode(isToggleable()) + composeRule.onNodeWithText("Close")) {
+            control.performScrollTo().assertIsDisplayed()
+        }
+        // A button squeezed into what is left of a row breaks its label over lines and grows tall.
+        val arrow = composeRule.onNodeWithContentDescription("Rotate left").fetchSemanticsNode().size.height
+        for (button in listOf(composeRule.onNodeWithText("Close"), controls.last())) {
+            val height = button.fetchSemanticsNode().size.height
+            assertTrue("a label is broken over lines: $height high, an arrow $arrow", height < arrow * ONE_LINE)
+        }
     }
 
     @Test

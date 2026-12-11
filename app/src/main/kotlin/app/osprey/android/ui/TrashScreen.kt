@@ -2,15 +2,20 @@ package app.osprey.android.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -20,16 +25,13 @@ import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.osprey.actions.trash.TrashEntry
 import app.osprey.android.AndroidAppState
+import app.osprey.android.OpenPreview
 import app.osprey.android.TrashController
 import app.osprey.filesystem.FileHandle
 
@@ -40,35 +42,55 @@ import app.osprey.filesystem.FileHandle
 @Composable
 fun TrashScreen(state: AndroidAppState, root: FileHandle) {
     val controller = state.trash
-    var preview by remember { mutableStateOf<TrashEntry?>(null) }
-
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+    val empty = controller.contents.entries.isEmpty()
+    val top: @Composable () -> Unit = {
         TrashHeader(controller, onDelete = controller::requestDelete) { controller.restore(root) }
         Spacer(Modifier.height(12.dp))
-        if (controller.contents.entries.isEmpty()) {
+        if (empty) {
             Text("The Trash is empty.")
         } else {
             TrashTabs(controller)
             Spacer(Modifier.height(10.dp))
-            TrashGrid(state, controller, onOpen = { preview = it })
         }
-        if (controller.report.isNotEmpty()) {
-            Text(controller.report.joinToString("\n"), fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+    }
+    val grid: @Composable () -> Unit = {
+        if (!empty) TrashGrid(state, controller, onOpen = { state.preview = preview(controller, it) })
+    }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+        // Wider than tall, a header above the files leaves them no room (#181): it goes beside them.
+        if (maxWidth > maxHeight) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(modifier = Modifier.width(SIDE_PANEL_WIDTH).verticalScroll(rememberScrollState())) {
+                    top()
+                    TrashReport(controller)
+                }
+                Box(modifier = Modifier.weight(1f)) { grid() }
+            }
+        } else {
+            Column {
+                top()
+                grid()
+                TrashReport(controller)
+            }
         }
     }
 
     TrashDialogs(state, root, controller)
-    preview?.let { entry ->
-        MediaPreview(
-            mediaMetadataReader = state.mediaMetadataReader,
-            viewTurns = state.viewTurns,
-            handle = entry.handle,
-            name = entry.name,
-            checked = entry in controller.selection,
-            checkLabel = "Select",
-            onCheckedChange = { controller.toggle(entry) },
-            onClose = { preview = null },
-        )
+}
+
+private fun preview(controller: TrashController, entry: TrashEntry) = OpenPreview(
+    handle = entry.handle,
+    name = entry.name,
+    checkLabel = "Select",
+    isChecked = { entry in controller.selection },
+    setChecked = { controller.toggle(entry) },
+)
+
+@Composable
+private fun TrashReport(controller: TrashController) {
+    if (controller.report.isNotEmpty()) {
+        Text(controller.report.joinToString("\n"), fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
     }
 }
 

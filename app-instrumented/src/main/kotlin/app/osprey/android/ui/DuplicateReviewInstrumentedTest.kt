@@ -114,6 +114,42 @@ class DuplicateReviewInstrumentedTest {
     }
 
     @Test
+    fun inLandscapeThePhotoGetsMostOfTheHeight() = inLandscape {
+        showBehindTheSystemBars()
+
+        click("Open 2018/a.jpg")
+
+        composeRule.assertPhotoGetsMostOfTheHeight()
+    }
+
+    @Test
+    fun inPortraitTheControlsStayBelowThePhoto() {
+        showBehindTheSystemBars()
+
+        click("Open 2018/a.jpg")
+
+        composeRule.assertControlsBelowThePhoto()
+    }
+
+    @Test
+    fun thePreviewIsStillOpenAfterTheActivityIsMadeAgain() {
+        showBehindTheSystemBars()
+        click("Open 2018/a.jpg")
+
+        composeRule.recreateWith { DuplicateReviewDialog(review, reader, ViewTurns(), {}, {}) }
+
+        composeRule.onNodeWithTag("viewer").assertExists()
+    }
+
+    @Test
+    fun backClosesThePreviewAndStaysInTheApp() {
+        showBehindTheSystemBars()
+        click("Open 2018/a.jpg")
+
+        composeRule.assertBackClosesThePreview()
+    }
+
+    @Test
     fun thePreviewsPhotoAndControlsStayClearOfTheSystemBars() {
         showBehindTheSystemBars()
 

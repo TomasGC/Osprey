@@ -63,7 +63,7 @@ fun AndroidComposeTestRule<ActivityScenarioRule<ComponentActivity>, ComponentAct
 }
 
 /** Where the node is on the screen, in pixels, unclipped. */
-private fun SemanticsNodeInteraction.onScreen(): Rect {
+internal fun SemanticsNodeInteraction.onScreen(): Rect {
     val node = fetchSemanticsNode()
     val left = node.positionOnScreen.x.roundToInt()
     val top = node.positionOnScreen.y.roundToInt()
