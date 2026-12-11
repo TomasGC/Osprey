@@ -13,7 +13,7 @@ private const val QUARTER_TURNS_IN_FULL = 4
 
 /**
  * The quarter turns the user gave each photo this session, kept in memory only (#51): the cards and the viewer both
- * read it, so a thumbnail follows the turn made in the viewer. A photo that is not turned has no entry.
+ * read it. A turn that was not saved goes when the viewer is left (#181). A photo that is not turned has no entry.
  */
 class ViewTurns(
     private val saveTurn: (FileHandle, String, Int) -> TurnSaveResult = { _, _, _ ->
@@ -41,6 +41,9 @@ class ViewTurns(
     /** Photos whose file is being written right now (#74): the viewer shows it, and a second save is refused. */
     val savingNow: StateFlow<Set<FileHandle>> = savingState.asStateFlow()
 
+    /** Photos left while being saved, guarded by [savingState]. */
+    private val leftWhileSaving = mutableSetOf<FileHandle>()
+
     private val messageState = MutableStateFlow<Map<FileHandle, String>>(emptyMap())
 
     /**
@@ -57,6 +60,15 @@ class ViewTurns(
             if (total == 0) current - handle else current + (handle to total)
         }
         messageState.update { it - handle }
+        synchronized(savingState) { leftWhileSaving -= handle }
+    }
+
+    /**
+     * The photo's view was left: a turn that was not saved is dropped (#181). One being written is left to finish,
+     * and goes when the save is over, saved or not.
+     */
+    fun leave(handle: FileHandle) = synchronized(savingState) {
+        if (handle in savingState.value) leftWhileSaving += handle else state.update { it - handle }
     }
 
     /**
@@ -82,8 +94,13 @@ class ViewTurns(
             run.endSave(name, pending, result, before, after)
             return result
         } finally {
-            savingState.update { it - handle }
+            release(handle)
         }
+    }
+
+    private fun release(handle: FileHandle) = synchronized(savingState) {
+        savingState.update { it - handle }
+        if (leftWhileSaving.remove(handle)) state.update { it - handle }
     }
 
     private fun claim(handle: FileHandle): Boolean = synchronized(savingState) {

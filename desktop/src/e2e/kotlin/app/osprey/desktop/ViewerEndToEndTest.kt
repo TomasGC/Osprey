@@ -152,8 +152,9 @@ class ViewerEndToEndTest : TimedTest() {
     }
 
     @Test
-    fun `the viewer zooms and turns a photo, and its card follows the turn`() = runComposeUiTest {
+    fun `closing without Save turn drops the turn, and the card and the file stay as they were`() = runComposeUiTest {
         openTrash()
+        val hashBefore = sha256(dedupeFolder().resolve(TAG_6))
 
         onNodeWithContentDescription(TAG_6).performClick()
         waitForText("100%")
@@ -168,8 +169,9 @@ class ViewerEndToEndTest : TimedTest() {
         waitUntil(timeoutMillis = WAIT_MS) { onAllNodesWithContentDescription(TAG_6).fetchSemanticsNodes().size == 1 }
 
         val pixels = card(TAG_6)
-        assertTrue("after turning right, the red left side is on top", pixels.at(0.5, 0.25).isRed())
-        assertTrue("after turning right, the blue right side is at the bottom", pixels.at(0.5, 0.75).isBlue())
+        assertTrue("the red side is still on the left", pixels.at(0.25, 0.5).isRed())
+        assertTrue("the blue side is still on the right", pixels.at(0.75, 0.5).isBlue())
+        assertEquals(hashBefore, sha256(dedupeFolder().resolve(TAG_6)))
     }
 
     private fun ComposeUiTest.saveButton() = onNodeWithContentDescription("Save turn")

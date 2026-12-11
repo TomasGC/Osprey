@@ -176,6 +176,18 @@ class ViewerGesturesTest : TimedTest() {
     }
 
     @Test
+    fun `closing drops a turn that was not saved`() = runComposeUiTest {
+        viewer()
+        onNodeWithContentDescription("Rotate right").performClick()
+        waitForIdle()
+
+        onNodeWithTag("viewer").performKeyInput { pressKey(Key.Escape) }
+        settle()
+
+        assertEquals(0, turns.turnsOf(handle))
+    }
+
+    @Test
     fun `there is only one zoom readout`() = runComposeUiTest {
         viewer()
 
