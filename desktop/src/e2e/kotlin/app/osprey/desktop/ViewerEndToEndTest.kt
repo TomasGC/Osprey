@@ -12,6 +12,7 @@ import androidx.compose.ui.test.center
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -24,9 +25,11 @@ import app.osprey.desktop.testing.toJpeg
 import app.osprey.desktop.testing.toPng
 import app.osprey.desktop.ui.OspreyApp
 import app.osprey.desktop.ui.openFromSidebar
+import app.osprey.filesystem.FileHandle
 import app.osprey.history.FileResult
 import app.osprey.media.ExifOrientation
 import app.osprey.media.JpegOrientation
+import app.osprey.navigation.HISTORY_LABEL
 import app.osprey.navigation.TRASH_LABEL
 import java.awt.image.BufferedImage
 import java.nio.file.Files
@@ -172,6 +175,22 @@ class ViewerEndToEndTest : TimedTest() {
         assertTrue("the red side is still on the left", pixels.at(0.25, 0.5).isRed())
         assertTrue("the blue side is still on the right", pixels.at(0.75, 0.5).isBlue())
         assertEquals(hashBefore, sha256(dedupeFolder().resolve(TAG_6)))
+    }
+
+    @Test
+    fun `leaving the preview through the sidebar drops a turn that was not saved`() = runComposeUiTest {
+        val state = openTrash()
+
+        onNodeWithContentDescription(TAG_6).performClick()
+        waitForText("100%")
+        onNodeWithContentDescription("Rotate right").performClick()
+        waitForIdle()
+        assertEquals(1, state.viewTurns.turns.value.size)
+
+        openFromSidebar(HISTORY_LABEL)
+        waitUntil(timeoutMillis = WAIT_MS) { onAllNodesWithTag("viewer").fetchSemanticsNodes().isEmpty() }
+
+        assertEquals(emptyMap<FileHandle, Int>(), state.viewTurns.turns.value)
     }
 
     private fun ComposeUiTest.saveButton() = onNodeWithContentDescription("Save turn")

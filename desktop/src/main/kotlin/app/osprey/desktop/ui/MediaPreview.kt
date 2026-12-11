@@ -20,6 +20,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -74,7 +75,7 @@ private val SAVING_SLOT_WIDTH = 90.dp
  * Fullscreen image preview with its own checkbox ([checkLabel]), kept in sync with the grid. The photo is shown at
  * full resolution and can be zoomed (mouse wheel at the cursor, double click), dragged and turned (#51); a turn is
  * only in memory ([viewTurns]) until Save turn writes it into a JPEG or PNG file (#61, #70). Escape, Close and a
- * click beside the photo close it, and a turn that was not saved is dropped.
+ * click beside the photo close it. A turn that was not saved goes with it.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -99,7 +100,7 @@ fun MediaPreview(
     val transform = bitmap?.let { transformFor(it, viewSize, stored, pending) }
     val latest by rememberUpdatedState(transform)
     val save = rememberTurnSaveControls(viewTurns, handle, name, pending)
-    val close = leaving(viewTurns, handle, onClose)
+    DropTurnWhenGone(viewTurns, handle)
 
     Column(
         modifier = Modifier
@@ -109,7 +110,7 @@ fun MediaPreview(
             .focusable()
             .onKeyEvent {
                 val isEscape = it.type == KeyEventType.KeyDown && it.key == Key.Escape
-                if (isEscape) close()
+                if (isEscape) onClose()
                 isEscape
             },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -120,7 +121,7 @@ fun MediaPreview(
                 .fillMaxWidth()
                 .clipToBounds()
                 .onSizeChanged { viewSize = it }
-                .viewerGestures({ latest }, { stored = it }, close)
+                .viewerGestures({ latest }, { stored = it }, onClose)
                 .testTag("viewer"),
             contentAlignment = Alignment.Center,
         ) {
@@ -141,15 +142,18 @@ fun MediaPreview(
             checkLabel = checkLabel,
             onCheckedChange = onCheckedChange,
             name = name,
-            onClose = close,
+            onClose = onClose,
         )
     }
 }
 
-/** [onClose], dropping first a turn that was not saved: every way of leaving the preview goes through it (#181). */
-private fun leaving(viewTurns: ViewTurns, handle: FileHandle, onClose: () -> Unit): () -> Unit = {
-    viewTurns.leave(handle)
-    onClose()
+/**
+ * A turn that was not saved is dropped when the preview goes away, however it does (#181): closed, or replaced by
+ * another screen from the sidebar, which stays in reach beside it.
+ */
+@Composable
+private fun DropTurnWhenGone(viewTurns: ViewTurns, handle: FileHandle) {
+    DisposableEffect(handle) { onDispose { viewTurns.leave(handle) } }
 }
 
 /** Wheel at the cursor, drag and double click change the transform via [update]; a click beside the photo closes. */

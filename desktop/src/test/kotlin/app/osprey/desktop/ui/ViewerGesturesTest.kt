@@ -1,5 +1,8 @@
 package app.osprey.desktop.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
@@ -177,7 +180,16 @@ class ViewerGesturesTest : TimedTest() {
 
     @Test
     fun `closing drops a turn that was not saved`() = runComposeUiTest {
-        viewer()
+        var open by mutableStateOf(true)
+        setContent {
+            if (open) {
+                MediaPreview(
+                    reader, turns, handle, "IMG_0001.jpg", checked = false, checkLabel = "Keep",
+                    onCheckedChange = {}, onClose = { open = false },
+                )
+            }
+        }
+        waitForZoomReadout("100%")
         onNodeWithContentDescription("Rotate right").performClick()
         waitForIdle()
 
