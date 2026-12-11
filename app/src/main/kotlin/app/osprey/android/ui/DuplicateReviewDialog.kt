@@ -1,10 +1,7 @@
 package app.osprey.android.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -24,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -69,8 +65,7 @@ fun DuplicateReviewDialog(
     onCancel: () -> Unit,
 ) {
     val view = review.view.collectAsState().value ?: return
-    BackHandler { if (view.previewing != null) review.preview(null) else onCancel() }
-    Box(modifier = Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures {} }) {
+    FullScreenDialog(onDismiss = onCancel) {
         // The dialog covers the whole window, system bars included: its content stays clear of them (#176).
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             Column(modifier = Modifier.safeDrawingPadding().padding(8.dp).testTag("review")) {
@@ -160,7 +155,7 @@ private fun ReviewPreview(
     val index = view.rows.indexOfFirst { it.duplicate.input == side || it.duplicate.library == side }
     val row = view.rows[index]
     val isInput = row.duplicate.input == side
-    MediaPreview(
+    MediaPreviewDialog(
         mediaMetadataReader = mediaMetadataReader,
         viewTurns = viewTurns,
         handle = side.handle,

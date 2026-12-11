@@ -132,6 +132,13 @@ class DuplicateReviewInstrumentedTest {
     }
 
     @Test
+    fun theReviewTakesTheFocusFromTheScreenBehind() {
+        show(pair("a.jpg"))
+
+        composeRule.assertNothingBehindKeepsTheFocus()
+    }
+
+    @Test
     fun thePreviewIsStillOpenAfterTheActivityIsMadeAgain() {
         showBehindTheSystemBars()
         click("Open 2018/a.jpg")
@@ -312,12 +319,10 @@ class DuplicateReviewInstrumentedTest {
         show(pair("a.jpg"))
         click("Open Camera/a.jpg")
 
-        composeRule.pressSystemBack()
-        composeRule.onNodeWithTag("viewer").assertDoesNotExist()
+        composeRule.pressDeviceBack { composeRule.previewIsClosed() }
         assertEquals(0, cancelled)
 
-        composeRule.pressSystemBack()
-        assertEquals(1, cancelled)
+        composeRule.pressDeviceBack { cancelled == 1 }
     }
 
     @Test

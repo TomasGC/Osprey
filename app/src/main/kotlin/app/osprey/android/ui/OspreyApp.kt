@@ -49,7 +49,6 @@ fun OspreyApp(state: AndroidAppState) {
     MaterialTheme(colorScheme = ospreyColors) {
         ModalNavigationDrawer(
             drawerState = drawerState,
-            gesturesEnabled = state.preview == null,
             drawerContent = {
                 ModalDrawerSheet {
                     DrawerContent(

@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.osprey.filesystem.FileHandle
 import app.osprey.media.MediaDate
@@ -44,6 +45,8 @@ private const val PINCH_SPREAD = 200f
 private const val DRAG = 80f
 private const val LARGE_TEXT = 2f
 private const val SMALL_HEIGHT_DP = 360f
+private val NARROW_WIDTH = 380.dp
+private val NARROW_HEIGHT = 360.dp
 
 /** A one-line text button is a little taller than an arrow button; two lines are about twice as tall. */
 private const val ONE_LINE = 1.5f
@@ -213,6 +216,23 @@ class ViewerGesturesInstrumentedTest {
             val height = button.fetchSemanticsNode().size.height
             assertTrue("a label is broken over lines: $height high, an arrow $arrow", height < arrow * ONE_LINE)
         }
+    }
+
+    @Test
+    fun inANarrowWindowWiderThanTallThePhotoStillGetsHalfTheWidth() {
+        composeRule.setContent {
+            InWindow(NARROW_WIDTH, NARROW_HEIGHT) {
+                MediaPreview(
+                    reader, turns, handle, "IMG_0001.jpg", checked = false, checkLabel = "Keep",
+                    onCheckedChange = {}, onClose = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        val half = with(composeRule.density) { NARROW_WIDTH.roundToPx() / 2 }
+        val width = composeRule.onNodeWithTag("viewer").fetchSemanticsNode().size.width
+        assertTrue("the photo has $width px of the width, half is $half", width >= half)
     }
 
     @Test

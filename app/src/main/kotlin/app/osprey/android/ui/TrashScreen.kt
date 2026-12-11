@@ -61,7 +61,8 @@ fun TrashScreen(state: AndroidAppState, root: FileHandle) {
         // Wider than tall, a header above the files leaves them no room (#181): it goes beside them.
         if (maxWidth > maxHeight) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Column(modifier = Modifier.width(SIDE_PANEL_WIDTH).verticalScroll(rememberScrollState())) {
+                val panel = Modifier.width(sidePanelWidth(this@BoxWithConstraints.maxWidth))
+                Column(modifier = panel.verticalScroll(rememberScrollState())) {
                     top()
                     TrashReport(controller)
                 }

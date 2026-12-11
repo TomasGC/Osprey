@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.osprey.filesystem.FileHandle
@@ -67,8 +68,13 @@ private val SCRIM = Color(0xE6000000)
  */
 private const val PREVIEW_DECODE_MAX_SIDE = 2048
 
-/** The width of what sits beside the photo, or beside the Trash cards, when the screen is wider than tall. */
-internal val SIDE_PANEL_WIDTH = 300.dp
+private val SIDE_PANEL_WIDTH = 300.dp
+
+/**
+ * The width of what sits beside the photo, or beside the Trash cards, in a window wider than tall: never more than half
+ * of it, as in split screen.
+ */
+internal fun sidePanelWidth(window: Dp): Dp = SIDE_PANEL_WIDTH.coerceAtMost(window / 2)
 
 private const val DEGREES_PER_TURN = 90f
 private val SAVING_SPINNER_SIZE = 18.dp
@@ -85,6 +91,7 @@ private class PhotoDimensions(val size: PhotoSize?)
  * JPEG or PNG file (#61, #70).
  * The whole photo is decoded at [PREVIEW_DECODE_MAX_SIDE]; zoomed in, the part in view is decoded again at its real
  * pixels, tile by tile, over that base (#60). A tap beside the photo closes it: there is no Escape key on a phone.
+ * [MediaPreviewDialog] shows it over the app.
  */
 @Composable
 fun MediaPreview(
@@ -155,20 +162,15 @@ fun MediaPreview(
     PreviewLayout(viewer, controls)
 }
 
-/**
- * [viewer] with [controls] below it, or beside it when there is more width than height, clear of the system bars. It
- * covers other screens, so a tap that nothing here takes stops here.
- */
+/** [viewer] with [controls] below it, or beside it when there is more width than height, clear of the system bars. */
 @Composable
 private fun PreviewLayout(viewer: @Composable (Modifier) -> Unit, controls: @Composable (Modifier) -> Unit) {
-    BoxWithConstraints(
-        modifier = Modifier.fillMaxSize().background(SCRIM).pointerInput(Unit) { detectTapGestures {} }
-            .safeDrawingPadding(),
-    ) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(SCRIM).safeDrawingPadding()) {
         if (maxWidth > maxHeight) {
             Row {
                 viewer(Modifier.weight(1f).fillMaxHeight())
-                controls(Modifier.width(SIDE_PANEL_WIDTH).verticalScroll(rememberScrollState()))
+                val panel = Modifier.width(sidePanelWidth(this@BoxWithConstraints.maxWidth))
+                controls(panel.verticalScroll(rememberScrollState()))
             }
         } else {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {

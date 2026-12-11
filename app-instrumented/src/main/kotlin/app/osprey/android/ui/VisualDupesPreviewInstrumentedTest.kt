@@ -75,6 +75,9 @@ class VisualDupesPreviewInstrumentedTest {
         composeRule.waitForIdle()
     }
 
+    private fun member() =
+        state.visual.groupsIn(state.yearHandle()!!).single().members.single { it.name == FIRST }.handle
+
     private fun assertPreviewClear() = composeRule.assertClearOfSystemBars(
         top = composeRule.onNodeWithTag("viewer"),
         bottom = composeRule.onNodeWithContentDescription("Save turn"),
@@ -113,10 +116,44 @@ class VisualDupesPreviewInstrumentedTest {
     @Test
     fun thePreviewIsStillOpenAfterTheActivityIsMadeAgain() {
         openThePreview()
+        val member = member()
+        composeRule.onNodeWithContentDescription("Rotate right").performClick()
+        composeRule.onNode(isToggleable() and hasAnySibling(hasText("Keep this one"))).performClick()
+        val kept = state.visual.groupsIn(state.yearHandle()!!).single().keep[FIRST]
 
         composeRule.recreateWith { OspreyApp(state) }
 
         composeRule.onNodeWithTag("viewer").assertExists()
+        assertEquals(1, state.viewTurns.turnsOf(member))
+        assertEquals(kept, state.visual.groupsIn(state.yearHandle()!!).single().keep[FIRST])
+    }
+
+    @Test
+    fun thePreviewTakesTheFocusFromTheScreenBehind() {
+        openThePreview()
+
+        composeRule.assertNothingBehindKeepsTheFocus()
+    }
+
+    @Test
+    fun leavingByCloseDropsATurnThatWasNotSaved() {
+        openThePreview()
+        composeRule.onNodeWithContentDescription("Rotate right").performClick()
+
+        composeRule.onNodeWithText("Close").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(0, state.viewTurns.turnsOf(member()))
+    }
+
+    @Test
+    fun leavingByBackDropsATurnThatWasNotSaved() {
+        openThePreview()
+        composeRule.onNodeWithContentDescription("Rotate right").performClick()
+
+        composeRule.assertBackClosesThePreview()
+
+        assertEquals(0, state.viewTurns.turnsOf(member()))
     }
 
     @Test
