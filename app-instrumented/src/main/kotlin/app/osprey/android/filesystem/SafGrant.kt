@@ -146,7 +146,9 @@ object SafGrant {
         )
         openFromMenu(device, SETTINGS_LABEL)
         click(device, By.text(button))
-        device.wait(Until.hasObject(By.pkg(picker)), WAIT_MS)
+        check(device.wait(Until.hasObject(By.pkg(picker)), WAIT_MS)) {
+            "the picker did not open after $button; on screen: ${onScreen(device)}"
+        }
         return picker
     }
 

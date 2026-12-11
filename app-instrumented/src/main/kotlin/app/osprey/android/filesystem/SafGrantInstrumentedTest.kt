@@ -8,6 +8,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -120,6 +121,15 @@ class SafGrantInstrumentedTest {
         val root = SafGrant.root(context)
 
         assertTrue("no usable folder: $root", root != null && root.isDirectory)
+    }
+
+    @Test
+    fun aButtonThatOpensNoPickerFailsAtThatStepAndSaysWhatIsOnScreen() {
+        // ⓘ opens the help dialog: no picker follows, as when a tap is lost.
+        val failure = assertThrows(IllegalStateException::class.java) { SafGrant.openPicker(context, "ⓘ") }
+
+        assertTrue(failure.message, failure.message!!.startsWith("the picker did not open after ⓘ; on screen: "))
+        assertTrue(failure.message, "Move or Copy" in failure.message!!)
     }
 
     /** The provider is not told, so the grant stays held with nothing under it. */
