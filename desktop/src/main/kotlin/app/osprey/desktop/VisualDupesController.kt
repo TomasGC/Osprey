@@ -33,6 +33,7 @@ class VisualDupesController(
     private val mediaMetadataReader: MediaMetadataReader,
     private val jobs: JobQueue,
     private val library: () -> String = { "" },
+    private val savedSize: (FileHandle) -> Long? = { null },
     private val trashLocation: () -> TrashLocation,
 ) {
     private var scannedDir by mutableStateOf<FileHandle?>(null)
@@ -79,7 +80,7 @@ class VisualDupesController(
                     origin = RunOrigin(KIND, library(), scannedScope),
                 ) { control ->
                     val placed = control.underFolder(scannedScope)
-                    val result = moveUncheckedToTrash(fs, trash, yearDir, group.members, kept, placed)
+                    val result = moveUncheckedToTrash(fs, trash, yearDir, group.members, kept, placed, savedSize)
                     val stopped = control.shouldStop()
                     group.done = !stopped && result.failed.isEmpty()
                     group.status = moveStatus(result, stopped)
@@ -99,7 +100,8 @@ class VisualDupesController(
         val trash = trashLocation()
         jobs.enqueue("$label retry", origin = RetryPlanner.retryOrigin(run)) { control ->
             val failed = RetryPlanner.failedNames(run)
-            val result = retryVisualDupes(fs, trash, yearDir, failed, control.underFolder(scope))
+            val sizes = RetryPlanner.failedSizes(run)
+            val result = retryVisualDupes(fs, trash, yearDir, failed, control.underFolder(scope), sizes, savedSize)
             val stopped = control.shouldStop()
             val failures = result.failed.size
             val counts = "$label retry: moved ${result.moved.size}"

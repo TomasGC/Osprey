@@ -1,6 +1,11 @@
 package app.osprey.android.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasAnySibling
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -21,6 +26,7 @@ import app.osprey.settings.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,6 +75,9 @@ class VisualDupesPreviewInstrumentedTest {
         composeRule.waitForIdle()
     }
 
+    private fun member() =
+        state.visual.groupsIn(state.yearHandle()!!).single().members.single { it.name == FIRST }.handle
+
     private fun assertPreviewClear() = composeRule.assertClearOfSystemBars(
         top = composeRule.onNodeWithTag("viewer"),
         bottom = composeRule.onNodeWithContentDescription("Save turn"),
@@ -86,5 +95,84 @@ class VisualDupesPreviewInstrumentedTest {
         openThePreview()
 
         assertPreviewClear()
+    }
+
+    @Test
+    fun inLandscapeThePhotoGetsMostOfTheHeight() = inLandscape {
+        openThePreview()
+        addFinishedJobs(jobs)
+
+        composeRule.assertPhotoGetsMostOfTheHeight()
+    }
+
+    @Test
+    fun inPortraitTheControlsStayBelowThePhoto() {
+        openThePreview()
+        addFinishedJobs(jobs)
+
+        composeRule.assertControlsBelowThePhoto()
+    }
+
+    @Test
+    fun thePreviewIsStillOpenAfterTheActivityIsMadeAgain() {
+        openThePreview()
+        val member = member()
+        composeRule.onNodeWithContentDescription("Rotate right").performClick()
+        composeRule.onNode(isToggleable() and hasAnySibling(hasText("Keep this one"))).performClick()
+        val kept = state.visual.groupsIn(state.yearHandle()!!).single().keep[FIRST]
+
+        composeRule.recreateWith { OspreyApp(state) }
+
+        composeRule.onNodeWithTag("viewer").assertExists()
+        assertEquals(1, state.viewTurns.turnsOf(member))
+        assertEquals(kept, state.visual.groupsIn(state.yearHandle()!!).single().keep[FIRST])
+    }
+
+    @Test
+    fun thePreviewTakesTheFocusFromTheScreenBehind() {
+        openThePreview()
+
+        composeRule.assertNothingBehindKeepsTheFocus()
+    }
+
+    @Test
+    fun leavingByCloseDropsATurnThatWasNotSaved() {
+        openThePreview()
+        composeRule.onNodeWithContentDescription("Rotate right").performClick()
+
+        composeRule.onNodeWithText("Close").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(0, state.viewTurns.turnsOf(member()))
+    }
+
+    @Test
+    fun leavingByBackDropsATurnThatWasNotSaved() {
+        openThePreview()
+        composeRule.onNodeWithContentDescription("Rotate right").performClick()
+
+        composeRule.assertBackClosesThePreview()
+
+        assertEquals(0, state.viewTurns.turnsOf(member()))
+    }
+
+    @Test
+    fun thePreviewsTickIsTheGroupsKeep() {
+        openThePreview()
+        val tick = composeRule.onNode(isToggleable() and hasAnySibling(hasText("Keep this one")))
+        val kept = { state.visual.groupsIn(state.yearHandle()!!).single().keep[FIRST] }
+        val before = kept()
+
+        tick.performClick()
+
+        assertEquals(before != true, kept())
+        if (before == true) tick.assertIsOff() else tick.assertIsOn()
+    }
+
+    @Test
+    fun backClosesThePreviewAndStaysInTheApp() {
+        openThePreview()
+
+        composeRule.assertBackClosesThePreview()
     }
 }

@@ -83,6 +83,9 @@ class AndroidAppState(
         }
     var selectedTab by mutableStateOf(ActionTab.REORG)
 
+    /** The file shown large over the app, or none. It is kept here so that it outlives the activity (#181). */
+    var preview by mutableStateOf<OpenPreview?>(null)
+
     /** Whether the Trash screen is showing instead of the selected action. */
     var showsTrash by mutableStateOf(false)
 
@@ -105,7 +108,9 @@ class AndroidAppState(
     val standardize = standardizeController(fs, mediaMetadataReader, jobs) { libraryReference }
     val trash = TrashController(fs, jobs, { libraryReference }) { refreshYears() }
     val trashRetry = TrashRetryController(fs, jobs, trash, { refreshYears() }) { libraryReference }
-    val visual = VisualDupesController(fs, mediaMetadataReader, jobs, { libraryReference }, ::trashLocation)
+    val visual = VisualDupesController(
+        fs, mediaMetadataReader, jobs, { libraryReference }, viewTurns::savedSizeOf, ::trashLocation,
+    )
 
     private var started = false
 

@@ -92,6 +92,7 @@ fun OspreyApp(state: AndroidAppState) {
             ) { padding ->
                 ContentWithStrip(state, padding)
             }
+            PreviewHost(state)
             ReorgReviewHost(state)
         }
         CloseDrawerOnBack(drawerState, scope)

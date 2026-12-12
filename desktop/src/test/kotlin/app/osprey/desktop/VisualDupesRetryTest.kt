@@ -116,6 +116,17 @@ class VisualDupesRetryTest : TimedTest() {
     }
 
     @Test
+    fun `a file that took the failed name since the run is left where it is`() {
+        val run = failedGroupMove()
+        fs.failMove = { null }
+        Files.writeString(year.resolve("b.jpg"), "another")
+
+        controller.onRetry(yearDir, run, "2019")
+
+        assertTrue(Files.exists(year.resolve("b.jpg")))
+    }
+
+    @Test
     fun `a failed file that is gone is reported skipped, not fatal`() {
         val run = failedGroupMove()
         Files.delete(year.resolve("b.jpg"))

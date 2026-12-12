@@ -2,10 +2,12 @@ package app.osprey.viewer
 
 import app.osprey.filesystem.FakeFileSystemRepository
 import app.osprey.filesystem.FileHandle
+import app.osprey.history.FileState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -137,6 +139,69 @@ class ViewTurnsTest {
         saving.save(photo, "a.jpg")
 
         assertEquals(1, saving.turnsOf(photo))
+    }
+
+    @Test
+    fun `leaving a photo drops its turn and no other`() {
+        turns.turn(photo, 1)
+        turns.turn(other, 1)
+
+        turns.leave(photo)
+
+        assertEquals(mapOf(other to 1), turns.turns.value)
+    }
+
+    @Test
+    fun `leaving while the save runs lets it finish and leaves no turn`() {
+        saving.turn(photo, 1)
+        var whileSaving = 0
+        saver.during = {
+            saving.leave(photo)
+            whileSaving = saving.turnsOf(photo)
+        }
+
+        assertEquals(TurnSaveResult.Saved, saving.save(photo, "a.jpg"))
+
+        assertEquals(1, whileSaving)
+        assertEquals(0, saving.turnsOf(photo))
+        assertEquals(1, saving.revisionOf(photo))
+    }
+
+    @Test
+    fun `a save that fails after leaving drops the turn and keeps what it said`() {
+        saving.turn(photo, 1)
+        saver.result = TurnSaveResult.Failed("busy")
+        saver.during = { saving.leave(photo) }
+
+        saving.save(photo, "a.jpg")
+
+        assertEquals(0, saving.turnsOf(photo))
+        assertEquals(mapOf(photo to "Could not save the turn: busy"), saving.saveMessages.value)
+    }
+
+    @Test
+    fun `turning again while the save runs means the photo was not left`() {
+        saving.turn(photo, 1)
+        saver.result = TurnSaveResult.Failed("busy")
+        saver.during = {
+            saving.leave(photo)
+            saving.turn(photo, 1)
+        }
+
+        saving.save(photo, "a.jpg")
+
+        assertEquals(2, saving.turnsOf(photo))
+    }
+
+    @Test
+    fun `the size a save left is known, and nothing before one`() {
+        val sized = ViewTurns(saver::save, fileState = { _, _ -> FileState(size = 7) })
+        sized.turn(photo, 1)
+        assertNull(sized.savedSizeOf(photo))
+
+        sized.save(photo, "a.jpg")
+
+        assertEquals(7L, sized.savedSizeOf(photo))
     }
 
     @Test

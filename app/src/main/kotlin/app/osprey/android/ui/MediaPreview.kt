@@ -5,15 +5,21 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -38,6 +44,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.osprey.filesystem.FileHandle
@@ -61,6 +68,14 @@ private val SCRIM = Color(0xE6000000)
  */
 private const val PREVIEW_DECODE_MAX_SIDE = 2048
 
+private val SIDE_PANEL_WIDTH = 300.dp
+
+/**
+ * The width of what sits beside the photo, or beside the Trash cards, in a window wider than tall: never more than half
+ * of it, as in split screen.
+ */
+internal fun sidePanelWidth(window: Dp): Dp = SIDE_PANEL_WIDTH.coerceAtMost(window / 2)
+
 private const val DEGREES_PER_TURN = 90f
 private val SAVING_SPINNER_SIZE = 18.dp
 private val SAVING_SPINNER_STROKE = 2.dp
@@ -70,11 +85,13 @@ private const val PERCENT = 100
 private class PhotoDimensions(val size: PhotoSize?)
 
 /**
- * Fullscreen image preview with its own checkbox ([checkLabel]), kept in sync with the grid. The photo can be pinched,
+ * Fullscreen image preview with its own checkbox ([checkLabel]), kept in sync with the grid. The controls are below
+ * the photo, or beside it when the screen is wider than tall (#181), and clear of the system bars. It can be pinched,
  * dragged, double-tapped and turned (#51); a turn is only in memory ([viewTurns]) until Save turn writes it into a
  * JPEG or PNG file (#61, #70).
  * The whole photo is decoded at [PREVIEW_DECODE_MAX_SIDE]; zoomed in, the part in view is decoded again at its real
  * pixels, tile by tile, over that base (#60). A tap beside the photo closes it: there is no Escape key on a phone.
+ * [MediaPreviewDialog] shows it over the app.
  */
 @Composable
 fun MediaPreview(
@@ -109,14 +126,9 @@ fun MediaPreview(
     val tiles = rememberDetailTiles(mediaMetadataReader, handle, revision, transform, PREVIEW_DECODE_MAX_SIDE)
     val save = rememberTurnSaveControls(viewTurns, handle, name, pending)
 
-    Column(
-        modifier = Modifier.fillMaxSize().background(SCRIM),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    val viewer: @Composable (Modifier) -> Unit = { modifier ->
         Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
+            modifier = modifier
                 .clipToBounds()
                 .onSizeChanged { viewSize = it }
                 .viewerGestures({ currentTransform() }, { stored = it }, onClose)
@@ -129,7 +141,10 @@ fun MediaPreview(
                 FrameState.Loading -> Unit
             }
         }
+    }
+    val controls: @Composable (Modifier) -> Unit = { modifier ->
         ViewerControls(
+            modifier = modifier,
             zoom = transform?.zoom ?: FIT_ZOOM,
             onTurn = { quarters ->
                 viewTurns.turn(handle, quarters)
@@ -142,6 +157,27 @@ fun MediaPreview(
             name = name,
             onClose = onClose,
         )
+    }
+
+    PreviewLayout(viewer, controls)
+}
+
+/** [viewer] with [controls] below it, or beside it when there is more width than height, clear of the system bars. */
+@Composable
+private fun PreviewLayout(viewer: @Composable (Modifier) -> Unit, controls: @Composable (Modifier) -> Unit) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(SCRIM).safeDrawingPadding()) {
+        if (maxWidth > maxHeight) {
+            Row {
+                viewer(Modifier.weight(1f).fillMaxHeight())
+                val panel = Modifier.width(sidePanelWidth(this@BoxWithConstraints.maxWidth))
+                controls(panel.verticalScroll(rememberScrollState()))
+            }
+        } else {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                viewer(Modifier.weight(1f).fillMaxWidth())
+                controls(Modifier.fillMaxWidth())
+            }
+        }
     }
 }
 
@@ -165,6 +201,7 @@ private fun Modifier.viewerGestures(
 
 @Composable
 private fun ViewerControls(
+    modifier: Modifier,
     zoom: Float,
     onTurn: (Int) -> Unit,
     save: TurnSaveControls,
@@ -175,10 +212,10 @@ private fun ViewerControls(
     onClose: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
+        modifier = modifier.padding(horizontal = 12.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(modifier = Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically) {
             Button(
                 onClick = { onTurn(-1) },
                 contentPadding = PaddingValues(horizontal = 14.dp),
@@ -196,9 +233,11 @@ private fun ViewerControls(
             Button(onClick = onClose) { Text("Close") }
         }
         save.note?.let { Text(it, color = Color.White) }
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = checked, onCheckedChange = onCheckedChange)
-            Text(checkLabel, color = Color.White)
+        FlowRow(modifier = Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = checked, onCheckedChange = onCheckedChange)
+                Text(checkLabel, color = Color.White)
+            }
             Spacer(Modifier.weight(1f))
             if (save.saving) {
                 SavingIndicator()

@@ -12,14 +12,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.osprey.actions.visual.VisualDupeMember
 import app.osprey.android.AndroidAppState
+import app.osprey.android.OpenPreview
 import app.osprey.android.VisualDupeGroupUi
 import app.osprey.filesystem.FileHandle
 
@@ -32,8 +29,6 @@ import app.osprey.filesystem.FileHandle
 fun VisualDupesScreen(state: AndroidAppState, yearDir: FileHandle) {
     val controller = state.visual
     val groups = controller.groupsIn(yearDir)
-    var preview by remember { mutableStateOf<Pair<VisualDupeGroupUi, VisualDupeMember>?>(null) }
-
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         Row {
             Button(onClick = { controller.onScan(yearDir, state.selectedYear) }, enabled = !controller.scanning) {
@@ -47,21 +42,16 @@ fun VisualDupesScreen(state: AndroidAppState, yearDir: FileHandle) {
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             items(groups, key = { it.index }) { group ->
-                VisualDupeGroupCard(state, yearDir, group, onPreview = { member -> preview = group to member })
+                VisualDupeGroupCard(state, yearDir, group) { member -> state.preview = preview(group, member) }
             }
         }
     }
-
-    preview?.let { (group, member) ->
-        MediaPreview(
-            mediaMetadataReader = state.mediaMetadataReader,
-            viewTurns = state.viewTurns,
-            handle = member.handle,
-            name = member.name,
-            checked = group.keep[member.name] == true,
-            checkLabel = "Keep this one",
-            onCheckedChange = { group.keep[member.name] = it },
-            onClose = { preview = null },
-        )
-    }
 }
+
+private fun preview(group: VisualDupeGroupUi, member: VisualDupeMember) = OpenPreview(
+    handle = member.handle,
+    name = member.name,
+    checkLabel = "Keep this one",
+    isChecked = { group.keep[member.name] == true },
+    setChecked = { group.keep[member.name] = it },
+)

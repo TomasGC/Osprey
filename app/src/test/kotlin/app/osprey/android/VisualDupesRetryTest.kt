@@ -112,6 +112,18 @@ class VisualDupesRetryTest {
     }
 
     @Test
+    fun `a file that took the failed name since the run is left where it is`() {
+        val run = failedGroupMove()
+        fs.failMove = { null }
+        fake.delete(locked)
+        fake.addFile(year, "bb.jpg", ByteArray(1))
+
+        controller.onRetry(year, run, "2019")
+
+        assertEquals(setOf("a.jpg", "bb.jpg"), names(year))
+    }
+
+    @Test
     fun `a failed file that is gone is reported skipped, not fatal`() {
         val run = failedGroupMove()
         fake.delete(locked)

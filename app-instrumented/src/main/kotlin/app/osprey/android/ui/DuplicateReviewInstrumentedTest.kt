@@ -114,6 +114,49 @@ class DuplicateReviewInstrumentedTest {
     }
 
     @Test
+    fun inLandscapeThePhotoGetsMostOfTheHeight() = inLandscape {
+        showBehindTheSystemBars()
+
+        click("Open 2018/a.jpg")
+
+        composeRule.assertPhotoGetsMostOfTheHeight()
+    }
+
+    @Test
+    fun inPortraitTheControlsStayBelowThePhoto() {
+        showBehindTheSystemBars()
+
+        click("Open 2018/a.jpg")
+
+        composeRule.assertControlsBelowThePhoto()
+    }
+
+    @Test
+    fun theReviewTakesTheFocusFromTheScreenBehind() {
+        show(pair("a.jpg"))
+
+        composeRule.assertNothingBehindKeepsTheFocus()
+    }
+
+    @Test
+    fun thePreviewIsStillOpenAfterTheActivityIsMadeAgain() {
+        showBehindTheSystemBars()
+        click("Open 2018/a.jpg")
+
+        composeRule.recreateWith { DuplicateReviewDialog(review, reader, ViewTurns(), {}, {}) }
+
+        composeRule.onNodeWithTag("viewer").assertExists()
+    }
+
+    @Test
+    fun backClosesThePreviewAndStaysInTheApp() {
+        showBehindTheSystemBars()
+        click("Open 2018/a.jpg")
+
+        composeRule.assertBackClosesThePreview()
+    }
+
+    @Test
     fun thePreviewsPhotoAndControlsStayClearOfTheSystemBars() {
         showBehindTheSystemBars()
 
@@ -276,12 +319,10 @@ class DuplicateReviewInstrumentedTest {
         show(pair("a.jpg"))
         click("Open Camera/a.jpg")
 
-        composeRule.pressSystemBack()
-        composeRule.onNodeWithTag("viewer").assertDoesNotExist()
+        composeRule.pressDeviceBack { composeRule.previewIsClosed() }
         assertEquals(0, cancelled)
 
-        composeRule.pressSystemBack()
-        assertEquals(1, cancelled)
+        composeRule.pressDeviceBack { cancelled == 1 }
     }
 
     @Test

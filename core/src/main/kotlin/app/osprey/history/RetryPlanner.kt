@@ -14,12 +14,25 @@ object RetryPlanner {
     fun failedPaths(run: RunRecord): Set<String> =
         run.files.filter { it.result == FileResult.Failed }.map { it.path }.toSet()
 
+    /**
+     * The size each failed file had when [run] failed on it, by name as [failedNames] gives it: a file the run left
+     * no size for (a run recorded before sizes were kept) is not in it (#181).
+     */
+    fun failedSizes(run: RunRecord): Map<String, Long> {
+        val prefix = scopePrefix(run)
+        return run.files.filter { it.result == FileResult.Failed }
+            .mapNotNull { file -> file.before?.let { file.path.removePrefix(prefix) to it.size } }
+            .toMap()
+    }
+
+    private fun scopePrefix(run: RunRecord): String = run.origin?.scope?.let { "$it/" }.orEmpty()
+
     /** What the button on the page of [run] says: how many failed files it would retry. */
     fun retryLabel(run: RunRecord): String = "Retry failed (${failedPaths(run).size})"
 
     /** The names [run] failed on, as a plan records them: [failedPaths] without the scope folder in front. */
     fun failedNames(run: RunRecord): Set<String> {
-        val prefix = run.origin?.scope?.let { "$it/" }.orEmpty()
+        val prefix = scopePrefix(run)
         return failedPaths(run).map { it.removePrefix(prefix) }.toSet()
     }
 
