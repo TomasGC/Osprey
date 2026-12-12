@@ -1,5 +1,7 @@
 package app.osprey.android.filesystem
 
+import android.graphics.Bitmap
+import android.graphics.Color
 import androidx.documentfile.provider.DocumentFile
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -15,6 +17,7 @@ import app.osprey.settings.FolderLocation
 import app.osprey.settings.FolderSetting
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
+import app.osprey.viewer.TurnSaveResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -62,6 +65,20 @@ class AndroidFileHandleSafInstrumentedTest {
 
     private fun root() = AndroidFileHandle(DocumentFile.fromTreeUri(counting, testRoot!!.uri)!!)
 
+    private object NoSettings : SettingsStore {
+        override fun load(): MediaSettings = MediaSettings()
+
+        override fun save(settings: MediaSettings) = Unit
+
+        override fun hasSavedSettings(): Boolean = false
+    }
+
+    private fun awaitAll(jobs: JobQueue) {
+        runBlocking {
+            withTimeout(SCAN_MS) { jobs.entries.first { all -> all.all { it.state is JobState.Finished } } }
+        }
+    }
+
     private fun listedFiles(): List<FileHandle> {
         val year = fs.list(root()).single { it.name == YEAR }
         return fs.list(year.handle).sortedBy { it.name }.map { it.handle }
@@ -81,13 +98,6 @@ class AndroidFileHandleSafInstrumentedTest {
 
     @Test
     fun visualDupesGroupsAreStillThereWhenTheYearIsAskedForAgain() {
-        val settings = object : SettingsStore {
-            override fun load(): MediaSettings = MediaSettings()
-
-            override fun save(settings: MediaSettings) = Unit
-
-            override fun hasSavedSettings(): Boolean = false
-        }
         // Every file shows the same picture, so the two of them make one group.
         val reader = object : MediaMetadataReader {
             override fun captureDateTime(entry: FileHandle): MediaDate? = null
@@ -95,14 +105,51 @@ class AndroidFileHandleSafInstrumentedTest {
             override fun decodeFrame(entry: FileHandle, maxSide: Int?) = PixelBuffer(1, 1, intArrayOf(0))
         }
         val jobs = JobQueue(CoroutineScope(SupervisorJob() + Dispatchers.Default))
-        val state = AndroidAppState(fs, reader, settings, jobs, { root() }, {})
+        val state = AndroidAppState(fs, reader, NoSettings, jobs, { root() }, {})
         state.settingsState.chooseOutput(FolderSetting("a", FolderLocation.of("primary", "a"), "a"))
         state.selectedTab = ActionTab.VISUAL
         state.visual.onScan(state.yearHandle()!!, state.selectedYear)
-        runBlocking {
-            withTimeout(SCAN_MS) { jobs.entries.first { all -> all.all { it.state is JobState.Finished } } }
-        }
+        awaitAll(jobs)
 
         assertEquals(1, state.visual.groupsIn(state.yearHandle()!!).size)
+    }
+
+    // Colours that change across the width only: turned a quarter, the photo compresses to another size.
+    private fun writePng(folder: DocumentFile, name: String) {
+        val picture = Bitmap.createBitmap(300, 7, Bitmap.Config.ARGB_8888).apply {
+            for (x in 0 until width) for (y in 0 until height) setPixel(x, y, Color.rgb(x % 256, x * 7 % 256, x / 2))
+        }
+        val file = folder.createFile("image/png", name)!!
+        base.contentResolver.openOutputStream(file.uri)!!.use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun visualDupesMovesAPhotoWhoseTurnWasSavedSinceTheScan() {
+        val folder = testRoot!!.createDirectory("2020")!!
+        listOf("a.png", "b.png").forEach { writePng(folder, it) }
+        val reader = object : MediaMetadataReader {
+            override fun captureDateTime(entry: FileHandle): MediaDate? = null
+
+            override fun decodeFrame(entry: FileHandle, maxSide: Int?) = PixelBuffer(1, 1, intArrayOf(0))
+        }
+        val jobs = JobQueue(CoroutineScope(SupervisorJob() + Dispatchers.Default))
+        val state = AndroidAppState(fs, reader, NoSettings, jobs, { root() }, {})
+        state.settingsState.chooseOutput(FolderSetting("a", FolderLocation.of("primary", "a"), "a"))
+        state.selectedYear = "2020"
+        val year = state.yearHandle()!!
+        state.visual.onScan(year, "2020")
+        awaitAll(jobs)
+        val group = state.visual.groupsIn(year).single()
+        val turned = group.members.single { it.name == "b.png" }
+        state.viewTurns.turn(turned.handle, 1)
+        assertEquals(TurnSaveResult.Saved, state.viewTurns.save(turned.handle, turned.name))
+        assertNotEquals("the save changed the size", turned.sizeBytes, fs.size(turned.handle))
+        group.keep["a.png"] = true
+        group.keep["b.png"] = false
+
+        state.visual.moveUnchecked(year, group)
+        awaitAll(jobs)
+
+        assertEquals(listOf("a.png"), fs.list(year).map { it.name })
     }
 }
