@@ -150,6 +150,18 @@ class RetryFiltersTest {
     }
 
     @Test
+    fun `the failed sizes are the sizes the run saw, by name without the scope folder`() {
+        val run = failedRun(
+            "2021",
+            FileRecord("2021/a.jpg", FileResult.Failed, "locked", before = FileState(size = 7)),
+            failed("2021/b.jpg"),
+            FileRecord("2021/c.jpg", FileResult.Done, before = FileState(size = 9)),
+        )
+
+        assertEquals(mapOf("a.jpg" to 7L), RetryPlanner.failedSizes(run))
+    }
+
+    @Test
     fun `a run with no scope keeps its failed paths as they are`() {
         assertEquals(setOf("2021/a.jpg"), RetryPlanner.failedNames(failedRun(null, failed("2021/a.jpg"))))
     }

@@ -100,7 +100,8 @@ class VisualDupesController(
         val trash = trashLocation()
         jobs.enqueue("$label retry", origin = RetryPlanner.retryOrigin(run)) { control ->
             val failed = RetryPlanner.failedNames(run)
-            val result = retryVisualDupes(fs, trash, yearDir, failed, control.underFolder(scope))
+            val sizes = RetryPlanner.failedSizes(run)
+            val result = retryVisualDupes(fs, trash, yearDir, failed, control.underFolder(scope), sizes, savedSize)
             val stopped = control.shouldStop()
             val failures = result.failed.size
             val counts = "$label retry: moved ${result.moved.size}"

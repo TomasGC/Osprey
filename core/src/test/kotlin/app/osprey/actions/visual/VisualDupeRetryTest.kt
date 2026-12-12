@@ -57,6 +57,42 @@ class VisualDupeRetryTest {
     }
 
     @Test
+    fun `a failed file another file has replaced since the run is left where it is`() {
+        fake.addFile(year, "a.jpg", ByteArray(2))
+        fake.addFile(year, "b.jpg", ByteArray(1))
+
+        val seen = mapOf("a.jpg" to 1L, "b.jpg" to 1L)
+
+        val result = retryVisualDupes(fs, trash, year, setOf("a.jpg", "b.jpg"), control, sizes = seen)
+
+        assertEquals(listOf("b.jpg"), result.moved)
+        assertEquals(listOf("a.jpg"), result.skipped)
+        assertTrue(control.files.contains(FileRecord("a.jpg", FileResult.Skipped, "changed since the failed run")))
+        assertEquals(setOf("a.jpg"), names(year))
+    }
+
+    @Test
+    fun `a failed file whose saved turn changed its size is still moved`() {
+        val turned = fake.addFile(year, "a.jpg", ByteArray(2))
+
+        val result = retryVisualDupes(
+            fs, trash, year, setOf("a.jpg"), control, sizes = mapOf("a.jpg" to 1L),
+            savedSize = { if (it == turned) 2L else null },
+        )
+
+        assertEquals(listOf("a.jpg"), result.moved)
+    }
+
+    @Test
+    fun `a failed file the run left no size for is moved as before`() {
+        fake.addFile(year, "a.jpg", ByteArray(5))
+
+        val result = retryVisualDupes(fs, trash, year, setOf("a.jpg"), control)
+
+        assertEquals(listOf("a.jpg"), result.moved)
+    }
+
+    @Test
     fun `a folder with the name of a failed file is not moved and counts as gone`() {
         fake.addFolder(year, "a.jpg")
 

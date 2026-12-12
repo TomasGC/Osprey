@@ -9,6 +9,7 @@ import app.osprey.filesystem.FileHandle
 import app.osprey.filesystem.FirstMoveFails
 import app.osprey.history.FileRecord
 import app.osprey.history.FileResult
+import app.osprey.history.FileState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -124,6 +125,20 @@ class VisualDupeMoveTest {
         )
 
         assertEquals(listOf("dup.jpg"), result.skipped)
+    }
+
+    @Test
+    fun `a member that fails to move is recorded with the size the scan saw`() {
+        val keep = write("keep.jpg")
+        val dup = write("dup.jpg", sizeBytes = 4)
+        val failing = FirstMoveFails(fs)
+        val control = RecordingJobControl()
+
+        moveUncheckedToTrash(failing, trash, year, listOf(keep, dup), setOf("keep.jpg"), control)
+
+        val record = control.files.single()
+        assertEquals(FileResult.Failed, record.result)
+        assertEquals(FileState(size = 4), record.before)
     }
 
     @Test

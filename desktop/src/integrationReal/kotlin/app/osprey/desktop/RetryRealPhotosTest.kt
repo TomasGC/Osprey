@@ -221,20 +221,20 @@ class RetryRealPhotosTest : TimedTest() {
         assertEquals(failedPaths(run), retry.files.map { it.path })
     }
 
-    @Test
-    fun `a visual dupes move that could not trash a real copy trashes it on retry and keeps the ticked photo`() {
+    /** A real photo kept in three formats, grouped by Visual Dupes, whose PNG copy could not be trashed. */
+    private class FailedGroupMove(val subject: String, val kept: Path, val keptBytes: String, val run: RunRecord)
+
+    private fun failedVisualDupesMove(): FailedGroupMove {
         val subject = Photos.png(photos).first().fileName.toString().removeSuffix(".png")
         val capture = listOf(Photos.heic(photos), Photos.png(photos), Photos.jpeg(photos))
             .map { list -> list.first { it.fileName.toString().substringBeforeLast('.') == subject } }
             .map { Files.copy(it, harness.year.resolve(it.fileName)) }
         val kept = capture.first { it.fileName.toString().endsWith(".heic") }
         val keptBytes = sha256(kept)
-        val trash = { TrashLocation(PathHandle(harness.library), "2021") }
-        val upright = uprightDesktopMediaMetadataReader()
         val first = harness.launch()
         val failing = VisualDupesController(
-            FailsToMove(harness.fs, "$subject.png"), upright, first.jobs, { harness.libraryLabel },
-            trashLocation = trash,
+            FailsToMove(harness.fs, "$subject.png"), uprightDesktopMediaMetadataReader(), first.jobs,
+            { harness.libraryLabel }, trashLocation = ::visualTrash,
         )
         failing.onScan(harness.yearHandle(), "2021")
         first.awaitJobs()
@@ -243,11 +243,43 @@ class RetryRealPhotosTest : TimedTest() {
         failing.moveUnchecked(harness.yearHandle(), group)
         first.awaitJobs()
         val run = harness.runsAfterRestart().single { it.action.startsWith("Visual Dupes 2021 group") }
-        val second = harness.launch()
+        return FailedGroupMove(subject, kept, keptBytes, run)
+    }
 
-        VisualDupesController(harness.fs, upright, second.jobs, { harness.libraryLabel }, trashLocation = trash)
-            .onRetry(harness.yearHandle(), run, "2021")
+    private fun visualTrash() = TrashLocation(PathHandle(harness.library), "2021")
+
+    /** Retries [run] in a new launch, which knows of it only what the History kept on disk. */
+    private fun retryAfterRestart(run: RunRecord) {
+        val second = harness.launch()
+        VisualDupesController(
+            harness.fs, uprightDesktopMediaMetadataReader(), second.jobs, { harness.libraryLabel },
+            trashLocation = ::visualTrash,
+        ).onRetry(harness.yearHandle(), run, "2021")
         second.awaitJobs()
+    }
+
+    @Test
+    fun `a visual dupes retry leaves a photo another file replaced while the app was closed`() {
+        val failed = failedVisualDupesMove()
+        val replaced = harness.year.resolve("${failed.subject}.png")
+        Files.writeString(replaced, "another file under the same name")
+
+        retryAfterRestart(failed.run)
+
+        assertEquals("another file under the same name", Files.readString(replaced))
+        val retry = harness.runsAfterRestart().single { it.action == "Visual Dupes 2021 retry" }
+        assertEquals(listOf("changed since the failed run"), retry.files.map { it.message })
+    }
+
+    @Test
+    fun `a visual dupes move that could not trash a real copy trashes it on retry and keeps the ticked photo`() {
+        val failed = failedVisualDupesMove()
+        val subject = failed.subject
+        val kept = failed.kept
+        val keptBytes = failed.keptBytes
+        val run = failed.run
+
+        retryAfterRestart(run)
 
         val trashed = harness.library.resolve("Trash/2021/VisualDupes")
         val inTrash = Files.list(trashed).use { l -> l.map { it.fileName.toString() }.sorted().toList() }
