@@ -108,7 +108,9 @@ class AndroidAppState(
     val standardize = standardizeController(fs, mediaMetadataReader, jobs) { libraryReference }
     val trash = TrashController(fs, jobs, { libraryReference }) { refreshYears() }
     val trashRetry = TrashRetryController(fs, jobs, trash, { refreshYears() }) { libraryReference }
-    val visual = VisualDupesController(fs, mediaMetadataReader, jobs, { libraryReference }, ::trashLocation)
+    val visual = VisualDupesController(
+        fs, mediaMetadataReader, jobs, { libraryReference }, viewTurns::savedSizeOf, ::trashLocation,
+    )
 
     private var started = false
 

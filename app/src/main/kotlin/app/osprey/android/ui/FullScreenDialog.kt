@@ -12,7 +12,12 @@ import androidx.compose.ui.window.DialogProperties
 fun FullScreenDialog(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        // Only Back closes it: a window that does not cover some strip of the screen must not close on a tap there.
+        properties = DialogProperties(
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
         content = content,
     )
 }

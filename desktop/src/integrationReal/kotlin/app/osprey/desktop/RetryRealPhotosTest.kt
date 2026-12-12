@@ -233,7 +233,8 @@ class RetryRealPhotosTest : TimedTest() {
         val upright = uprightDesktopMediaMetadataReader()
         val first = harness.launch()
         val failing = VisualDupesController(
-            FailsToMove(harness.fs, "$subject.png"), upright, first.jobs, { harness.libraryLabel }, trash,
+            FailsToMove(harness.fs, "$subject.png"), upright, first.jobs, { harness.libraryLabel },
+            trashLocation = trash,
         )
         failing.onScan(harness.yearHandle(), "2021")
         first.awaitJobs()
@@ -244,7 +245,7 @@ class RetryRealPhotosTest : TimedTest() {
         val run = harness.runsAfterRestart().single { it.action.startsWith("Visual Dupes 2021 group") }
         val second = harness.launch()
 
-        VisualDupesController(harness.fs, upright, second.jobs, { harness.libraryLabel }, trash)
+        VisualDupesController(harness.fs, upright, second.jobs, { harness.libraryLabel }, trashLocation = trash)
             .onRetry(harness.yearHandle(), run, "2021")
         second.awaitJobs()
 

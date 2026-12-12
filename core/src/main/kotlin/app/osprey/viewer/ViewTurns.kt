@@ -44,6 +44,9 @@ class ViewTurns(
     /** Photos left while being saved, guarded by [savingState]. */
     private val leftWhileSaving = mutableSetOf<FileHandle>()
 
+    /** The size each file was left at by its last saved turn, guarded by [savingState]. */
+    private val savedSizes = mutableMapOf<FileHandle, Long>()
+
     private val messageState = MutableStateFlow<Map<FileHandle, String>>(emptyMap())
 
     /**
@@ -52,6 +55,9 @@ class ViewTurns(
      * and it goes when the photo is turned again or saved cleanly.
      */
     val saveMessages: StateFlow<Map<FileHandle, String>> = messageState.asStateFlow()
+
+    /** The size [handle]'s file was left at by a turn saved this session, or null. */
+    fun savedSizeOf(handle: FileHandle): Long? = synchronized(savingState) { savedSizes[handle] }
 
     /** Adds [quarterTurns] (negative turns left) to [handle]'s turn. */
     fun turn(handle: FileHandle, quarterTurns: Int) {
@@ -78,14 +84,14 @@ class ViewTurns(
      * A photo already being saved is refused, and a saver that throws is a failed save: one photo never stops the rest.
      */
     fun save(handle: FileHandle, name: String): TurnSaveResult {
-        val pending = turnsOf(handle)
+        val pending = claim(handle) ?: return TurnSaveResult.Refused(ALREADY_SAVING)
         if (pending == 0) return TurnSaveResult.Saved
-        if (!claim(handle)) return TurnSaveResult.Refused(ALREADY_SAVING)
         val run = recorder.begin(SAVE_TURN).also { it.start() }
         try {
             val before = stateOf(handle, name)
             val result = runSaver(handle, name, pending)
             val after = if (result.isSaved) stateOf(handle, name) else null
+            after?.let { synchronized(savingState) { savedSizes[handle] = it.size } }
             if (result.isSaved) {
                 revisionState.update { it + (handle to ((it[handle] ?: 0) + 1)) }
                 turn(handle, -pending)
@@ -103,8 +109,17 @@ class ViewTurns(
         if (leftWhileSaving.remove(handle)) state.update { it - handle }
     }
 
-    private fun claim(handle: FileHandle): Boolean = synchronized(savingState) {
-        (handle !in savingState.value).also { free -> if (free) savingState.update { it + handle } }
+    /**
+     * Marks [handle] as being saved and gives the turn to write, in one step so that leaving the photo cannot come in
+     * between (#181). 0 when there is nothing to write, which marks nothing; null when it is already being saved.
+     */
+    private fun claim(handle: FileHandle): Int? = synchronized(savingState) {
+        val pending = turnsOf(handle)
+        when {
+            pending == 0 -> 0
+            handle in savingState.value -> null
+            else -> pending.also { savingState.update { it + handle } }
+        }
     }
 
     /** The photo's file as it is now, for the History; a lookup that fails gives none and never breaks the save. */

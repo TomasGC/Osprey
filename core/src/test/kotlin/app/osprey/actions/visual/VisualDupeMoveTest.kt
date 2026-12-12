@@ -83,6 +83,50 @@ class VisualDupeMoveTest {
     }
 
     @Test
+    fun `a name another file has taken since the scan is left where it is`() {
+        val keep = write("keep.jpg")
+        val dup = write("dup.jpg")
+        fs.rename(dup.handle, "moved_on.jpg")
+        write("dup.jpg", sizeBytes = 2)
+        val control = RecordingJobControl()
+
+        val result = moveUncheckedToTrash(fs, trash, year, listOf(keep, dup), setOf("keep.jpg"), control)
+
+        assertTrue(result.moved.isEmpty())
+        assertEquals(listOf("dup.jpg"), result.skipped)
+        assertEquals(FileRecord("dup.jpg", FileResult.Skipped, "changed since the scan"), control.files.single())
+        assertTrue(exists(year, "dup.jpg"))
+        assertTrue(exists(year, "moved_on.jpg"))
+    }
+
+    @Test
+    fun `a photo whose turn was saved since the scan still moves`() {
+        val keep = write("keep.jpg")
+        val dup = write("dup.jpg")
+        fs.rename(dup.handle, "before_turn.jpg")
+        val turned = VisualDupeMember(fs.addFile(year, "dup.jpg", ByteArray(2)), "dup.jpg", 1)
+
+        val result = moveUncheckedToTrash(
+            fs, trash, year, listOf(keep, turned), setOf("keep.jpg"),
+            savedSize = { if (it == turned.handle) 2L else null },
+        )
+
+        assertEquals(listOf("dup.jpg"), result.moved)
+    }
+
+    @Test
+    fun `a name taken by another file after a saved turn is left too`() {
+        val keep = write("keep.jpg")
+        val dup = write("dup.jpg", sizeBytes = 3)
+
+        val result = moveUncheckedToTrash(
+            fs, trash, year, listOf(keep, dup.copy(sizeBytes = 1)), setOf("keep.jpg"), savedSize = { 2L },
+        )
+
+        assertEquals(listOf("dup.jpg"), result.skipped)
+    }
+
+    @Test
     fun `reports each member it moves`() {
         val keep = write("keep.jpg")
         val dup1 = write("dup1.jpg")

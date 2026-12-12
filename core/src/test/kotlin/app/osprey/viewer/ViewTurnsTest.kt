@@ -2,10 +2,12 @@ package app.osprey.viewer
 
 import app.osprey.filesystem.FakeFileSystemRepository
 import app.osprey.filesystem.FileHandle
+import app.osprey.history.FileState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -189,6 +191,17 @@ class ViewTurnsTest {
         saving.save(photo, "a.jpg")
 
         assertEquals(2, saving.turnsOf(photo))
+    }
+
+    @Test
+    fun `the size a save left is known, and nothing before one`() {
+        val sized = ViewTurns(saver::save, fileState = { _, _ -> FileState(size = 7) })
+        sized.turn(photo, 1)
+        assertNull(sized.savedSizeOf(photo))
+
+        sized.save(photo, "a.jpg")
+
+        assertEquals(7L, sized.savedSizeOf(photo))
     }
 
     @Test
