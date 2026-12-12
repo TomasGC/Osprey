@@ -1,5 +1,6 @@
 package app.osprey.android.ui
 
+import android.content.res.Configuration
 import android.graphics.Rect
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
@@ -10,20 +11,39 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleCallback
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.UiDevice
 import kotlin.math.roundToInt
 import org.junit.Assert.assertTrue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+private const val TURN_MS = 10_000L
 
 /**
  * Runs [test] with the screen turned to landscape, where the navigation bar can sit at the side; the screen's own
  * rotation comes back afterwards, even when [test] fails.
+ *
+ * The screen turns before Android makes the activity again, so [test] starts only once an activity has resumed in
+ * landscape: content set on the one about to be destroyed would be gone (#181).
  */
 fun inLandscape(test: () -> Unit) {
     val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-    device.setOrientationLandscape()
+    val turned = CountDownLatch(1)
+    val resumedInLandscape = ActivityLifecycleCallback { activity, stage ->
+        val landscape = activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        if (stage == Stage.RESUMED && landscape) turned.countDown()
+    }
+    val activities = ActivityLifecycleMonitorRegistry.getInstance()
+    activities.addLifecycleCallback(resumedInLandscape)
     try {
+        device.setOrientationLandscape()
+        assertTrue("no activity resumed in landscape", turned.await(TURN_MS, TimeUnit.MILLISECONDS))
         test()
     } finally {
+        activities.removeLifecycleCallback(resumedInLandscape)
         device.setOrientationNatural()
         device.unfreezeRotation()
     }
