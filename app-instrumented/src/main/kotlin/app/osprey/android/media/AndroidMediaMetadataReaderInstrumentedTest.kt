@@ -1,6 +1,7 @@
 package app.osprey.android.media
 
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.ParcelFileDescriptor
 import androidx.documentfile.provider.DocumentFile
 import androidx.exifinterface.media.ExifInterface
@@ -11,11 +12,13 @@ import app.osprey.android.filesystem.SafGrant
 import app.osprey.media.MediaDateSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 private const val IMAGE_SIZE = 64
 
@@ -61,6 +64,32 @@ class AndroidMediaMetadataReaderInstrumentedTest {
         assertNotNull(frame)
         assertEquals(IMAGE_SIZE, frame!!.width)
         assertEquals(IMAGE_SIZE, frame.height)
+    }
+
+    /**
+     * A photo removed while its card loads (#178) has no picture and no size; it does not crash the app. The storage
+     * provider refuses a document that is gone with an IllegalArgumentException.
+     */
+    @Test
+    fun aPhotoThatIsNoLongerThereHasNoPictureAndNoSize() {
+        val doc = testRoot!!.createFile("image/jpeg", "gone.jpg") ?: error("could not create gone.jpg")
+        writeJpegWithExifDatetimeOriginal(doc, "2019:09:07 23:22:34")
+        val uri = doc.uri
+        check(doc.delete()) { "could not delete gone.jpg" }
+
+        assertNull(decodeImagePixelBuffer(context, uri))
+        assertNull(decodeImagePixelBuffer(context, uri, IMAGE_SIZE / 2))
+        assertNull(readImageSize(context, uri))
+    }
+
+    /** The same when the file goes between the provider's check and the opening: a FileNotFoundException. */
+    @Test
+    fun aPhotoThatCannotBeOpenedHasNoPictureAndNoSize() {
+        val uri = Uri.fromFile(File(context.cacheDir, "never-written.jpg"))
+
+        assertNull(decodeImagePixelBuffer(context, uri))
+        assertNull(decodeImagePixelBuffer(context, uri, IMAGE_SIZE / 2))
+        assertNull(readImageSize(context, uri))
     }
 
     private fun writeJpegWithExifDatetimeOriginal(doc: DocumentFile, exifDateTime: String) {

@@ -18,10 +18,11 @@ import java.io.IOException
  * Decodes the image at [uri] into a [PixelBuffer], at full resolution or, with [maxSide], subsampled by the
  * decoder so the full-size bitmap is never allocated (#49). Returns null if it isn't a readable image.
  */
-fun decodeImagePixelBuffer(context: Context, uri: Uri, maxSide: Int? = null): PixelBuffer? {
+fun decodeImagePixelBuffer(context: Context, uri: Uri, maxSide: Int? = null): PixelBuffer? = nullIfUnreadable {
     val options = maxSide?.let { BitmapFactory.Options().apply { inSampleSize = sampleSizeOf(context, uri, it) } }
-    val input = context.contentResolver.openInputStream(uri) ?: return null
-    return input.use { BitmapFactory.decodeStream(it, null, options)?.toPixelBuffer() }
+    context.contentResolver.openInputStream(uri)?.use {
+        BitmapFactory.decodeStream(it, null, options)?.toPixelBuffer()
+    }
 }
 
 /** Reads only the image header of [uri] to pick the subsampling for [maxSide]; 1 if the size is unreadable. */
@@ -29,10 +30,10 @@ private fun sampleSizeOf(context: Context, uri: Uri, maxSide: Int): Int =
     readImageSize(context, uri)?.let { subsampleStepFor(it.width, it.height, maxSide) } ?: 1
 
 /** The stored size of the image at [uri], from its header only; null if it cannot be read. */
-fun readImageSize(context: Context, uri: Uri): PhotoSize? {
+fun readImageSize(context: Context, uri: Uri): PhotoSize? = nullIfUnreadable {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-    return if (bounds.outWidth > 0 && bounds.outHeight > 0) PhotoSize(bounds.outWidth, bounds.outHeight) else null
+    if (bounds.outWidth > 0 && bounds.outHeight > 0) PhotoSize(bounds.outWidth, bounds.outHeight) else null
 }
 
 /**
@@ -40,9 +41,19 @@ fun readImageSize(context: Context, uri: Uri): PhotoSize? {
  * never allocated (#60). Null if the file cannot be read this way or the region lies outside the image.
  */
 // An image the region decoder refuses keeps its smaller picture: the caller needs only to know there is no detail.
+fun decodeImageRegion(context: Context, uri: Uri, region: PhotoRegion, sampleSize: Int): PixelBuffer? =
+    nullIfUnreadable {
+        context.contentResolver.openFileDescriptor(uri, "r")?.use { decodeRegionOf(it, region, sampleSize) }
+    }
+
+/**
+ * What [read] returns, or null when the file cannot be read: a photo removed or moved while its card loads has no
+ * picture (#178). The storage provider refuses a document that is gone with an IllegalArgumentException, and opening
+ * it fails with an IOException.
+ */
 @Suppress("SwallowedException")
-fun decodeImageRegion(context: Context, uri: Uri, region: PhotoRegion, sampleSize: Int): PixelBuffer? = try {
-    context.contentResolver.openFileDescriptor(uri, "r")?.use { decodeRegionOf(it, region, sampleSize) }
+private fun <T> nullIfUnreadable(read: () -> T?): T? = try {
+    read()
 } catch (e: IOException) {
     null
 } catch (e: IllegalArgumentException) {
