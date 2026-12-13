@@ -12,8 +12,9 @@ kotlin {
 
 dependencies {
     implementation(project(":core"))
-    implementation(compose.desktop.currentOs)
-    implementation(compose.material3)
+    implementation(libs.compose.desktop.ui)
+    implementation(libs.compose.desktop.foundation)
+    implementation(libs.compose.desktop.material3)
     implementation(libs.metadata.extractor)
     implementation(libs.json)
     implementation(libs.kotlinx.coroutines.core)
@@ -21,7 +22,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(testFixtures(project(":core")))
-    testImplementation(compose.desktop.uiTestJUnit4)
+    testImplementation(libs.compose.desktop.ui.test.junit4)
 
     constraints {
         // ui-test-junit4 brings Truth, which asks for Guava 28.1-android (two known CVEs, flagged by the dependency
