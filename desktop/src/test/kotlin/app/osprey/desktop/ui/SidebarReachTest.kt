@@ -125,6 +125,15 @@ class SidebarReachTest : TimedTest() {
     }
 
     @Test
+    fun `a collapsed sidebar in the smallest window keeps the bottom icons reachable with a full job strip`() {
+        val state = state().withJobs(release, queued = MANY_QUEUED)
+        shown(MINIMUM_WINDOW, state, collapsed = true) {
+            assertStripWithinItsShare()
+            assertBottomOfSidebarWorks(state)
+        }
+    }
+
+    @Test
     fun `without jobs the whole sidebar is on screen in the tests' window`() {
         val state = state()
         shown(TEST_WINDOW, state) {

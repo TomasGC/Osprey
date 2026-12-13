@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
@@ -27,15 +28,22 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
 private const val WAIT_MS = 10_000L
+
+/** The sidebar's own menu button, always whole at its top: what a whole button is compared with. */
+private const val MENU_ICON = "☰"
 
 /** The window the tests have run in since #11. */
 val TEST_WINDOW = Size(1024f, 768f)
 
 /** The window the app opens with ([DEFAULT_WINDOW_SIZE]), title bar included, so a little more than it really shows. */
 val DEFAULT_WINDOW = Size(DEFAULT_WINDOW_SIZE.width.value, DEFAULT_WINDOW_SIZE.height.value)
+
+/** The smallest window a person can make ([MINIMUM_WINDOW_SIZE]). */
+val MINIMUM_WINDOW = Size(MINIMUM_WINDOW_SIZE.width.value, MINIMUM_WINDOW_SIZE.height.value)
 
 /** Runs [test] in a window of [window] pixels at one pixel per dp, so a size reads the same in dp and in pixels. */
 @OptIn(ExperimentalTestApi::class)
@@ -77,9 +85,17 @@ fun ComposeUiTest.openFromSidebar(label: String) {
     waitForIdle()
 }
 
+/** The height on screen of the menu button, or of the sidebar button a screen reader hears as [name]. */
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.heightOf(name: String): Float {
+    val node = if (name == MENU_ICON) onNodeWithText(name) else onNodeWithContentDescription(name)
+    return node.getBoundsInRoot().let { (it.bottom - it.top).value }
+}
+
 @OptIn(ExperimentalTestApi::class)
 private fun ComposeUiTest.clickShown(label: String) {
     onNodeWithContentDescription(label).assertIsDisplayed()
+    assertEquals("$label is whole", heightOf(MENU_ICON), heightOf(label), 0f)
     openFromSidebar(label)
 }
 
