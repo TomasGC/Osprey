@@ -12,7 +12,6 @@ import app.osprey.media.PhotoRegion
 import app.osprey.media.PhotoSize
 import app.osprey.media.PixelBuffer
 import app.osprey.media.subsampleStepFor
-import java.io.IOException
 
 /**
  * Decodes the image at [uri] into a [PixelBuffer], at full resolution or, with [maxSide], subsampled by the
@@ -45,20 +44,6 @@ fun decodeImageRegion(context: Context, uri: Uri, region: PhotoRegion, sampleSiz
     nullIfUnreadable {
         context.contentResolver.openFileDescriptor(uri, "r")?.use { decodeRegionOf(it, region, sampleSize) }
     }
-
-/**
- * What [read] returns, or null when the file cannot be read: a photo removed or moved while its card loads has no
- * picture (#178). The storage provider refuses a document that is gone with an IllegalArgumentException, and opening
- * it fails with an IOException.
- */
-@Suppress("SwallowedException")
-private fun <T> nullIfUnreadable(read: () -> T?): T? = try {
-    read()
-} catch (e: IOException) {
-    null
-} catch (e: IllegalArgumentException) {
-    null
-}
 
 // The overload that takes no `shareable` flag starts at API 31, where the one with it is deprecated; minSdk is 26.
 private fun openRegionDecoder(descriptor: ParcelFileDescriptor): BitmapRegionDecoder =
