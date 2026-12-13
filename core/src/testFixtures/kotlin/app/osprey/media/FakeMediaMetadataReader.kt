@@ -1,6 +1,7 @@
 package app.osprey.media
 
 import app.osprey.filesystem.FileHandle
+import java.util.Collections
 
 /**
  * In-memory [MediaMetadataReader]: returns whatever was pre-registered for a given [FileHandle]
@@ -12,11 +13,11 @@ class FakeMediaMetadataReader : MediaMetadataReader {
     private val dates = mutableMapOf<FileHandle, MediaDate>()
     private val frames = mutableMapOf<FileHandle, PixelBuffer>()
 
-    /** The `maxSide` of every [decodeFrame] call, in call order. */
-    val requestedMaxSides = mutableListOf<Int?>()
+    /** The `maxSide` of every [decodeFrame] call, in call order. A scan calls from several threads at once. */
+    val requestedMaxSides: MutableList<Int?> = Collections.synchronizedList(mutableListOf())
 
     /** The region and sample size of every [decodeRegion] call, in call order. */
-    val requestedRegions = mutableListOf<Pair<PhotoRegion, Int>>()
+    val requestedRegions: MutableList<Pair<PhotoRegion, Int>> = Collections.synchronizedList(mutableListOf())
 
     fun setCaptureDateTime(entry: FileHandle, date: MediaDate) {
         dates[entry] = date

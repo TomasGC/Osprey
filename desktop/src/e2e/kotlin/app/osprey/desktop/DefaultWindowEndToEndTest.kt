@@ -5,12 +5,15 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.window.awaitApplication
 import app.osprey.desktop.filesystem.DesktopFileSystemRepository
 import app.osprey.desktop.media.DesktopMediaMetadataReader
 import app.osprey.desktop.testing.TimedTest
 import app.osprey.desktop.ui.DEFAULT_WINDOW_SIZE
 import app.osprey.desktop.ui.HELD_JOB
+import app.osprey.desktop.ui.MINIMUM_WINDOW_SIZE
 import app.osprey.desktop.ui.OspreyApp
+import app.osprey.desktop.ui.OspreyWindow
 import app.osprey.desktop.ui.assertBottomOfSidebarWorks
 import app.osprey.desktop.ui.assertStripWithinItsShare
 import app.osprey.desktop.ui.inWindow
@@ -21,7 +24,9 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CountDownLatch
 import javax.swing.SwingUtilities
+import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Test
@@ -87,5 +92,24 @@ class DefaultWindowEndToEndTest : TimedTest() {
             onNodeWithText(HELD_JOB, substring = true).assertIsDisplayed()
             assertBottomOfSidebarWorks(state)
         }
+    }
+
+    @Test
+    fun `the app's window cannot be made smaller than its minimum size`() {
+        val minimum = Dimension(MINIMUM_WINDOW_SIZE.width.value.toInt(), MINIMUM_WINDOW_SIZE.height.value.toInt())
+        val state = AppState(DesktopFileSystemRepository(), DesktopMediaMetadataReader(), FakeSettingsStore())
+        var size = Dimension()
+
+        runBlocking {
+            awaitApplication {
+                OspreyWindow(state) { window ->
+                    window.setSize(minimum.width / 2, minimum.height / 2)
+                    size = window.size
+                    exitApplication()
+                }
+            }
+        }
+
+        assertEquals(minimum, size)
     }
 }

@@ -17,9 +17,8 @@ private val EXIF_DATETIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPatter
  * top-level DateTime tag. Returns null if [uri] isn't a readable image or carries no such tag,
  * never throws.
  */
-fun readExifDateTime(context: Context, uri: Uri): LocalDateTime? {
-    val input = context.contentResolver.openInputStream(uri) ?: return null
-    return input.use { stream ->
+fun readExifDateTime(context: Context, uri: Uri): LocalDateTime? = nullIfUnreadable {
+    context.contentResolver.openInputStream(uri)?.use { stream ->
         @Suppress("TooGenericExceptionCaught", "SwallowedException")
         val exif = try {
             ExifInterface(stream)

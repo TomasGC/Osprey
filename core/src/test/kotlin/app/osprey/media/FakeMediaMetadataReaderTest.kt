@@ -2,9 +2,13 @@ package app.osprey.media
 
 import app.osprey.filesystem.FakeFileSystemRepository
 import java.time.LocalDateTime
+import java.util.concurrent.Executors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+
+private const val THREADS = 8
+private const val CALLS = 100_000
 
 class FakeMediaMetadataReaderTest {
 
@@ -71,5 +75,18 @@ class FakeMediaMetadataReaderTest {
             reader.decodeRegion(entry, PhotoRegion(1, 1, 2, 1), 4),
         )
         assertEquals(listOf(PhotoRegion(1, 1, 2, 1) to 4), reader.requestedRegions)
+    }
+    /** A scan decodes on several workers at once (#87), and the fake records every call. */
+    @Test
+    fun `every decode is recorded when several threads decode at once`() {
+        val fs = FakeFileSystemRepository()
+        val entry = fs.addFile(fs.root, "photo.jpg")
+        val reader = FakeMediaMetadataReader()
+        val pool = Executors.newFixedThreadPool(THREADS)
+
+        List(CALLS) { side -> pool.submit { reader.decodeFrame(entry, side) } }.forEach { it.get() }
+        pool.shutdown()
+
+        assertEquals(CALLS, reader.requestedMaxSides.size)
     }
 }
