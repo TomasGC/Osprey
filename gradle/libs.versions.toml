@@ -1,7 +1,9 @@
 [versions]
 agp = "9.5.3"
 kotlin = "2.4.21"
-composeMultiplatform = "1.12.2"
+composeMultiplatform = "1.13.0"
+# Its own version: material3 had no stable release for Compose Multiplatform 1.10 to 1.12.
+composeMaterial3 = "1.13.0"
 coreKtx = "1.19.1"
 lifecycle = "2.11.1"
 activityCompose = "1.13.0"
@@ -45,6 +47,10 @@ androidx-test-core = { group = "androidx.test", name = "core", version.ref = "an
 androidx-test-runner = { group = "androidx.test", name = "runner", version.ref = "androidxTestRunner" }
 compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
+compose-desktop-ui = { group = "org.jetbrains.compose.ui", name = "ui", version.ref = "composeMultiplatform" }
+compose-desktop-foundation = { group = "org.jetbrains.compose.foundation", name = "foundation", version.ref = "composeMultiplatform" }
+compose-desktop-material3 = { group = "org.jetbrains.compose.material3", name = "material3", version.ref = "composeMaterial3" }
+compose-desktop-ui-test-junit4 = { group = "org.jetbrains.compose.ui", name = "ui-test-junit4", version.ref = "composeMultiplatform" }
 androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxTestExtJunit" }
 androidx-test-uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "androidxTestUiautomator" }
 

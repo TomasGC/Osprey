@@ -10,10 +10,36 @@ kotlin {
     jvmToolchain(21)
 }
 
+// Compose's ui-skiko asks for the native libraries of every platform (43 MB); keep the one being built for.
+val skikoPlatform = run {
+    val os = System.getProperty("os.name")
+    val name = when {
+        os.startsWith("Windows") -> "windows"
+        os.startsWith("Mac") -> "macos"
+        else -> "linux"
+    }
+    val arch = if (System.getProperty("os.arch") == "aarch64") "arm64" else "x64"
+    "$name-$arch"
+}
+
 dependencies {
+    components {
+        withModule("org.jetbrains.compose.ui:ui-skiko-desktop") {
+            allVariants {
+                withDependencies {
+                    val all = singleOrNull { it.name == "skiko-awt-runtime-all" } ?: return@withDependencies
+                    val version = all.versionConstraint.requiredVersion
+                    add("org.jetbrains.skiko:skiko-awt-runtime-$skikoPlatform:$version")
+                    remove(all)
+                }
+            }
+        }
+    }
+
     implementation(project(":core"))
-    implementation(compose.desktop.currentOs)
-    implementation(compose.material3)
+    implementation(libs.compose.desktop.ui)
+    implementation(libs.compose.desktop.foundation)
+    implementation(libs.compose.desktop.material3)
     implementation(libs.metadata.extractor)
     implementation(libs.json)
     implementation(libs.kotlinx.coroutines.core)
@@ -21,7 +47,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(testFixtures(project(":core")))
-    testImplementation(compose.desktop.uiTestJUnit4)
+    testImplementation(libs.compose.desktop.ui.test.junit4)
 
     constraints {
         // ui-test-junit4 brings Truth, which asks for Guava 28.1-android (two known CVEs, flagged by the dependency
