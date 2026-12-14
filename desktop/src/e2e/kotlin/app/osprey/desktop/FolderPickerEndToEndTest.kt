@@ -11,14 +11,14 @@ import app.osprey.desktop.ui.OspreyApp
 import app.osprey.desktop.ui.openFromSidebar
 import app.osprey.navigation.SETTINGS_LABEL
 import app.osprey.navigation.TRASH_LABEL
-import java.awt.GraphicsEnvironment
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.Paths
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assume.assumeFalse
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -26,21 +26,21 @@ private const val OUTPUT_TITLE = "Choose the output media folder"
 private const val INPUT_TITLE = "Choose a folder with photos and videos"
 
 /**
- * The desktop app end to end through its real folder dialog (#172): the real buttons open the real `JFileChooser`,
- * which [FolderDialogAnswer] approves or cancels. It needs a screen, so it is skipped on a headless machine.
+ * The desktop app end to end through its real folder dialog (#172, #188): the real buttons open the system's dialog,
+ * which [FolderDialogAnswer] fills in or cancels. It drives the Windows one, so it is skipped elsewhere.
  */
 @OptIn(ExperimentalTestApi::class)
 class FolderPickerEndToEndTest : TimedTest() {
 
     private lateinit var root: Path
     private val first get() = root.resolve("first")
-    private val second get() = root.resolve("second")
+    private val second get() = root.resolve("Photos été 2021")
     private val input get() = root.resolve("input")
 
     @Before
     fun setUp() {
-        assumeFalse("a folder dialog needs a screen", GraphicsEnvironment.isHeadless())
-        root = Files.createTempDirectory("osprey-e2e-picker")
+        assumeTrue("the test drives the Windows folder dialog", System.getProperty("os.name").startsWith("Windows"))
+        root = Files.createTempDirectory("osprey-e2e-picker").toRealPath()
         listOf(first, second).forEach { library ->
             val trash = Files.createDirectories(library.resolve("Trash/2021/Dedupe"))
             Files.writeString(trash.resolve("a.jpg"), library.fileName.toString())
@@ -69,8 +69,8 @@ class FolderPickerEndToEndTest : TimedTest() {
         waitForIdle()
     }
 
-    private fun ComposeUiTest.pick(button: String, folder: Path?): String {
-        val answer = FolderDialogAnswer(folder)
+    private fun ComposeUiTest.pick(button: String, choice: DialogChoice): String {
+        val answer = FolderDialogAnswer(choice)
         click(button)
         return answer.title()
     }
@@ -83,7 +83,7 @@ class FolderPickerEndToEndTest : TimedTest() {
         onNodeWithText("1 selected").assertExists()
         openFromSidebar(SETTINGS_LABEL)
 
-        val title = pick("Change", second)
+        val title = pick("Change", DialogChoice.Choose(second))
         openFromSidebar(TRASH_LABEL)
 
         assertEquals(OUTPUT_TITLE, title)
@@ -99,7 +99,7 @@ class FolderPickerEndToEndTest : TimedTest() {
         click("Select all in this tab")
         openFromSidebar(SETTINGS_LABEL)
 
-        pick("Change", null)
+        pick("Change", DialogChoice.Cancel)
         openFromSidebar(TRASH_LABEL)
 
         assertEquals(first, state.libraryPath)
@@ -107,11 +107,21 @@ class FolderPickerEndToEndTest : TimedTest() {
     }
 
     @Test
+    fun `Change opens at the current folder, so a name typed alone is found there`() = runComposeUiTest {
+        val state = launch()
+        openFromSidebar(SETTINGS_LABEL)
+
+        pick("Change", DialogChoice.Choose(Paths.get("Trash")))
+
+        assertEquals(first.resolve("Trash"), state.libraryPath)
+    }
+
+    @Test
     fun `Add folder adds the folder chosen in the dialog`() = runComposeUiTest {
         val state = launch()
         openFromSidebar(SETTINGS_LABEL)
 
-        val title = pick("Add folder", input)
+        val title = pick("Add folder", DialogChoice.Choose(input))
 
         assertEquals(INPUT_TITLE, title)
         assertEquals(listOf(input.toString()), state.settingsState.settings.inputs.map { it.folder.reference })

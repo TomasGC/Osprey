@@ -7,6 +7,7 @@ import app.osprey.settings.InputMode
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsSession
 import app.osprey.settings.SettingsStore
+import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 
@@ -44,6 +45,15 @@ class SettingsState(
         store.save(settings)
         showing = false
     }
+
+    /** Where "Change" opens the picker: the output folder, while it is there. */
+    fun outputStart(): Path? = firstFolder(settings.output?.reference)
+
+    /** Where "Add folder" opens the picker: the last added input, else the output folder, while they are there. */
+    fun inputStart(): Path? = firstFolder(settings.inputs.lastOrNull()?.folder?.reference, settings.output?.reference)
+
+    private fun firstFolder(vararg references: String?): Path? =
+        references.filterNotNull().map { Paths.get(it) }.firstOrNull { Files.isDirectory(it) }
 
     /** Makes [path] the output folder and opens it as the library, unless it overlaps an input. */
     fun chooseOutput(path: Path) {

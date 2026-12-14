@@ -14,6 +14,7 @@ junit = "4.13.2"
 kover = "0.9.11"
 detekt = "1.23.8"
 metadataExtractor = "2.22.0"
+flatlaf = "3.8"
 json = "20260814"
 documentfile = "1.1.0"
 exifinterface = "1.4.2"
@@ -41,6 +42,7 @@ kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 metadata-extractor = { group = "com.drewnoakes", name = "metadata-extractor", version.ref = "metadataExtractor" }
 json = { group = "org.json", name = "json", version.ref = "json" }
+flatlaf = { group = "com.formdev", name = "flatlaf", version.ref = "flatlaf" }
 documentfile = { group = "androidx.documentfile", name = "documentfile", version.ref = "documentfile" }
 exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifinterface" }
 androidx-test-core = { group = "androidx.test", name = "core", version.ref = "androidxTestCore" }

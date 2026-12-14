@@ -36,6 +36,7 @@ class FolderPickerButtonsTest : TimedTest() {
     private val first get() = root.resolve("first")
     private val second get() = root.resolve("second")
     private val asked = mutableListOf<String>()
+    private val startedAt = mutableListOf<Path?>()
     private var answer: Path? = null
     private var whilePickerOpen: () -> Unit = {}
 
@@ -58,8 +59,9 @@ class FolderPickerButtonsTest : TimedTest() {
             DesktopMediaMetadataReader(),
             FakeSettingsStore(),
             jobs = jobs,
-            folderPicker = {
-                asked += it
+            folderPicker = { title, startAt ->
+                asked += title
+                startedAt += startAt
                 whilePickerOpen()
                 answer
             },
@@ -133,5 +135,41 @@ class FolderPickerButtonsTest : TimedTest() {
 
         assertEquals(listOf(OUTPUT_TITLE), asked)
         assertEquals(first, state.libraryPath)
+    }
+
+    @Test
+    fun `Change opens at the output folder`() = runComposeUiTest {
+        openSettings()
+
+        click("Change")
+
+        assertEquals(listOf(first), startedAt)
+    }
+
+    @Test
+    fun `Add folder opens at the output folder, then at the last added input`() = runComposeUiTest {
+        openSettings()
+        answer = second
+
+        click("Add folder")
+        click("Add folder")
+
+        assertEquals(listOf(first, second), startedAt)
+    }
+
+    @Test
+    fun `a start folder that is gone is not asked for`() = runComposeUiTest {
+        openSettings()
+        answer = second
+        click("Add folder")
+        answer = null
+
+        Files.delete(second)
+        click("Add folder")
+        Files.delete(first)
+        click("Change")
+        click("Add folder")
+
+        assertEquals(listOf(first, first, null, null), startedAt)
     }
 }
