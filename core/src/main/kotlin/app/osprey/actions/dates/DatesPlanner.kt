@@ -1,7 +1,8 @@
 package app.osprey.actions.dates
 
+import app.osprey.actions.DateResolution
 import app.osprey.actions.displayName
-import app.osprey.actions.resolveMediaDate
+import app.osprey.actions.resolveDate
 import app.osprey.filesystem.FileEntry
 import app.osprey.filesystem.FileHandle
 import app.osprey.filesystem.FileSystemRepository
@@ -29,21 +30,23 @@ class DatesPlanner(
 
     /**
      * Scans `root`'s immediate files — subfolders are never touched, since
-     * they simply aren't files. Each file's date is resolved via [resolveMediaDate]; one that
-     * resolves neither way ends up in [DatesPlan.unfixable].
+     * they simply aren't files. Each file's date is resolved via [resolveDate]; one that
+     * resolves neither way ends up in [DatesPlan.unfixable], one that cannot be read in [DatesPlan.unreadable].
      */
     fun plan(root: FileHandle, control: JobControl = NoJobControl): DatesPlan {
         val fixes = mutableListOf<DatesFix>()
         val unfixable = mutableListOf<FileEntry>()
+        val unreadable = mutableListOf<FileEntry>()
         control.forEachUntilStopped(fs.list(root).filterNot { it.isDirectory }, FileEntry::name) { entry ->
-            val resolved = resolveMediaDate(entry.handle, entry.name, mediaMetadataReader)
-            if (resolved == null) {
-                unfixable += entry
-            } else {
-                fixes += DatesFix(entry.handle, entry.name, resolved.dateTime, resolved.source, entry.sizeBytes)
+            when (val resolution = resolveDate(fs, entry.handle, entry.name, mediaMetadataReader)) {
+                is DateResolution.Dated -> with(resolution.date) {
+                    fixes += DatesFix(entry.handle, entry.name, dateTime, source, entry.sizeBytes)
+                }
+                DateResolution.Undated -> unfixable += entry
+                DateResolution.Unreadable -> unreadable += entry
             }
         }
-        return DatesPlan(fixes, unfixable)
+        return DatesPlan(fixes, unfixable, unreadable)
     }
 
     /**
@@ -68,10 +71,14 @@ class DatesPlanner(
     }
 
     /**
-     * Logs an `UNFIXABLE` line per unresolved file, then a `SET` line per fix.
+     * Logs an `UNREADABLE` line per file that could not be read, an `UNFIXABLE` line per unresolved file, then a
+     * `SET` line per fix.
      * Returns (fixed-from-metadata count, fixed-from-filename count), matching the POC's summary split.
      */
     fun describe(plan: DatesPlan, log: (String) -> Unit): Pair<Int, Int> {
+        for (entry in plan.unreadable) {
+            log("  UNREADABLE ${entry.name}")
+        }
         for (entry in plan.unfixable) {
             log("  UNFIXABLE ${entry.name}")
         }

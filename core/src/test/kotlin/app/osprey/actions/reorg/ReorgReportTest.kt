@@ -19,10 +19,12 @@ class ReorgReportTest {
             duplicates = emptyList(),
             undated = listOf("b", "c"),
             unreachable = listOf("d"),
+            unreadable = listOf("e"),
         )
 
         assertEquals(
-            "count=3  copy=2  move=1  refile=0  already_in_output=1  duplicates=0  undated=2  unreachable=1",
+            "count=3  copy=2  move=1  refile=0  already_in_output=1  duplicates=0  " +
+                "undated=2  unreadable=1  unreachable=1",
             reorgSummary(plan),
         )
     }

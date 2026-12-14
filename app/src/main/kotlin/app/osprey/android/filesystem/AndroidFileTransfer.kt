@@ -17,7 +17,7 @@ private const val PARTIAL_MIME_TYPE = "application/octet-stream"
  */
 class AndroidFileTransfer(private val context: Context) : FileTransfer {
 
-    override fun copyTo(entry: FileHandle, destFolder: FileHandle, newName: String?): FileHandle {
+    override fun copyTo(entry: FileHandle, destFolder: FileHandle, newName: String?): FileHandle = goneAsIOException {
         val source = (entry as AndroidFileHandle).documentFile
         val destDoc = (destFolder as AndroidFileHandle).documentFile
         val targetName = newName ?: source.name.orEmpty()
@@ -35,7 +35,7 @@ class AndroidFileTransfer(private val context: Context) : FileTransfer {
             if (!finished) partial.delete()
         }
         // renameTo moved this very document to its final name: no need to find it again in the folder (#86).
-        return AndroidFileHandle(partial)
+        AndroidFileHandle(partial)
     }
 
     private fun streamCopy(source: DocumentFile, target: DocumentFile) {
@@ -54,7 +54,8 @@ class AndroidFileTransfer(private val context: Context) : FileTransfer {
 
     override fun contentHash(entry: FileHandle): String {
         val uri = (entry as AndroidFileHandle).documentFile.uri
-        return context.contentResolver.openInputStream(uri)?.use { sha256Hex(it) } ?: error("cannot open $uri")
+        return goneAsIOException { context.contentResolver.openInputStream(uri)?.use { sha256Hex(it) } }
+            ?: error("cannot open $uri")
     }
 
     override fun name(entry: FileHandle): String = (entry as AndroidFileHandle).documentFile.name.orEmpty()

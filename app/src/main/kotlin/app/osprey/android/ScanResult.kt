@@ -6,4 +6,5 @@ data class ScanResult<Plan>(
     val summary: String,
     val lines: List<String>,
     val count: Int,
+    val unreadable: List<String> = emptyList(),
 )

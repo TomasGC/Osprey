@@ -64,7 +64,7 @@ class AndroidFileSystemRepository(
         return entry
     }
 
-    override fun move(entry: FileHandle, destFolder: FileHandle, newName: String?): FileHandle {
+    override fun move(entry: FileHandle, destFolder: FileHandle, newName: String?): FileHandle = goneAsIOException {
         val doc = entry.documentFile()
         val destDoc = destFolder.documentFile()
         val name = doc.name.orEmpty()
@@ -88,18 +88,16 @@ class AndroidFileSystemRepository(
         ).run(name, targetName) {
             sourceParent.hasChildNamed(targetName, context.contentResolver, except = doc.uri)
         }
-        return moved
+        moved
     }
 
-    override fun createFolder(parent: FileHandle, name: String): FileHandle {
+    override fun createFolder(parent: FileHandle, name: String): FileHandle = goneAsIOException {
         val parentDoc = parent.documentFile()
         val existing = context.childIgnoringCase(parentDoc, name)
-        if (existing != null) {
-            if (existing.documentFile.isDirectory) return existing
+        if (existing != null && !existing.documentFile.isDirectory) {
             throw FileAlreadyExistsException("$name already exists as a file")
         }
-        val created = parentDoc.createDirectory(name) ?: error("createFolder failed: $name")
-        return AndroidFileHandle(created)
+        existing ?: AndroidFileHandle(parentDoc.createDirectory(name) ?: error("createFolder failed: $name"))
     }
 
     override fun deleteEmptyFolder(folder: FileHandle) {
@@ -175,10 +173,11 @@ internal fun FileHandle.parentDocument(): DocumentFile? = (this as AndroidFileHa
 
 internal fun ContentResolver.openDescriptor(entry: FileHandle, mode: String): ParcelFileDescriptor {
     val uri = entry.documentFile().uri
-    return openFileDescriptor(uri, mode) ?: error("cannot open $uri")
+    return goneAsIOException { openFileDescriptor(uri, mode) } ?: error("cannot open $uri")
 }
 
 internal fun Context.readAllBytes(entry: FileHandle): ByteArray {
     val uri = entry.documentFile().uri
-    return contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("cannot open $uri")
+    return goneAsIOException { contentResolver.openInputStream(uri)?.use { it.readBytes() } }
+        ?: error("cannot open $uri")
 }

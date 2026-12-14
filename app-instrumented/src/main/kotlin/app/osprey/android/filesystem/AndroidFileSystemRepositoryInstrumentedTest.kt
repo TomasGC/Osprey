@@ -5,8 +5,16 @@ import androidx.documentfile.provider.DocumentFile
 import androidx.exifinterface.media.ExifInterface
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.osprey.actions.dates.DatesPlanner
+import app.osprey.actions.reorg.ReorgPlanner
+import app.osprey.actions.reorg.ReorgSource
+import app.osprey.android.media.AndroidMediaMetadataReader
 import app.osprey.android.media.AndroidOrientationSource
+import app.osprey.filesystem.FileEntry
 import app.osprey.filesystem.FileHandle
+import app.osprey.filesystem.FileSystemRepository
+import app.osprey.filesystem.failureReason
+import app.osprey.settings.InputMode
 import app.osprey.filesystem.FileTimestamps
 import app.osprey.history.contentStateOf
 import app.osprey.media.ExifOrientation
@@ -59,6 +67,97 @@ class AndroidFileSystemRepositoryInstrumentedTest {
             "could not open $name for write",
         )
         return doc
+    }
+
+    /** The storage provider refuses a removed document with an IllegalArgumentException: a read failure too (#192). */
+    @Test
+    fun aRangeOfADocumentThatIsGoneIsAnIOException() {
+        val doc = seedFile(testRoot!!, "gone.bin", byteArrayOf(1, 2, 3))
+        val handle = AndroidFileHandle(doc)
+        check(doc.delete()) { "could not delete gone.bin" }
+
+        assertThrows(IOException::class.java) { fs.readRange(handle, 0, 1) }
+    }
+
+    @Test
+    fun aDocumentRemovedDuringADatesScanIsUnreadable() {
+        val doc = seedFile(testRoot!!, "gone_20210503_100000.jpg", byteArrayOf(1, 2, 3))
+        val removing = object : FileSystemRepository by fs {
+            override fun list(folder: FileHandle): List<FileEntry> =
+                fs.list(folder).also { check(doc.delete()) { "could not delete the photo" } }
+        }
+
+        val plan = DatesPlanner(removing, AndroidMediaMetadataReader(context)).plan(AndroidFileHandle(testRoot!!))
+
+        assertEquals(listOf("gone_20210503_100000.jpg"), plan.unreadable.map { it.name })
+        assertTrue(plan.fixes.isEmpty())
+    }
+
+    /** A file removed between the scan and the apply fails that file only, whatever the apply does with it (#192). */
+    @Test
+    fun everyOperationOnADocumentThatIsGoneFailsAsAFileFailure() {
+        val root = AndroidFileHandle(testRoot!!)
+        val dest = fs.createFolder(root, "dest")
+        val doc = seedFile(testRoot!!, "gone.bin", byteArrayOf(1, 2, 3))
+        // Listed, as a scan would have it, so the handle knows the folder a move starts from.
+        val handle = fs.list(root).single { it.name == "gone.bin" }.handle
+        check(doc.delete()) { "could not delete gone.bin" }
+        val operations = mapOf<String, () -> Unit>(
+            "readBytes" to { fs.readBytes(handle) },
+            "contentHash" to { fs.contentHash(handle) },
+            "overwriteAt" to { fs.overwriteAt(handle, 0, byteArrayOf(1)) },
+            "replaceContent" to { fs.replaceContent(handle, byteArrayOf(1)) },
+            "copyTo" to { fs.copyTo(handle, dest, "copy.bin") },
+            "move" to { fs.move(handle, dest, "moved.bin") },
+            "rename" to { fs.rename(handle, "renamed.bin") },
+            "delete" to { fs.delete(handle) },
+        )
+
+        val escaped = operations.mapNotNull { (name, action) ->
+            runCatching { checkNotNull(failureReason(action)) { "no failure" } }.exceptionOrNull()
+                ?.let { "$name: ${it.javaClass.simpleName}" }
+        }
+
+        assertEquals(emptyList<String>(), escaped)
+    }
+
+    @Test
+    fun everyWriteIntoAFolderThatIsGoneFailsAsAFileFailure() {
+        val root = AndroidFileHandle(testRoot!!)
+        val dest = fs.createFolder(root, "dest")
+        seedFile(testRoot!!, "here.bin", byteArrayOf(1, 2, 3))
+        val handle = fs.list(root).single { it.name == "here.bin" }.handle
+        check((dest as AndroidFileHandle).documentFile.delete()) { "could not delete dest" }
+        val operations = mapOf<String, () -> Unit>(
+            "createFolder" to { fs.createFolder(dest, "2021") },
+            "copyTo" to { fs.copyTo(handle, dest, "copy.bin") },
+            "move" to { fs.move(handle, dest, "moved.bin") },
+        )
+
+        val escaped = operations.mapNotNull { (name, action) ->
+            runCatching { checkNotNull(failureReason(action)) { "no failure" } }.exceptionOrNull()
+                ?.let { "$name: ${it.javaClass.simpleName}" }
+        }
+
+        assertEquals(emptyList<String>(), escaped)
+    }
+
+    @Test
+    fun aReorgApplyCarriesOnPastAFileRemovedSinceTheScan() {
+        val root = AndroidFileHandle(testRoot!!)
+        val camera = testRoot!!.createDirectory("camera") ?: error("could not create camera")
+        val output = fs.createFolder(root, "library")
+        val gone = seedFile(camera, "IMG_20210503_100000.jpg", byteArrayOf(1, 2, 3))
+        seedFile(camera, "IMG_20210504_100000.jpg", byteArrayOf(1, 2, 3, 4))
+        val planner = ReorgPlanner(fs, AndroidMediaMetadataReader(context))
+        val sources = listOf(ReorgSource(AndroidFileHandle(camera), "Camera", InputMode.MOVE))
+        val plan = planner.plan(output, sources)
+        check(gone.delete()) { "could not delete the photo" }
+
+        val result = planner.apply(plan, output)
+
+        assertEquals(listOf("Camera/IMG_20210503_100000.jpg"), result.failures.map { it.label })
+        assertEquals(1, result.moved)
     }
 
     private fun binary(name: String, vararg bytes: Byte): FileHandle =

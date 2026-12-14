@@ -9,6 +9,8 @@ import app.osprey.jobs.JobOutcome
 import app.osprey.jobs.JobQueue
 import app.osprey.jobs.appliedSuffix
 import app.osprey.jobs.applyOutcome
+import app.osprey.jobs.recordRetryGaps
+import app.osprey.jobs.recordUnreadable
 import app.osprey.jobs.retryCounts
 import app.osprey.jobs.scopedName
 import app.osprey.jobs.underFolder
@@ -54,7 +56,12 @@ class SimpleActionController<Plan>(
                 state.lines = result.lines
                 state.summary = result.summary
                 state.applyEnabled = result.count > 0
-                JobOutcome("$label scan: ${result.summary.trim()}", lines = result.lines)
+                control.underFolder(scope).recordUnreadable(result.unreadable)
+                JobOutcome(
+                    "$label scan: ${result.summary.trim()}",
+                    lines = result.lines,
+                    failures = result.unreadable.size,
+                )
             }
         }
     }
@@ -80,8 +87,9 @@ class SimpleActionController<Plan>(
 
     /**
      * Retries the files [run] failed on (#83), as a run of its own: scans again, keeps the plan's items for those
-     * files, applies them, and reports as skipped any failed file the new scan no longer holds. Nothing happens unless
-     * [RetryPlanner.canRetry] says the run can be retried on the library and [scope] selected now.
+     * files, applies them, and reports as skipped any failed file the new scan no longer holds, as failed any it
+     * cannot read. Nothing happens unless [RetryPlanner.canRetry] says the run can be retried on the library and
+     * [scope] selected now.
      */
     fun onRetry(yearDir: FileHandle, run: RunRecord, scope: String? = null) {
         val wiring = retry ?: return
@@ -95,9 +103,10 @@ class SimpleActionController<Plan>(
         ) { control ->
             val placed = control.underFolder(scope)
             val failed = RetryPlanner.failedNames(run)
-            val plan = scan(yearDir, control).plan
+            val result = scan(yearDir, control)
+            val plan = result.plan
             if (control.shouldStop()) return@enqueue JobOutcome("$label retry: stopped", stopped = true)
-            RetryPlanner.missingRecords(failed, filter.names(plan)).forEach(placed::record)
+            placed.recordRetryGaps(failed, filter.names(plan), result.unreadable)
             val todo = filter.only(plan, failed)
             val applied = if (filter.names(todo).isEmpty()) 0 else apply(yearDir, todo, placed)
             val stopped = control.shouldStop()

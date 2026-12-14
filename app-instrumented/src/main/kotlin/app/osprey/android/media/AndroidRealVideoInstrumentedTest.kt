@@ -62,7 +62,8 @@ class AndroidRealVideoInstrumentedTest {
     private fun found(name: String) =
         AndroidFileHandle(DocumentFile.fromFile(context.cacheDir).findFile(name) ?: error("no $name"))
 
-    private fun resolved(handle: AndroidFileHandle, name: String): MediaDate? = resolveMediaDate(handle, name, reader)
+    private fun resolved(handle: AndroidFileHandle, name: String): MediaDate? =
+        resolveMediaDate(handle, name, reader, ZoneId.systemDefault())
 
     @Test
     fun theReaderGivesTheContainerTimeOfARealPhoneVideoInTheDeviceZone() {

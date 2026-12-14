@@ -2,10 +2,9 @@ package app.osprey.actions.visual
 
 import app.osprey.history.FileRecord
 import app.osprey.history.FileResult
+import app.osprey.jobs.COULD_NOT_BE_READ
 import app.osprey.jobs.JobControl
 import app.osprey.jobs.JobOutcome
-
-private const val UNREADABLE = "could not be read"
 
 /**
  * How a finished scan called [name] ends: its groups, and each file of [plan] that gave no picture recorded as failed
@@ -17,8 +16,8 @@ fun JobControl.scanOutcome(name: String, plan: VisualDupePlan, missingTool: () -
     val groups = "$name: ${plan.groups.size} groups"
     if (failed == 0) return JobOutcome(groups)
     val missing = missingTool()
-    plan.unreadable.forEach { record(FileRecord(it, FileResult.Failed, missing ?: UNREADABLE)) }
+    plan.unreadable.forEach { record(FileRecord(it, FileResult.Failed, missing ?: COULD_NOT_BE_READ)) }
     val files = if (failed == 1) "file" else "files"
     val why = missing?.let { " ($it)" }.orEmpty()
-    return JobOutcome("$groups, $failed $files $UNREADABLE$why", failures = failed)
+    return JobOutcome("$groups, $failed $files $COULD_NOT_BE_READ$why", failures = failed)
 }

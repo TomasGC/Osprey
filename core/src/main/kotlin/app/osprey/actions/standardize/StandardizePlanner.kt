@@ -1,9 +1,10 @@
 package app.osprey.actions.standardize
 
+import app.osprey.actions.DateResolution
 import app.osprey.actions.TakenNames
 import app.osprey.actions.displayName
 import app.osprey.actions.imageExtensions
-import app.osprey.actions.resolveMediaDate
+import app.osprey.actions.resolveDate
 import app.osprey.actions.splitStemAndSuffix
 import app.osprey.actions.videoExtensions
 import app.osprey.filesystem.FileEntry
@@ -26,7 +27,7 @@ private const val COLLISION_MARKER = "__dup"
 /**
  * Renames every image/video directly inside `root` to `IMG_YYYY-MM-DD_HH-MM-SS` / `VID_...`,
  * resolving its own capture date independently of whether the Dates action (#6) has already run
- * — a POC invariant, not an accident of shared code (see [resolveMediaDate]). A straight
+ * — a POC invariant, not an accident of shared code (see [resolveDate]). A straight
  * re-platform of the POC's `plan_standardize`/`apply_standardize`/`describe_standardize`.
  */
 class StandardizePlanner(
@@ -44,6 +45,7 @@ class StandardizePlanner(
         val names = TakenNames(fs.list(root).map { it.name })
         val renames = mutableListOf<StandardizeRename>()
         val unfixable = mutableListOf<FileEntry>()
+        val unreadable = mutableListOf<FileEntry>()
 
         control.forEachUntilStopped(fs.list(root).filterNot { it.isDirectory }, FileEntry::name) { entry ->
             when (val outcome = classify(entry, names)) {
@@ -52,21 +54,30 @@ class StandardizePlanner(
                     renames += outcome.rename
                 }
                 EntryOutcome.Unfixable -> unfixable += entry
+                EntryOutcome.Unreadable -> unreadable += entry
                 else -> Unit // EntryOutcome.Skip: nothing to do
             }
         }
-        return StandardizePlan(renames, unfixable)
+        return StandardizePlan(renames, unfixable, unreadable)
     }
 
     private sealed interface EntryOutcome {
         data class Rename(val rename: StandardizeRename) : EntryOutcome
         data object Unfixable : EntryOutcome
+        data object Unreadable : EntryOutcome
         data object Skip : EntryOutcome
     }
 
     private fun classify(entry: FileEntry, names: TakenNames): EntryOutcome {
         val prefix = prefixFor(entry.name) ?: return EntryOutcome.Skip
-        val resolved = resolveMediaDate(entry.handle, entry.name, mediaMetadataReader) ?: return EntryOutcome.Unfixable
+        return when (val resolution = resolveDate(fs, entry.handle, entry.name, mediaMetadataReader)) {
+            is DateResolution.Dated -> renameOf(entry, prefix, resolution.date, names)
+            DateResolution.Undated -> EntryOutcome.Unfixable
+            DateResolution.Unreadable -> EntryOutcome.Unreadable
+        }
+    }
+
+    private fun renameOf(entry: FileEntry, prefix: String, resolved: MediaDate, names: TakenNames): EntryOutcome {
         val targetName = targetNameFor(entry.name, prefix, resolved, names)
         if (targetName == entry.name) return EntryOutcome.Skip
         val rename = StandardizeRename(
@@ -80,8 +91,14 @@ class StandardizePlanner(
         return EntryOutcome.Rename(rename)
     }
 
-    /** Logs an `UNFIXABLE` line per unresolved file, then a `RENAME` line per rename. Returns the rename count. */
+    /**
+     * Logs an `UNREADABLE` line per file that could not be read, an `UNFIXABLE` line per unresolved file, then a
+     * `RENAME` line per rename. Returns the rename count.
+     */
     fun describe(plan: StandardizePlan, log: (String) -> Unit): Int {
+        for (entry in plan.unreadable) {
+            log("  UNREADABLE ${entry.name}")
+        }
         for (entry in plan.unfixable) {
             log("  UNFIXABLE ${entry.name}")
         }
