@@ -67,7 +67,7 @@ class ReorgPlanner(
                 moveTwin != null ->
                     duplicates += ReorgDuplicate(
                         source = moveTwin.first.label,
-                        input = visit.file.asSide(visit.label, year?.toString().orEmpty(), dateOf(visit.file.entry)),
+                        input = visit.file.asSide(visit.label, year?.toString().orEmpty(), resolution.dateTime),
                         library = moveTwin.second.asSide(
                             moveTwin.second.relativePath,
                             moveTwin.second.folders.firstOrNull().orEmpty(),

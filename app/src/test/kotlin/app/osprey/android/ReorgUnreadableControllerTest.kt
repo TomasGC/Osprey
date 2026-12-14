@@ -4,11 +4,14 @@ import app.osprey.actions.reorg.ReorgPlanner
 import app.osprey.actions.reorg.ReorgSource
 import app.osprey.filesystem.FakeFileSystemRepository
 import app.osprey.filesystem.FaultyFileSystemRepository
+import app.osprey.filesystem.FileHandle
 import app.osprey.history.FileRecord
 import app.osprey.history.FileResult
 import app.osprey.history.InMemoryJobHistoryStore
 import app.osprey.history.RunState
 import app.osprey.media.FakeMediaMetadataReader
+import app.osprey.media.MediaDate
+import app.osprey.media.MediaMetadataReader
 import app.osprey.settings.InputMode
 import java.io.IOException
 import org.junit.Assert.assertEquals
@@ -53,6 +56,30 @@ class ReorgUnreadableControllerTest {
         assertEquals(RunState.Failed, run.state)
         assertEquals(listOf(couldNotBeRead), run.files)
         assertFalse(controller.state.applyEnabled)
+    }
+
+    @Test
+    fun `a stopped scan records nothing`() {
+        fs.failRead = { IOException("gone") }
+        files.addFile(camera, OTHER, "other".toByteArray())
+        val jobs = immediateJobQueue(history)
+        // Stop pressed while the first file is read: one unreadable file is already known to the scan.
+        val pressingStop = object : MediaMetadataReader by FakeMediaMetadataReader() {
+            override fun captureDateTime(entry: FileHandle): MediaDate? {
+                jobs.stop(jobs.entries.value.last().id)
+                return null
+            }
+        }
+        val stopping = ReorgController(
+            ReorgPlanner(fs, pressingStop),
+            jobs,
+            { listOf(ReorgSource(camera, "Camera", InputMode.MOVE)) },
+        )
+
+        stopping.onScan(output)
+
+        assertEquals(emptyList<FileRecord>(), run("Reorg scan").files)
+        assertEquals("Scan stopped", stopping.state.summary)
     }
 
     @Test

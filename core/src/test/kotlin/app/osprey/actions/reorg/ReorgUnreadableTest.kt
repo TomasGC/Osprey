@@ -6,6 +6,7 @@ import app.osprey.filesystem.FileSystemRepository
 import app.osprey.media.FakeMediaMetadataReader
 import app.osprey.media.MediaDate
 import app.osprey.media.MediaDateSource
+import app.osprey.media.MediaMetadataReader
 import app.osprey.settings.InputMode
 import java.io.IOException
 import java.time.LocalDateTime
@@ -120,6 +121,24 @@ class ReorgUnreadableTest {
         val plan = planner.plan(output, source(InputMode.COPY))
 
         assertEquals(listOf("Camera/a.jpg"), plan.items.map { it.label })
+    }
+
+    @Test
+    fun `the date of an input already in the library is read once`() {
+        file(files.addFolder(output, "2018"), GOOD, SAME)
+        val input = file(camera, GOOD, SAME)
+        var reads = 0
+        val counting = object : MediaMetadataReader by reader {
+            override fun captureDateTime(entry: FileHandle): MediaDate? {
+                if (entry == input) reads++
+                return reader.captureDateTime(entry)
+            }
+        }
+
+        val plan = ReorgPlanner(fs, counting).plan(output, source(InputMode.MOVE))
+
+        assertEquals(LocalDateTime.of(2019, 1, 1, 0, 0), plan.duplicates.single().input.date)
+        assertEquals(1, reads)
     }
 
     @Test

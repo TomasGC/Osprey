@@ -15,8 +15,8 @@ import app.osprey.history.RetryPlanner
 import app.osprey.history.RunOrigin
 import app.osprey.history.RunRecord
 import app.osprey.jobs.JobOutcome
-import app.osprey.jobs.recordRetryGaps
 import app.osprey.jobs.JobQueue
+import app.osprey.jobs.recordRetryGaps
 import app.osprey.jobs.recordUnreadable
 import app.osprey.jobs.withStoppedNote
 
@@ -86,8 +86,9 @@ class ReorgController(
 
     /**
      * Retries the files [run] failed on (#83), as a run of its own: scans the inputs again, keeps the items and pairs
-     * of those files, applies them, and reports as skipped any failed file the new scan no longer holds. Nothing
-     * happens unless [RetryPlanner.canRetry] says the run can be retried on the library selected now.
+     * of those files, applies them, and reports as skipped any failed file the new scan no longer holds, as failed any
+     * it cannot read. Nothing happens unless [RetryPlanner.canRetry] says the run can be retried on the library
+     * selected now.
      */
     fun onRetry(output: FileHandle, run: RunRecord) {
         if (!RetryPlanner.canRetry(run, library(), null) || !state.claim()) return
