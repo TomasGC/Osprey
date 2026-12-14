@@ -8,7 +8,8 @@ fun reorgSummary(plan: ReorgPlan): String {
         "${operation.name.lowercase()}=${plan.items.count { it.operation == operation }}"
     }
     return "count=${plan.items.size}  $perOperation  already_in_output=${plan.alreadyInOutput.size}  " +
-        "duplicates=${plan.duplicates.size}  undated=${plan.undated.size}  unreachable=${plan.unreachable.size}"
+        "duplicates=${plan.duplicates.size}  undated=${plan.undated.size}  unreadable=${plan.unreadable.size}  " +
+        "unreachable=${plan.unreachable.size}"
 }
 
 /** What a run did, then one line per file it could not finish (each of those still has its source). */

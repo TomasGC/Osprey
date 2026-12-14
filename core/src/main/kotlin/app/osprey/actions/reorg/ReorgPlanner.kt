@@ -1,6 +1,7 @@
 package app.osprey.actions.reorg
 
-import app.osprey.actions.resolveMediaDate
+import app.osprey.actions.DateResolution
+import app.osprey.actions.resolveDate
 import app.osprey.filesystem.FileEntry
 import app.osprey.filesystem.FileHandle
 import app.osprey.filesystem.FileSystemRepository
@@ -15,7 +16,7 @@ import java.time.LocalDateTime
 
 /**
  * Gathers the images and videos of the input folders, and the misfiled ones of the output, into
- * `<output>/<year>/`. The year comes from [resolveMediaDate], the resolution every action shares.
+ * `<output>/<year>/`. The year comes from [resolveDate], the resolution every action shares.
  * Move is copy, verify, delete: a source is deleted only once the copy has the same size and the
  * same content, so an interruption can leave a file twice but never zero times.
  */
@@ -27,7 +28,8 @@ class ReorgPlanner(
     /**
      * Reads [output] and every reachable input; nothing on disk changes. An input with no folder
      * is listed as unreachable and skipped. An input file whose content is already in the output,
-     * or already planned from an earlier input, is listed and skipped. [control] is told which file is
+     * or already planned from an earlier input, is listed and skipped. A file that cannot be read is listed and
+     * neither planned nor compared. [control] is told which file is
      * next and asked between two files whether to stop; a stopped scan returns what it had so far.
      */
     fun plan(
@@ -39,17 +41,25 @@ class ReorgPlanner(
         val reachable = sources.mapNotNull { s -> s.folder?.let { s to it } }
         val visits = outputFiles.map { Visit(it, null) } +
             reachable.flatMap { (source, folder) -> scanMedia(fs, folder).map { Visit(it, source) } }
-        val known = ContentIndex(fs).also { index -> outputFiles.forEach { index.add(it.entry) } }
+        // Filled as the output's files are visited, before any input, so that one that cannot be read is never hashed.
+        val known = ContentIndex(fs)
         val library = outputFiles.associateBy { it.entry.handle }
         val names = DestinationNames(fs, output)
         val items = mutableListOf<ReorgItem>()
         val alreadyInOutput = mutableListOf<String>()
         val duplicates = mutableListOf<ReorgDuplicate>()
         val undated = mutableListOf<String>()
+        val unreadable = mutableListOf<String>()
 
         control.forEachUntilStopped(visits, Visit::label) { visit ->
-            val year = yearOf(visit.file.entry)
+            val resolution = resolve(visit.file.entry)
+            if (resolution == DateResolution.Unreadable) {
+                unreadable += visit.label
+                return@forEachUntilStopped
+            }
+            val year = resolution.dateTime?.year
             val source = visit.source
+            if (source == null) known.add(visit.file.entry)
             val twin = if (source == null) null else known.firstMatch(visit.file.entry)
             val moveTwin = source?.takeIf { it.mode == InputMode.MOVE }
                 ?.let { move -> twin?.let { library[it] }?.let { move to it } }
@@ -76,13 +86,13 @@ class ReorgPlanner(
             }
         }
         val unreachable = sources.filter { it.folder == null }.map { it.label }
-        return ReorgPlan(items, alreadyInOutput, duplicates, undated, unreachable)
+        return ReorgPlan(items, alreadyInOutput, duplicates, undated, unreachable, unreadable)
     }
 
-    private fun yearOf(entry: FileEntry): Int? = dateOf(entry)?.year
+    private fun resolve(entry: FileEntry): DateResolution =
+        resolveDate(fs, entry.handle, entry.name, mediaMetadataReader)
 
-    private fun dateOf(entry: FileEntry): LocalDateTime? =
-        resolveMediaDate(entry.handle, entry.name, mediaMetadataReader)?.dateTime
+    private fun dateOf(entry: FileEntry): LocalDateTime? = resolve(entry).dateTime
 
     private fun item(
         file: ScannedFile,
@@ -97,7 +107,7 @@ class ReorgPlanner(
     }
 
     /**
-     * Logs one line per item (`COPY`, `MOVE` or `REFILE`), then the files skipped, left undated and
+     * Logs one line per item (`COPY`, `MOVE` or `REFILE`), then the files skipped, left undated or unreadable and
      * the inputs that could not be read. Returns the item count.
      */
     fun describe(plan: ReorgPlan, log: (String) -> Unit): Int {
@@ -110,6 +120,7 @@ class ReorgPlanner(
         }
         plan.alreadyInOutput.forEach { log("  SKIP $it  (content already in the output)") }
         plan.undated.forEach { log("  UNDATED $it") }
+        plan.unreadable.forEach { log("  UNREADABLE $it") }
         plan.unreachable.forEach { log("  UNREACHABLE $it  (not granted or not found, skipped)") }
         return plan.items.size
     }

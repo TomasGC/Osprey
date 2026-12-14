@@ -29,7 +29,7 @@ fun resolveMediaDate(
     entry: FileHandle,
     name: String,
     reader: MediaMetadataReader,
-    zone: ZoneId = ZoneId.systemDefault(),
+    zone: ZoneId,
 ): MediaDate? {
     val stem = splitStemAndSuffix(name).first
     reader.captureDateTime(entry)?.takeIf { it.dateTime >= EARLIEST_CAPTURE_DATE }?.let {

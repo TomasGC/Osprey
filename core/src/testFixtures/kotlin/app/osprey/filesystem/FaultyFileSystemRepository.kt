@@ -14,6 +14,12 @@ class FaultyFileSystemRepository(private val inner: FileSystemRepository) : File
     var failReplace: (entry: FileHandle) -> Throwable? = { null }
     var failOverwrite: (entry: FileHandle) -> Throwable? = { null }
     var failWriteTimestamps: (entry: FileHandle) -> Throwable? = { null }
+    var failRead: (entry: FileHandle) -> Throwable? = { null }
+
+    override fun readRange(entry: FileHandle, offset: Long, length: Int): ByteArray {
+        failRead(entry)?.let { throw it }
+        return inner.readRange(entry, offset, length)
+    }
 
     override fun overwriteAt(entry: FileHandle, offset: Long, bytes: ByteArray) {
         failOverwrite(entry)?.let { throw it }

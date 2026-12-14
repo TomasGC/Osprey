@@ -15,7 +15,9 @@ import app.osprey.history.RetryPlanner
 import app.osprey.history.RunOrigin
 import app.osprey.history.RunRecord
 import app.osprey.jobs.JobOutcome
+import app.osprey.jobs.recordRetryGaps
 import app.osprey.jobs.JobQueue
+import app.osprey.jobs.recordUnreadable
 import app.osprey.jobs.withStoppedNote
 
 /**
@@ -62,7 +64,8 @@ class ReorgController(
                 state.lines = lines
                 state.summary = reorgSummary(plan)
                 state.applyEnabled = count + plan.duplicates.size > 0
-                JobOutcome("Reorg scan: ${state.summary.trim()}", lines = lines)
+                control.recordUnreadable(plan.unreadable)
+                JobOutcome("Reorg scan: ${state.summary.trim()}", lines = lines, failures = plan.unreadable.size)
             }
         }
     }
@@ -96,9 +99,10 @@ class ReorgController(
             val failed = RetryPlanner.failedNames(run)
             val plan = planner.plan(output, sources(), control)
             if (control.shouldStop()) return@enqueue JobOutcome("Reorg retry: stopped", stopped = true)
-            RetryPlanner.missingRecords(failed, REORG_RETRY.names(plan)).forEach(control::record)
+            control.recordRetryGaps(failed, REORG_RETRY.names(plan), plan.unreadable)
             val todo = REORG_RETRY.only(plan, failed)
-            val outcome = finish(planner.apply(todo, output, todo.retryChoices(failed), control))
+            val result = planner.apply(todo, output, todo.retryChoices(failed), control)
+            val outcome = finish(result, failed.intersect(plan.unreadable.toSet()).size)
             outcome.copy(summary = RetryPlanner.retrySummary(run, outcome.summary))
         }
     }
@@ -119,12 +123,15 @@ class ReorgController(
         ) { control -> finish(planner.apply(plan, output, choices, control)) }
     }
 
-    /** Writes what an apply did to the screen and returns it as the job's outcome. */
-    private fun finish(result: ReorgResult): JobOutcome {
+    /**
+     * Writes what an apply did to the screen and returns it as the job's outcome; [unreadable] counts the files a
+     * retry could not read, which failed though the apply never saw them.
+     */
+    private fun finish(result: ReorgResult, unreadable: Int = 0): JobOutcome {
         val resultLines = reorgResultLines(result)
         state.lines = resultLines + state.lines
-        state.appliedSuffix = "  -- APPLIED (${result.done}), failed ${result.failures.size}"
-        val failed = result.failures.size
+        val failed = result.failures.size + unreadable
+        state.appliedSuffix = "  -- APPLIED (${result.done}), failed $failed"
         return JobOutcome(
             summary = withStoppedNote("Reorg: ${result.done} done, $failed failed", result.cancelled),
             lines = resultLines,

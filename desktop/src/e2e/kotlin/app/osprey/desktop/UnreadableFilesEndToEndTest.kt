@@ -12,8 +12,11 @@ import app.osprey.desktop.media.uprightDesktopMediaMetadataReader
 import app.osprey.desktop.testing.TimedTest
 import app.osprey.desktop.ui.OspreyApp
 import app.osprey.desktop.ui.openFromSidebar
+import app.osprey.filesystem.FileHandle
 import app.osprey.history.openHistory
 import app.osprey.jobs.JobState
+import app.osprey.media.MediaDate
+import app.osprey.media.MediaMetadataReader
 import app.osprey.navigation.HISTORY_LABEL
 import java.nio.file.Files
 import java.nio.file.Path
@@ -28,8 +31,12 @@ import org.junit.Before
 import org.junit.Test
 
 private const val WAIT_SECONDS = 60L
+private const val GONE = "gone_20210503_100000.jpg"
 
-/** A file Visual Dupes cannot read is told to the person: in the real app, and in a process without `ffmpeg` (#87). */
+/**
+ * A file a scan cannot read is told to the person: in the real app, for Visual Dupes and Dates (#87, #192), and in a
+ * process without `ffmpeg` (#87).
+ */
 @OptIn(ExperimentalTestApi::class)
 class UnreadableFilesEndToEndTest : TimedTest() {
 
@@ -77,6 +84,40 @@ class UnreadableFilesEndToEndTest : TimedTest() {
         waitForIdle()
 
         onNodeWithText("2021/broken.jpg: FAILED: could not be read").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a photo removed during a Dates scan is named as unreadable`() = runComposeUiTest {
+        val gone = file(GONE)
+        val real = uprightDesktopMediaMetadataReader()
+        // What another app does: the photo leaves between the listing and the reading of its date.
+        val reader = object : MediaMetadataReader by real {
+            override fun captureDateTime(entry: FileHandle): MediaDate? {
+                Files.deleteIfExists(gone)
+                return real.captureDateTime(entry)
+            }
+        }
+        val state =
+            AppState(DesktopFileSystemRepository(), reader, FakeSettingsStore(), history = openHistory(historyDir))
+        state.openLibrary(library)
+        state.selectedTab = ActionTab.DATES
+        setContent { OspreyApp(state) }
+
+        onNodeWithText("Scan").performClick()
+        runBlocking {
+            withTimeout(TimeUnit.SECONDS.toMillis(WAIT_SECONDS)) {
+                state.jobs.entries.first { all -> all.isNotEmpty() && all.all { it.state is JobState.Finished } }
+            }
+        }
+        waitForIdle()
+        onNodeWithText("count=0  fixed_meta=0  fixed_filename=0  unfixable=0  unreadable=1").assertIsDisplayed()
+        onNodeWithText("UNREADABLE $GONE", substring = true).assertIsDisplayed()
+        openFromSidebar(HISTORY_LABEL)
+        waitForIdle()
+        onNode(hasText("Dates 2021 scan") and hasClickAction()).performClick()
+        waitForIdle()
+
+        onNodeWithText("2021/$GONE: FAILED: could not be read").assertIsDisplayed()
     }
 
     @Test

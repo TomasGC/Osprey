@@ -3,6 +3,7 @@ package app.osprey.android
 import app.osprey.actions.dates.DATES_RETRY
 import app.osprey.actions.dates.DatesPlan
 import app.osprey.actions.dates.DatesPlanner
+import app.osprey.actions.dates.datesSummary
 import app.osprey.actions.dedupe.DEDUPE_RETRY
 import app.osprey.actions.dedupe.DedupePlan
 import app.osprey.actions.dedupe.DedupePlanner
@@ -15,6 +16,7 @@ import app.osprey.actions.rename.RenamePlanner
 import app.osprey.actions.standardize.STANDARDIZE_RETRY
 import app.osprey.actions.standardize.StandardizePlan
 import app.osprey.actions.standardize.StandardizePlanner
+import app.osprey.actions.standardize.standardizeSummary
 import app.osprey.actions.trash.TrashLocation
 import app.osprey.filesystem.FileSystemRepository
 import app.osprey.jobs.JobQueue
@@ -91,10 +93,8 @@ fun datesController(
         val planner = DatesPlanner(fs, mediaMetadataReader)
         val plan = planner.plan(yearDir, control)
         val lines = mutableListOf<String>()
-        val (fixedMeta, fixedFilename) = planner.describe(plan, lines::add)
-        val summary = "count=${plan.fixes.size}  fixed_meta=$fixedMeta  " +
-            "fixed_filename=$fixedFilename  unfixable=${plan.unfixable.size}"
-        ScanResult(plan, summary, lines, plan.fixes.size)
+        planner.describe(plan, lines::add)
+        ScanResult(plan, datesSummary(plan), lines, plan.fixes.size, plan.unreadable.map { it.name })
     },
     apply = { _, plan, control -> DatesPlanner(fs, mediaMetadataReader).apply(plan, control = control) },
     retry = RetryWiring("dates", library, DATES_RETRY),
@@ -113,7 +113,7 @@ fun standardizeController(
         val plan = planner.plan(yearDir, control)
         val lines = mutableListOf<String>()
         val count = planner.describe(plan, lines::add)
-        ScanResult(plan, "count=$count  unfixable=${plan.unfixable.size}", lines, count)
+        ScanResult(plan, standardizeSummary(plan), lines, count, plan.unreadable.map { it.name })
     },
     apply = { _, plan, control -> StandardizePlanner(fs, mediaMetadataReader).apply(plan, control) },
     retry = RetryWiring("standardize", library, STANDARDIZE_RETRY),

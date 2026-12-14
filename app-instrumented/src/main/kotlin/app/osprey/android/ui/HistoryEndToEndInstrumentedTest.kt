@@ -201,6 +201,34 @@ class HistoryEndToEndInstrumentedTest {
     }
 
     @Test
+    fun aFileADatesScanCannotReadIsNamedOnTheRunPage() {
+        val fake = FakeFileSystemRepository()
+        val year = fake.addFolder(fake.root, "2021")
+        val locked = fake.addFile(year, "IMG_20210503_100000.jpg")
+        val fs = FaultyFileSystemRepository(fake)
+        fs.failRead = { if (it == locked) IOException("gone") else null }
+        val history = openHistory(historyDir)
+        val jobs = JobQueue(CoroutineScope(SupervisorJob() + Dispatchers.Default), RunRecorder(history))
+        val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { null }, {}, history)
+        state.openLibrary(fake.root)
+        composeRule.setContent { OspreyApp(state) }
+
+        openDrawer()
+        click("Dates")
+        click("Scan")
+        waitForJobs(state)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("count=0  fixed_meta=0  fixed_filename=0  unfixable=0  unreadable=1").assertExists()
+        composeRule.onNodeWithText("UNREADABLE IMG_20210503_100000.jpg", substring = true).assertExists()
+        composeRule.onNodeWithText("Apply").assertIsNotEnabled()
+        openHistoryFromTheDrawer()
+        composeRule.onNode(hasText("Dates 2021 scan") and hasClickAction()).performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("2021/IMG_20210503_100000.jpg: FAILED: could not be read").assertExists()
+    }
+
+    @Test
     fun aStandardizeRunLeavesAVideoShotInAnotherTimezoneAloneOnTheNextScan() {
         val fs = FakeFileSystemRepository()
         val year = fs.addFolder(fs.root, "2021")

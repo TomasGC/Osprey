@@ -19,6 +19,7 @@ import app.osprey.filesystem.FileTimestamps
 import app.osprey.filesystem.ProviderMove
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.IOException
 import java.time.Instant
 
 internal const val LOG_TAG = "OspreyFiles"
@@ -121,12 +122,17 @@ class AndroidFileSystemRepository(
     @Suppress("UnusedParameter")
     override fun writeTimestamps(entry: FileHandle, timestamps: FileTimestamps) = Unit
 
-    override fun readRange(entry: FileHandle, offset: Long, length: Int): ByteArray =
+    // The storage provider refuses a document that is gone with an IllegalArgumentException: for a caller it is a file
+    // that cannot be read (#192), like any other.
+    override fun readRange(entry: FileHandle, offset: Long, length: Int): ByteArray = try {
         context.contentResolver.openDescriptor(entry, "r").use { pfd ->
             FileInputStream(pfd.fileDescriptor).channel.use { channel ->
                 ChannelRange.read(channel.size(), offset, length) { buffer, at -> channel.read(buffer, at) }
             }
         }
+    } catch (e: IllegalArgumentException) {
+        throw IOException(e.message, e)
+    }
 
     // "rw", never "rwt": the file is not truncated. A provider that cannot seek (a cloud one) throws here, and the
     // save fails with its message.
