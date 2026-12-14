@@ -44,6 +44,7 @@ dependencies {
     implementation(libs.json)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.swing)
+    implementation(libs.flatlaf)
 
     testImplementation(libs.junit)
     testImplementation(testFixtures(project(":core")))

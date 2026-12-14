@@ -46,7 +46,7 @@ class AppState(
     val history: JobHistoryStore = InMemoryJobHistoryStore(),
     val jobs: JobQueue = JobQueue(CoroutineScope(SupervisorJob() + Dispatchers.IO), RunRecorder(history)),
     /** Asks the user for a folder under a title, null when cancelled: the system dialog, or a test's answer. */
-    val folderPicker: (String) -> Path? = ::pickFolder,
+    val folderPicker: (String, Path?) -> Path? = ::pickFolder,
 ) {
 
     /**

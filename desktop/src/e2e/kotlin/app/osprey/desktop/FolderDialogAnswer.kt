@@ -1,64 +1,53 @@
 package app.osprey.desktop
 
-import java.awt.Component
-import java.awt.Container
 import java.awt.Window
-import java.nio.file.Path
+import java.nio.file.Paths
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import javax.swing.JDialog
-import javax.swing.JFileChooser
 import javax.swing.SwingUtilities
 import kotlin.concurrent.thread
 
 private const val DIALOG_WAIT_MS = 10_000L
-private const val POLL_MS = 50L
+private const val SCRIPT = "/answer-folder-dialog.ps1"
 
 /**
- * Answers the next real folder dialog the app opens, the way its buttons would: [folder] is chosen and approved, or
- * the dialog is cancelled when it is null. Started before the click that opens the dialog, since that click blocks
- * until the dialog is closed. When no folder dialog shows within [waitMs], every dialog still open is closed, so the
- * click returns and [title] fails, instead of the test hanging on a dialog nobody answers.
+ * Answers the next system folder dialog the app opens (#188), the way a user would. Java cannot see inside that
+ * window, so a PowerShell script finds it, types in it and presses its buttons: Windows only. Started before the click
+ * that opens the dialog, since that click blocks until the dialog is closed. When no folder dialog shows within
+ * [waitMs], or it does not accept the answer, every dialog is closed and [title] fails, instead of the test hanging.
  */
-class FolderDialogAnswer(private val folder: Path?, private val waitMs: Long = DIALOG_WAIT_MS) {
+class FolderDialogAnswer(private val choice: DialogChoice, private val waitMs: Long = DIALOG_WAIT_MS) {
 
     private val title = CompletableFuture<String>()
 
     init {
-        thread(isDaemon = true, name = "folder-dialog-answer") { watch() }
+        thread(isDaemon = true, name = "folder-dialog-answer") { answer() }
     }
 
-    /** The title of the dialog that was answered; fails when none showed. */
-    fun title(): String = title.get(waitMs + DIALOG_WAIT_MS, TimeUnit.MILLISECONDS)
+    /** The title of the dialog that was answered; fails when none was. */
+    fun title(): String = title.get(waitMs + DIALOG_WAIT_MS * 2, TimeUnit.MILLISECONDS)
 
-    private fun watch() {
-        val deadline = System.currentTimeMillis() + waitMs
-        while (System.currentTimeMillis() < deadline) {
-            val dialog = Window.getWindows().filterIsInstance<JDialog>().firstOrNull { it.isShowing }
-            val chooser = dialog?.let { chooserIn(it.contentPane) }
-            if (chooser != null) {
-                answer(dialog.title, chooser)
-                return
-            }
-            Thread.sleep(POLL_MS)
-        }
-        SwingUtilities.invokeLater { Window.getWindows().filterIsInstance<JDialog>().forEach(JDialog::dispose) }
-        title.completeExceptionally(IllegalStateException("no folder dialog showed within $waitMs ms"))
-    }
-
-    private fun answer(shownTitle: String, chooser: JFileChooser) = SwingUtilities.invokeLater {
-        if (folder == null) {
-            chooser.cancelSelection()
+    private fun answer() {
+        val process = ProcessBuilder(command()).redirectErrorStream(true).start()
+        val output = process.inputStream.readBytes().toString(Charsets.UTF_8).trim()
+        if (process.waitFor() == 0) {
+            title.complete(output)
         } else {
-            chooser.selectedFile = folder.toFile()
-            chooser.approveSelection()
+            SwingUtilities.invokeLater { Window.getWindows().filterIsInstance<JDialog>().forEach(JDialog::dispose) }
+            title.completeExceptionally(IllegalStateException(output))
         }
-        title.complete(shownTitle)
     }
 
-    private fun chooserIn(component: Component): JFileChooser? = when (component) {
-        is JFileChooser -> component
-        is Container -> component.components.firstNotNullOfOrNull(::chooserIn)
-        else -> null
+    private fun command(): List<String> {
+        val script = Paths.get(checkNotNull(javaClass.getResource(SCRIPT)).toURI())
+        val folder = (choice as? DialogChoice.Choose)?.folder
+        return listOf(
+            "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script.toString(),
+            "-OwnerId", ProcessHandle.current().pid().toString(),
+            "-Action", if (folder == null) "cancel" else "choose",
+            "-Folder", folder?.toString().orEmpty(),
+            "-WaitMs", waitMs.toString(),
+        )
     }
 }

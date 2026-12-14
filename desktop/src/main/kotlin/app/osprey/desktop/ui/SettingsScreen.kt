@@ -72,20 +72,21 @@ fun SettingsScreen(appState: AppState) {
 }
 
 @Composable
-private fun OutputBlock(state: SettingsState, locked: Boolean, pickFolder: (String) -> Path?) {
+private fun OutputBlock(state: SettingsState, locked: Boolean, pickFolder: (String, Path?) -> Path?) {
     Text("Output media folder", fontWeight = FontWeight.SemiBold)
     Text("Where the year folders and the Trash live. Every action works here.", fontSize = 12.sp)
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(state.settings.output?.reference ?: "Not set yet", modifier = Modifier.weight(1f))
-        Button(onClick = { pickFolder(OUTPUT_TITLE)?.let { state.chooseOutput(it) } }, enabled = !locked) {
+        val change = { pickFolder(OUTPUT_TITLE, state.outputStart())?.let { state.chooseOutput(it) } }
+        Button(onClick = { change() }, enabled = !locked) {
             Text(if (state.settings.isConfigured) "Change" else "Choose folder")
         }
     }
 }
 
 @Composable
-private fun InputsBlock(state: SettingsState, locked: Boolean, pickFolder: (String) -> Path?) {
+private fun InputsBlock(state: SettingsState, locked: Boolean, pickFolder: (String, Path?) -> Path?) {
     Text("Input media folders", fontWeight = FontWeight.SemiBold)
     Text("Folders with photos and videos to gather into the output.", fontSize = 12.sp)
     Spacer(Modifier.height(8.dp))
@@ -94,7 +95,8 @@ private fun InputsBlock(state: SettingsState, locked: Boolean, pickFolder: (Stri
     }
     state.settings.inputs.forEach { InputRow(state, it, locked) }
     Spacer(Modifier.height(8.dp))
-    OutlinedButton(onClick = { pickFolder(INPUT_TITLE)?.let { state.addInput(it) } }, enabled = !locked) {
+    val add = { pickFolder(INPUT_TITLE, state.inputStart())?.let { state.addInput(it) } }
+    OutlinedButton(onClick = { add() }, enabled = !locked) {
         Text("Add folder")
     }
 }
