@@ -18,6 +18,8 @@ jobs:
     secrets: inherit
     with:
       app-name: osprey
+      # The TODO scan, ktlint and the change detection read these folders (Condor#48); the default is app/src.
+      source-dirs: core/src controllers/src desktop/src app/src
       unit-tasks: '[":core:test", ":controllers:test", ":app:testDebugUnitTest", ":desktop:test"]'
       integration-mock-tasks: '[":core:integrationMock", ":desktop:integrationMock"]'
       integration-real-tasks: '[":core:integrationReal", ":desktop:integrationReal"]'
