@@ -45,6 +45,7 @@ android {
 
 dependencies {
     implementation(project(":core"))
+    implementation(project(":controllers"))
     implementation(libs.core.ktx)
     implementation(libs.lifecycle.runtime.ktx)
     implementation(libs.activity.compose)
@@ -58,6 +59,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(testFixtures(project(":core")))
+    testImplementation(testFixtures(project(":controllers")))
     // The JVM unit tests run without the Android framework, whose org.json is only a stub there.
     testImplementation(libs.json)
 
@@ -75,6 +77,7 @@ detekt {
 
 dependencies {
     kover(project(":core"))
+    kover(project(":controllers"))
     kover(project(":desktop"))
 }
 
