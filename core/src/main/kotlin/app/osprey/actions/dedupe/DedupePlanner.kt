@@ -41,7 +41,7 @@ class DedupePlanner(private val fs: FileSystemRepository) {
         val hashes = mutableMapOf<FileHandle, String>()
         val unreadable = mutableListOf<String>()
         val read = control.forEachUntilStopped(sizeGroups.flatten(), FileEntry::name) {
-            val failure = failureReason { hashes[it.handle] = fileHash(fs.readBytes(it.handle)) }
+            val failure = failureReason { hashes[it.handle] = fs.contentHash(it.handle) }
             if (failure != null) unreadable += it.name
         }
         if (!read) return DedupePlan(emptyList())

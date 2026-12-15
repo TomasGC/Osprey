@@ -21,9 +21,9 @@ class DedupeUnreadableControllerTest {
     private var locked: FileHandle? = null
     private val faulty = FaultyFileSystemRepository(files)
     private val fs = object : FileSystemRepository by faulty {
-        override fun readBytes(entry: FileHandle): ByteArray {
+        override fun contentHash(entry: FileHandle): String {
             if (entry == locked) throw IOException("bad sector")
-            return faulty.readBytes(entry)
+            return faulty.contentHash(entry)
         }
     }
     private val history = InMemoryJobHistoryStore()
