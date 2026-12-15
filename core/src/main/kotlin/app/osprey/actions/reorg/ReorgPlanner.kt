@@ -28,8 +28,8 @@ class ReorgPlanner(
     /**
      * Reads [output] and every reachable input; nothing on disk changes. An input with no folder
      * is listed as unreachable and skipped. An input file whose content is already in the output,
-     * or already planned from an earlier input, is listed and skipped. A file that cannot be read is listed and
-     * neither planned nor compared. [control] is told which file is
+     * or already planned from an earlier input, is listed and skipped. A file that cannot be read, or whose content
+     * cannot be read to be compared (#195), is listed and neither planned nor compared. [control] is told which file is
      * next and asked between two files whether to stop; a stopped scan returns what it had so far.
      */
     fun plan(
@@ -61,8 +61,8 @@ class ReorgPlanner(
             val source = visit.source
             if (source == null) known.add(visit.file.entry)
             val twin = if (source == null) null else known.firstMatch(visit.file.entry)
-            val moveTwin = source?.takeIf { it.mode == InputMode.MOVE }
-                ?.let { move -> twin?.let { library[it] }?.let { move to it } }
+            if (visit.file.entry.handle in known.unhashable) return@forEachUntilStopped
+            val moveTwin = moveTwin(source, twin, library)
             when {
                 moveTwin != null ->
                     duplicates += ReorgDuplicate(
@@ -85,6 +85,7 @@ class ReorgPlanner(
                     items += item(visit.file, visit.label, ReorgOperation.REFILE, year, names)
             }
         }
+        settleUnhashable(known, visits.associate { it.file.entry.handle to it.label }, items, unreadable)
         val unreachable = sources.filter { it.folder == null }.map { it.label }
         return ReorgPlan(items, alreadyInOutput, duplicates, undated, unreachable, unreadable)
     }
@@ -198,4 +199,26 @@ class ReorgPlanner(
     private class Visit(val file: ScannedFile, val source: ReorgSource?) {
         val label: String get() = if (source == null) file.relativePath else "${source.label}/${file.relativePath}"
     }
+}
+
+/** The pair for the user to settle: a Move input whose file is already in the library. */
+private fun moveTwin(
+    source: ReorgSource?,
+    twin: FileHandle?,
+    library: Map<FileHandle, ScannedFile>,
+): Pair<ReorgSource, ScannedFile>? =
+    source?.takeIf { it.mode == InputMode.MOVE }?.let { move -> twin?.let { library[it] }?.let { move to it } }
+
+/**
+ * A file whose content could not be read to be compared is listed as unreadable, once, and nothing stays planned for
+ * it, not even the refile of a library file found earlier (#195).
+ */
+private fun settleUnhashable(
+    known: ContentIndex,
+    labels: Map<FileHandle, String>,
+    items: MutableList<ReorgItem>,
+    unreadable: MutableList<String>,
+) {
+    unreadable += known.unhashable.map { labels.getValue(it) }.filterNot(unreadable::contains)
+    items.removeAll { it.source in known.unhashable }
 }

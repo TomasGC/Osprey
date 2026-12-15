@@ -23,6 +23,7 @@ class ReorgUnreadableTest {
 
     private val files = FakeFileSystemRepository()
     private val locked = mutableSetOf<FileHandle>()
+    private val unhashable = mutableSetOf<FileHandle>() // opens, and fails further in (#195)
     private val fs = object : FileSystemRepository by files {
         override fun readRange(entry: FileHandle, offset: Long, length: Int): ByteArray {
             refuse(entry)
@@ -31,6 +32,7 @@ class ReorgUnreadableTest {
 
         override fun contentHash(entry: FileHandle): String {
             refuse(entry)
+            if (entry in unhashable) throw IOException("bad sector")
             return files.contentHash(entry)
         }
 
@@ -139,6 +141,62 @@ class ReorgUnreadableTest {
 
         assertEquals(LocalDateTime.of(2019, 1, 1, 0, 0), plan.duplicates.single().input.date)
         assertEquals(1, reads)
+    }
+
+    @Test
+    fun `an input that cannot be hashed is listed and the scan goes on`() {
+        file(files.addFolder(output, "2019"), "other.jpg", SAME)
+        unhashable += file(camera, GOOD, SAME)
+        file(camera, "IMG_20190202_000000.jpg")
+
+        InputMode.entries.forEach { mode ->
+            val plan = planner.plan(output, source(mode))
+
+            assertEquals(listOf("Camera/$GOOD"), plan.unreadable)
+            assertEquals(listOf("Camera/IMG_20190202_000000.jpg"), plan.items.map { it.label })
+            assertEquals(emptyList<ReorgDuplicate>(), plan.duplicates)
+        }
+    }
+
+    @Test
+    fun `a library file that cannot be hashed is listed once and no longer a match`() {
+        val year = files.addFolder(output, "2018")
+        unhashable += file(year, LOCKED, SAME)
+        file(camera, LOCKED, SAME)
+        file(camera, GOOD, SAME)
+
+        val plan = planner.plan(output, source(InputMode.MOVE))
+
+        assertEquals(listOf("2018/$LOCKED"), plan.unreadable)
+        assertEquals(listOf("Camera/$LOCKED"), plan.items.map { it.label })
+        assertEquals(listOf("Camera/$GOOD"), plan.alreadyInOutput)
+        assertEquals(emptyList<ReorgDuplicate>(), plan.duplicates)
+    }
+
+    @Test
+    fun `a misfiled library file that cannot be hashed is not refiled`() {
+        val misfiled = files.addFolder(output, "2020")
+        unhashable += file(misfiled, LOCKED, SAME)
+        file(camera, GOOD, SAME)
+
+        val plan = planner.plan(output, source(InputMode.COPY))
+        planner.apply(plan, output)
+
+        assertEquals(listOf("2020/$LOCKED"), plan.unreadable)
+        assertEquals(listOf("Camera/$GOOD"), plan.items.map { it.label })
+        assertEquals(listOf(LOCKED), names(misfiled))
+    }
+
+    @Test
+    fun `a library file that cannot be hashed is not listed when no input has its size`() {
+        val misfiled = files.addFolder(output, "2020")
+        unhashable += file(misfiled, LOCKED, SAME)
+        file(camera, GOOD, "a different, longer content")
+
+        val plan = planner.plan(output, source(InputMode.COPY))
+
+        assertEquals(emptyList<String>(), plan.unreadable)
+        assertEquals(listOf("2020/$LOCKED", "Camera/$GOOD"), plan.items.map { it.label })
     }
 
     @Test
