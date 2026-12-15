@@ -32,9 +32,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.osprey.android.ActionTab
 import app.osprey.android.AndroidAppState
 import app.osprey.android.filesystem.AndroidFileHandle
+import app.osprey.controllers.ActionTab
 import app.osprey.filesystem.FileHandle
 import app.osprey.navigation.HISTORY_ICON
 import app.osprey.navigation.HISTORY_LABEL

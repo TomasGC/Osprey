@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.sp
 import app.osprey.actions.trash.ConflictChoice
 import app.osprey.actions.trash.RestoreConflict
 import app.osprey.android.AndroidAppState
-import app.osprey.android.TrashController
+import app.osprey.controllers.TrashController
 import app.osprey.filesystem.FileHandle
 
 /** The two questions the Trash can ask: delete for good, and which copy to keep when a restore finds a clash. */

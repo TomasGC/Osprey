@@ -1,5 +1,6 @@
 package app.osprey.desktop
 
+import app.osprey.controllers.SimpleActionController
 import app.osprey.desktop.filesystem.DesktopFileSystemRepository
 import app.osprey.desktop.filesystem.PathHandle
 import app.osprey.filesystem.FileHandle

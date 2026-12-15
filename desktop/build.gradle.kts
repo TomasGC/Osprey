@@ -37,6 +37,7 @@ dependencies {
     }
 
     implementation(project(":core"))
+    implementation(project(":controllers"))
     implementation(libs.compose.desktop.ui)
     implementation(libs.compose.desktop.foundation)
     implementation(libs.compose.desktop.material3)
@@ -48,6 +49,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(testFixtures(project(":core")))
+    testImplementation(testFixtures(project(":controllers")))
     testImplementation(libs.compose.desktop.ui.test.junit4)
 
     constraints {

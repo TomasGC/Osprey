@@ -1,6 +1,9 @@
 package app.osprey.desktop
 
 import app.osprey.actions.standardize.StandardizePlanner
+import app.osprey.controllers.datesController
+import app.osprey.controllers.renameController
+import app.osprey.controllers.standardizeController
 import app.osprey.desktop.media.DesktopMediaMetadataReader
 import app.osprey.desktop.testing.TimedTest
 import app.osprey.fixtures.Photos

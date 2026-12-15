@@ -5,6 +5,7 @@ import app.osprey.actions.visual.VisualDupePlanner
 import app.osprey.actions.visual.frameHash
 import app.osprey.actions.visual.hashFrames
 import app.osprey.actions.visual.moveUncheckedToTrash
+import app.osprey.controllers.toUiGroups
 import app.osprey.desktop.filesystem.DesktopFileSystemRepository
 import app.osprey.desktop.filesystem.PathHandle
 import app.osprey.desktop.media.uprightDesktopMediaMetadataReader

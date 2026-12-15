@@ -7,7 +7,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.osprey.actions.visual.VisualDupeMember
 import app.osprey.android.AndroidAppState
-import app.osprey.android.toUiGroups
+import app.osprey.controllers.toUiGroups
 import app.osprey.filesystem.FakeFileSystemRepository
 import app.osprey.jobs.JobQueue
 import app.osprey.media.FakeMediaMetadataReader

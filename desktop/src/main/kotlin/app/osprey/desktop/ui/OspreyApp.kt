@@ -13,13 +13,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import app.osprey.desktop.ActionTab
+import app.osprey.controllers.ActionTab
+import app.osprey.controllers.ActionUiState
+import app.osprey.controllers.SimpleActionController
+import app.osprey.controllers.canRetry
+import app.osprey.controllers.retry
+import app.osprey.controllers.retryQuestion
 import app.osprey.desktop.AppState
-import app.osprey.desktop.ActionUiState
-import app.osprey.desktop.SimpleActionController
-import app.osprey.desktop.canRetry
-import app.osprey.desktop.retry
-import app.osprey.desktop.retryQuestion
 import app.osprey.filesystem.FileHandle
 import app.osprey.jobs.JOB_STRIP_MAX_SHARE
 

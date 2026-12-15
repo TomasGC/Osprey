@@ -5,13 +5,13 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import app.osprey.actions.visual.VisualDupeMember
+import app.osprey.controllers.toUiGroups
 import app.osprey.desktop.AppState
 import app.osprey.desktop.FakeSettingsStore
 import app.osprey.desktop.filesystem.DesktopFileSystemRepository
 import app.osprey.desktop.filesystem.PathHandle
 import app.osprey.desktop.media.DesktopMediaMetadataReader
 import app.osprey.desktop.testing.TimedTest
-import app.osprey.desktop.toUiGroups
 import java.nio.file.Files
 import org.junit.Test
 

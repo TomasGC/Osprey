@@ -19,8 +19,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.osprey.actions.visual.VisualDupeMember
+import app.osprey.controllers.VisualDupeGroupUi
 import app.osprey.desktop.AppState
-import app.osprey.desktop.VisualDupeGroupUi
 import app.osprey.filesystem.FileHandle
 
 /**

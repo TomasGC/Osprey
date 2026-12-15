@@ -1,5 +1,6 @@
 package app.osprey.android
 
+import app.osprey.controllers.immediateJobQueue
 import app.osprey.filesystem.FakeFileSystemRepository
 import app.osprey.history.InMemoryJobHistoryStore
 import app.osprey.media.FakeMediaMetadataReader
@@ -30,6 +31,11 @@ class AppStateTest {
     private val fs = FakeFileSystemRepository()
     private val store = CountingStore()
     private val state = AndroidAppState(fs, FakeMediaMetadataReader(), store, immediateJobQueue(), { null }, {})
+
+    @Test
+    fun `the Visual Dupes scan decodes one photo at a time`() {
+        assertEquals(1, state.visual.scanWorkers)
+    }
 
     @Test
     fun `starting twice loads the saved settings once`() {

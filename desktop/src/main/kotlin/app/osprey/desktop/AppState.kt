@@ -7,6 +7,17 @@ import androidx.compose.runtime.snapshots.Snapshot
 import app.osprey.actions.reorg.ReorgPlanner
 import app.osprey.actions.reorg.ReorgSource
 import app.osprey.actions.trash.TrashLocation
+import app.osprey.controllers.ActionTab
+import app.osprey.controllers.ReorgController
+import app.osprey.controllers.RetryTargets
+import app.osprey.controllers.TrashController
+import app.osprey.controllers.TrashRetryController
+import app.osprey.controllers.VisualDupesController
+import app.osprey.controllers.datesController
+import app.osprey.controllers.dedupeController
+import app.osprey.controllers.flattenController
+import app.osprey.controllers.renameController
+import app.osprey.controllers.standardizeController
 import app.osprey.desktop.filesystem.PathHandle
 import app.osprey.filesystem.FileHandle
 import app.osprey.filesystem.FileSystemRepository
@@ -27,17 +38,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
-/** Which tab is showing, same order as the POC's nav list. */
-enum class ActionTab(val label: String) {
-    REORG("Reorg"),
-    FLATTEN("Flatten"),
-    RENAME("Rename"),
-    DEDUPE("Dedupe"),
-    VISUAL("Visual Dupes"),
-    DATES("Dates"),
-    STANDARDIZE("Standardize"),
-}
-
 /** Top-level app state: the sidebar's library/year selection, plus one controller per tab. */
 class AppState(
     val fs: FileSystemRepository,
@@ -47,7 +47,7 @@ class AppState(
     val jobs: JobQueue = JobQueue(CoroutineScope(SupervisorJob() + Dispatchers.IO), RunRecorder(history)),
     /** Asks the user for a folder under a title, null when cancelled: the system dialog, or a test's answer. */
     val folderPicker: (String, Path?) -> Path? = ::pickFolder,
-) {
+) : RetryTargets {
 
     /**
      * The quarter turns given to photos in the viewer this session; cards and viewer both follow them (#51), and the
@@ -63,7 +63,7 @@ class AppState(
     var libraryPath by mutableStateOf<Path?>(null)
 
     /** Names the library in the History (#83): its path, empty until one is chosen. */
-    val libraryLabel: String get() = libraryPath?.toString().orEmpty()
+    override val libraryLabel: String get() = libraryPath?.toString().orEmpty()
 
     var years by mutableStateOf<List<String>>(emptyList())
     private var year by mutableStateOf<String?>(null)
@@ -72,7 +72,7 @@ class AppState(
      * The year the actions run on. Picking another one drops the scans made on the old one, and is refused while a
      * job is waiting or running, as the settings are: a job and its result belong to the year it was asked on (#174).
      */
-    var selectedYear: String?
+    override var selectedYear: String?
         get() = year
         set(value) {
             if (value == year || settingsLocked(jobs.entries.value)) return
@@ -91,18 +91,19 @@ class AppState(
     /** The logic of the History screen over this app's run history. */
     val historyScreen = HistoryController(history)
 
-    val flatten = flattenController(fs, jobs) { libraryLabel }
-    val reorg = ReorgController(
+    override val flatten = flattenController(fs, jobs) { libraryLabel }
+    override val reorg = ReorgController(
         ReorgPlanner(fs, mediaMetadataReader), jobs, { reorgSources() }, { libraryLabel },
     ) { refreshYears() }
-    val rename = renameController(fs, jobs) { libraryLabel }
-    val dedupe = dedupeController(fs, jobs, ::trashLocation) { libraryLabel }
-    val dates = datesController(fs, mediaMetadataReader, jobs) { libraryLabel }
-    val standardize = standardizeController(fs, mediaMetadataReader, jobs) { libraryLabel }
+    override val rename = renameController(fs, jobs) { libraryLabel }
+    override val dedupe = dedupeController(fs, jobs, ::trashLocation) { libraryLabel }
+    override val dates = datesController(fs, mediaMetadataReader, jobs) { libraryLabel }
+    override val standardize = standardizeController(fs, mediaMetadataReader, jobs) { libraryLabel }
     val trash = TrashController(fs, jobs, { libraryLabel }) { refreshYears() }
-    val trashRetry = TrashRetryController(fs, jobs, trash, { refreshYears() }) { libraryLabel }
-    val visual = VisualDupesController(
-        fs, mediaMetadataReader, jobs, { libraryLabel }, viewTurns::savedSizeOf, ::trashLocation,
+    override val trashRetry = TrashRetryController(fs, jobs, trash, { refreshYears() }) { libraryLabel }
+    override val visual = VisualDupesController(
+        fs, mediaMetadataReader, jobs, { libraryLabel }, viewTurns::savedSizeOf, scanWorkers(),
+        trashLocation = ::trashLocation,
     )
 
     /**
@@ -156,7 +157,7 @@ class AppState(
         TrashLocation(checkNotNull(libraryHandle()), checkNotNull(selectedYear))
 
     /** The library root itself, for the actions that run on the whole library; null until a library is chosen. */
-    fun libraryHandle(): FileHandle? = libraryPath?.let { PathHandle(it) }
+    override fun libraryHandle(): FileHandle? = libraryPath?.let { PathHandle(it) }
 
     /** The saved input folders as Reorg sources; one that is gone or not a folder has no handle (unreachable). */
     private fun reorgSources(): List<ReorgSource> = settingsState.settings.inputs.map { input ->
@@ -175,7 +176,7 @@ class AppState(
     }
 
     /** The currently selected year folder, or null until a library and a year are both chosen. */
-    fun yearHandle(): FileHandle? {
+    override fun yearHandle(): FileHandle? {
         val library = libraryPath ?: return null
         val year = selectedYear ?: return null
         return PathHandle(library.resolve(year))

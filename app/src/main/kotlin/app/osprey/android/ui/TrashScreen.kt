@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.sp
 import app.osprey.actions.trash.TrashEntry
 import app.osprey.android.AndroidAppState
 import app.osprey.android.OpenPreview
-import app.osprey.android.TrashController
+import app.osprey.controllers.TrashController
 import app.osprey.filesystem.FileHandle
 
 /**

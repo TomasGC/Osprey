@@ -15,8 +15,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import app.osprey.android.ActionTab
 import app.osprey.android.AndroidAppState
+import app.osprey.controllers.ActionTab
 import app.osprey.filesystem.FakeFileSystemRepository
 import app.osprey.jobs.JobQueue
 import app.osprey.media.FakeMediaMetadataReader

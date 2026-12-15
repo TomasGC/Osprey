@@ -21,7 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.osprey.desktop.ActionUiState
+import app.osprey.controllers.ActionUiState
 
 /**
  * The scan/apply layout shared by all five simple-action tabs: a Scan button, an Apply button

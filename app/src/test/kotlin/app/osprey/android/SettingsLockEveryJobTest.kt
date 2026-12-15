@@ -2,6 +2,10 @@ package app.osprey.android
 
 import app.osprey.actions.trash.ConflictChoice
 import app.osprey.actions.visual.VisualDupeMember
+import app.osprey.controllers.HeldDispatcher
+import app.osprey.controllers.SimpleActionController
+import app.osprey.controllers.VisualDupeGroupUi
+import app.osprey.controllers.retry
 import app.osprey.filesystem.FakeFileSystemRepository
 import app.osprey.filesystem.FileHandle
 import app.osprey.history.FileRecord

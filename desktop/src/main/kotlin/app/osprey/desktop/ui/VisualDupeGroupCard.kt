@@ -31,8 +31,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.osprey.actions.visual.VisualDupeMember
+import app.osprey.controllers.VisualDupeGroupUi
 import app.osprey.desktop.AppState
-import app.osprey.desktop.VisualDupeGroupUi
 import app.osprey.filesystem.FileHandle
 
 @Suppress("MagicNumber") // Hex color literals, not measurements.

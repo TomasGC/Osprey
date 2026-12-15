@@ -2,6 +2,10 @@ package app.osprey.desktop
 
 import app.osprey.actions.trash.ConflictChoice
 import app.osprey.actions.visual.VisualDupeMember
+import app.osprey.controllers.HeldDispatcher
+import app.osprey.controllers.SimpleActionController
+import app.osprey.controllers.VisualDupeGroupUi
+import app.osprey.controllers.retry
 import app.osprey.desktop.filesystem.DesktopFileSystemRepository
 import app.osprey.desktop.filesystem.PathHandle
 import app.osprey.desktop.testing.TimedTest

@@ -14,6 +14,7 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Osprey"
 include(":core")
+include(":controllers")
 include(":desktop")
 include(":app")
 include(":app-instrumented")

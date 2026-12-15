@@ -3,6 +3,12 @@ package app.osprey.desktop
 import app.osprey.actions.reorg.ReorgPlanner
 import app.osprey.actions.reorg.ReorgSource
 import app.osprey.actions.trash.TrashLocation
+import app.osprey.controllers.ReorgController
+import app.osprey.controllers.VisualDupesController
+import app.osprey.controllers.datesController
+import app.osprey.controllers.dedupeController
+import app.osprey.controllers.flattenController
+import app.osprey.controllers.standardizeController
 import app.osprey.desktop.filesystem.PathHandle
 import app.osprey.desktop.media.DesktopMediaMetadataReader
 import app.osprey.desktop.media.uprightDesktopMediaMetadataReader
@@ -234,7 +240,7 @@ class RetryRealPhotosTest : TimedTest() {
         val first = harness.launch()
         val failing = VisualDupesController(
             FailsToMove(harness.fs, "$subject.png"), uprightDesktopMediaMetadataReader(), first.jobs,
-            { harness.libraryLabel }, trashLocation = ::visualTrash,
+            { harness.libraryLabel }, scanWorkers = scanWorkers(), trashLocation = ::visualTrash,
         )
         failing.onScan(harness.yearHandle(), "2021")
         first.awaitJobs()
@@ -253,7 +259,7 @@ class RetryRealPhotosTest : TimedTest() {
         val second = harness.launch()
         VisualDupesController(
             harness.fs, uprightDesktopMediaMetadataReader(), second.jobs, { harness.libraryLabel },
-            trashLocation = ::visualTrash,
+            scanWorkers = scanWorkers(), trashLocation = ::visualTrash,
         ).onRetry(harness.yearHandle(), run, "2021")
         second.awaitJobs()
     }

@@ -29,8 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.osprey.actions.trash.TrashEntry
+import app.osprey.controllers.TrashController
 import app.osprey.desktop.AppState
-import app.osprey.desktop.TrashController
 import app.osprey.filesystem.FileHandle
 
 /**
