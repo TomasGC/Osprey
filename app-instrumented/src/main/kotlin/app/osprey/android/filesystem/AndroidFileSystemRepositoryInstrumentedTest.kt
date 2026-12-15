@@ -6,8 +6,10 @@ import androidx.exifinterface.media.ExifInterface
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.osprey.actions.dates.DatesPlanner
+import app.osprey.actions.dedupe.DedupePlanner
 import app.osprey.actions.reorg.ReorgPlanner
 import app.osprey.actions.reorg.ReorgSource
+import app.osprey.actions.trash.TrashLocation
 import app.osprey.android.media.AndroidMediaMetadataReader
 import app.osprey.android.media.AndroidOrientationSource
 import app.osprey.filesystem.FileEntry
@@ -91,6 +93,47 @@ class AndroidFileSystemRepositoryInstrumentedTest {
 
         assertEquals(listOf("gone_20210503_100000.jpg"), plan.unreadable.map { it.name })
         assertTrue(plan.fixes.isEmpty())
+    }
+
+    /** A document that goes while its folder is being compared is listed as unreadable, not a crash (#195, #203). */
+    @Test
+    fun aDocumentRemovedDuringADedupeScanIsUnreadable() {
+        seedFile(testRoot!!, "a.bin", byteArrayOf(1, 2, 3))
+        seedFile(testRoot!!, "bb.bin", byteArrayOf(1, 2, 3))
+        val doc = seedFile(testRoot!!, "c.bin", byteArrayOf(4, 5, 6))
+        val removing = object : FileSystemRepository by fs {
+            override fun list(folder: FileHandle): List<FileEntry> =
+                fs.list(folder).also { if (doc.exists()) check(doc.delete()) { "could not delete c.bin" } }
+        }
+        val root = AndroidFileHandle(testRoot!!)
+
+        val plan = DedupePlanner(removing).plan(root, TrashLocation(root, "2021"))
+
+        assertEquals(listOf("c.bin"), plan.unreadable)
+        assertEquals(listOf("bb.bin"), plan.moves.map { it.sourceName })
+    }
+
+    /** A photo whose start reads but which is gone when its content is compared is unreadable in Reorg (#195, #203). */
+    @Test
+    fun aDocumentRemovedAfterItsStartWasReadIsUnreadableInAReorgScan() {
+        val output = fs.createFolder(AndroidFileHandle(testRoot!!), "library")
+        val year = (output as AndroidFileHandle).documentFile.createDirectory("2021") ?: error("no 2021 folder")
+        seedFile(year, "IMG_20210503_100000.jpg", byteArrayOf(1, 2, 3))
+        val camera = testRoot!!.createDirectory("camera") ?: error("no camera folder")
+        val doc = seedFile(camera, "IMG_20210504_100000.jpg", byteArrayOf(1, 2, 3))
+        seedFile(camera, "IMG_20210505_100000.jpg", byteArrayOf(1, 2, 3, 4))
+        val removing = object : FileSystemRepository by fs {
+            override fun readRange(entry: FileHandle, offset: Long, length: Int): ByteArray =
+                fs.readRange(entry, offset, length).also {
+                    if ((entry as AndroidFileHandle).documentFile.uri == doc.uri) check(doc.delete()) { "not deleted" }
+                }
+        }
+        val sources = listOf(ReorgSource(AndroidFileHandle(camera), "Camera", InputMode.COPY))
+
+        val plan = ReorgPlanner(removing, AndroidMediaMetadataReader(context)).plan(output, sources)
+
+        assertEquals(listOf("Camera/IMG_20210504_100000.jpg"), plan.unreadable)
+        assertEquals(listOf("Camera/IMG_20210505_100000.jpg"), plan.items.map { it.label })
     }
 
     /** A file removed between the scan and the apply fails that file only, whatever the apply does with it (#192). */
