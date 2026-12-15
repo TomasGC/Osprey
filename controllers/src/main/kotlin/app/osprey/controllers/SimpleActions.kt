@@ -7,6 +7,7 @@ import app.osprey.actions.dates.datesSummary
 import app.osprey.actions.dedupe.DEDUPE_RETRY
 import app.osprey.actions.dedupe.DedupePlan
 import app.osprey.actions.dedupe.DedupePlanner
+import app.osprey.actions.dedupe.dedupeSummary
 import app.osprey.actions.flatten.FLATTEN_RETRY
 import app.osprey.actions.flatten.FlattenPlan
 import app.osprey.actions.flatten.FlattenPlanner
@@ -71,7 +72,7 @@ fun dedupeController(
         val plan = planner.plan(yearDir, trashLocation(), control)
         val lines = mutableListOf<String>()
         val count = planner.describe(plan, lines::add)
-        ScanResult(plan, "count=$count", lines, count)
+        ScanResult(plan, dedupeSummary(plan), lines, count, plan.unreadable)
     },
     apply = { _, plan, control -> DedupePlanner(fs).apply(plan, trashLocation(), control = control) },
     retry = RetryWiring("dedupe", library, DEDUPE_RETRY),

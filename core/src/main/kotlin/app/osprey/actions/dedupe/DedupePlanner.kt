@@ -7,6 +7,7 @@ import app.osprey.actions.trash.freeTrashName
 import app.osprey.filesystem.FileEntry
 import app.osprey.filesystem.FileHandle
 import app.osprey.filesystem.FileSystemRepository
+import app.osprey.filesystem.failureReason
 import app.osprey.jobs.JobControl
 import app.osprey.jobs.NoJobControl
 import app.osprey.jobs.forEachUntilStopped
@@ -28,7 +29,8 @@ class DedupePlanner(private val fs: FileSystemRepository) {
      * files. Within each duplicate group, the file with the shortest name wins (ties broken
      * alphabetically, case-insensitive); every other file in the group is queued to move into
      * [trash]'s Dedupe folder, suffixed with `__dupN` if its name is already taken there. Nothing
-     * on disk changes — call [apply] to act on the result.
+     * on disk changes — call [apply] to act on the result. A file that cannot be read to be compared is listed in
+     * [DedupePlan.unreadable] and left out of every group, so it is never moved nor kept in place of another (#195).
      */
     fun plan(root: FileHandle, trash: TrashLocation, control: JobControl = NoJobControl): DedupePlan {
         val entries = fs.list(root).filterNot { it.isDirectory }
@@ -37,13 +39,15 @@ class DedupePlanner(private val fs: FileSystemRepository) {
 
         val sizeGroups = entries.groupBy { it.sizeBytes }.values.filter { it.size >= 2 }
         val hashes = mutableMapOf<FileHandle, String>()
+        val unreadable = mutableListOf<String>()
         val read = control.forEachUntilStopped(sizeGroups.flatten(), FileEntry::name) {
-            hashes[it.handle] = fileHash(fs.readBytes(it.handle))
+            val failure = failureReason { hashes[it.handle] = fileHash(fs.readBytes(it.handle)) }
+            if (failure != null) unreadable += it.name
         }
         if (!read) return DedupePlan(emptyList())
 
         for (sizeGroup in sizeGroups) {
-            for (hashGroup in sizeGroup.groupBy { hashes.getValue(it.handle) }.values) {
+            for (hashGroup in sizeGroup.filter { it.handle in hashes }.groupBy { hashes.getValue(it.handle) }.values) {
                 if (hashGroup.size < 2) continue
                 val sorted = hashGroup.sortedWith(compareBy({ it.name.length }, { it.name.lowercase() }))
                 val keep = sorted.first()
@@ -54,14 +58,18 @@ class DedupePlanner(private val fs: FileSystemRepository) {
                 }
             }
         }
-        return DedupePlan(moves)
+        return DedupePlan(moves, unreadable.sorted())
     }
 
-    /** Logs one `TRASH <name>  (dup of <keep>)` line per move. Returns the move count. */
+    /**
+     * Logs one `TRASH <name>  (dup of <keep>)` line per move, then one `UNREADABLE <name>` line per file that could
+     * not be read. Returns the move count.
+     */
     fun describe(plan: DedupePlan, log: (String) -> Unit): Int {
         for (move in plan.moves) {
             log("  TRASH ${move.sourceName}  (dup of ${move.keepName})")
         }
+        plan.unreadable.forEach { log("  UNREADABLE $it") }
         return plan.moves.size
     }
 
