@@ -2,6 +2,11 @@ package app.osprey.desktop
 
 import app.osprey.actions.standardize.StandardizePlanner
 import app.osprey.actions.trash.TrashLocation
+import app.osprey.controllers.datesController
+import app.osprey.controllers.dedupeController
+import app.osprey.controllers.flattenController
+import app.osprey.controllers.renameController
+import app.osprey.controllers.standardizeController
 import app.osprey.desktop.filesystem.PathHandle
 import app.osprey.desktop.testing.TimedTest
 import app.osprey.history.FileResult

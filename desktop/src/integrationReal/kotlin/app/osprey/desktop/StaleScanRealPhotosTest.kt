@@ -1,5 +1,6 @@
 package app.osprey.desktop
 
+import app.osprey.controllers.HeldDispatcher
 import app.osprey.desktop.filesystem.DesktopFileSystemRepository
 import app.osprey.desktop.media.DesktopMediaMetadataReader
 import app.osprey.desktop.testing.TimedTest

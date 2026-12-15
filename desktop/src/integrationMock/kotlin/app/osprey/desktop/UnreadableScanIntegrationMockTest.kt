@@ -2,6 +2,9 @@ package app.osprey.desktop
 
 import app.osprey.actions.reorg.ReorgPlanner
 import app.osprey.actions.reorg.ReorgSource
+import app.osprey.controllers.ReorgController
+import app.osprey.controllers.datesController
+import app.osprey.controllers.standardizeController
 import app.osprey.desktop.filesystem.PathHandle
 import app.osprey.desktop.testing.TimedTest
 import app.osprey.filesystem.FaultyFileSystemRepository

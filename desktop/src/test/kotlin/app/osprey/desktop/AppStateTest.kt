@@ -36,6 +36,11 @@ class AppStateTest : TimedTest() {
     private fun newState() = AppState(DesktopFileSystemRepository(), DesktopMediaMetadataReader(), FakeSettingsStore())
 
     @Test
+    fun `the Visual Dupes scan decodes with the desktop's worker count`() {
+        assertEquals(scanWorkers(), newState().visual.scanWorkers)
+    }
+
+    @Test
     fun `openLibrary lists only numeric-named subfolders, sorted, as years`() {
         Files.createDirectory(tempDir.resolve("2023"))
         Files.createDirectory(tempDir.resolve("2021"))

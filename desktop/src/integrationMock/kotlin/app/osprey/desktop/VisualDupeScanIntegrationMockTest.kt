@@ -1,6 +1,8 @@
 package app.osprey.desktop
 
 import app.osprey.actions.trash.TrashLocation
+import app.osprey.controllers.VisualDupeGroupUi
+import app.osprey.controllers.VisualDupesController
 import app.osprey.desktop.filesystem.PathHandle
 import app.osprey.desktop.testing.TimedTest
 import app.osprey.filesystem.FileHandle
@@ -48,7 +50,7 @@ class VisualDupeScanIntegrationMockTest : TimedTest() {
     }
 
     private fun controller(launch: ActionHarness.Launch, reader: MediaMetadataReader) =
-        VisualDupesController(harness.fs, reader, launch.jobs, { harness.libraryLabel }) {
+        VisualDupesController(harness.fs, reader, launch.jobs, { harness.libraryLabel }, scanWorkers = scanWorkers()) {
             TrashLocation(PathHandle(harness.library), "2021")
         }
 

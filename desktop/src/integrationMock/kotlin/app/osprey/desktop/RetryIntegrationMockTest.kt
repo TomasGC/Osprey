@@ -1,5 +1,8 @@
 package app.osprey.desktop
 
+import app.osprey.controllers.TrashController
+import app.osprey.controllers.TrashRetryController
+import app.osprey.controllers.flattenController
 import app.osprey.desktop.filesystem.PathHandle
 import app.osprey.desktop.testing.TimedTest
 import app.osprey.filesystem.FileHandle

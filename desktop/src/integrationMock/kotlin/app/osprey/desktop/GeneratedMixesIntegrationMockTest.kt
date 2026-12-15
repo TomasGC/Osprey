@@ -10,6 +10,8 @@ import app.osprey.actions.generated.withUppercaseExtensions
 import app.osprey.actions.reorg.ReorgPlanner
 import app.osprey.actions.reorg.ReorgSource
 import app.osprey.actions.standardize.StandardizePlanner
+import app.osprey.controllers.datesController
+import app.osprey.controllers.standardizeController
 import app.osprey.desktop.filesystem.PathHandle
 import app.osprey.desktop.testing.TimedTest
 import app.osprey.settings.InputMode

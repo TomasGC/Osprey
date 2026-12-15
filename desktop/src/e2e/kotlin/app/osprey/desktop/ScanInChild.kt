@@ -1,6 +1,7 @@
 package app.osprey.desktop
 
 import app.osprey.actions.trash.TrashLocation
+import app.osprey.controllers.VisualDupesController
 import app.osprey.desktop.filesystem.DesktopFileSystemRepository
 import app.osprey.desktop.filesystem.PathHandle
 import app.osprey.desktop.media.uprightDesktopMediaMetadataReader
@@ -29,6 +30,7 @@ fun main(args: Array<String>) {
         uprightDesktopMediaMetadataReader(),
         jobs,
         { library.toString() },
+        scanWorkers = scanWorkers(),
     ) { TrashLocation(PathHandle(library), "2021") }
     visual.onScan(PathHandle(library.resolve("2021")), "2021")
     runBlocking { jobs.entries.first { all -> all.isNotEmpty() && all.all { it.state is JobState.Finished } } }

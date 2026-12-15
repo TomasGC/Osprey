@@ -5,9 +5,9 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import app.osprey.controllers.HeldDispatcher
 import app.osprey.desktop.AppState
 import app.osprey.desktop.FakeSettingsStore
-import app.osprey.desktop.HeldDispatcher
 import app.osprey.desktop.filesystem.DesktopFileSystemRepository
 import app.osprey.desktop.media.DesktopMediaMetadataReader
 import app.osprey.desktop.testing.TimedTest

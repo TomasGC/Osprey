@@ -35,7 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.osprey.desktop.ActionTab
+import app.osprey.controllers.ActionTab
 import app.osprey.desktop.AppState
 import app.osprey.navigation.HISTORY_ICON
 import app.osprey.navigation.HISTORY_LABEL

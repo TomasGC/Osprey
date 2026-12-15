@@ -5,8 +5,8 @@ import android.graphics.Color
 import androidx.documentfile.provider.DocumentFile
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import app.osprey.android.ActionTab
 import app.osprey.android.AndroidAppState
+import app.osprey.controllers.ActionTab
 import app.osprey.filesystem.FileHandle
 import app.osprey.jobs.JobQueue
 import app.osprey.jobs.JobState

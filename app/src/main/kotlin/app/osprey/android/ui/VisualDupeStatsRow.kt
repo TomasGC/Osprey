@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.osprey.android.VisualDupeGroupUi
+import app.osprey.controllers.VisualDupeGroupUi
 
 private const val BYTES_PER_MB = 1024.0 * 1024.0
 

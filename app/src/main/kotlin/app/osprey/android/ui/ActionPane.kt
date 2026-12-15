@@ -21,7 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.osprey.android.ActionUiState
+import app.osprey.controllers.ActionUiState
 
 /**
  * The scan/apply layout shared by every simple-action screen, single-column for phone width:
