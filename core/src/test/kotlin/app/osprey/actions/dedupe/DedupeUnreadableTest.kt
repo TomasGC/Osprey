@@ -18,9 +18,9 @@ class DedupeUnreadableTest {
     private val files = FakeFileSystemRepository()
     private val refused = mutableMapOf<FileHandle, Throwable>()
     private val fs = object : FileSystemRepository by files {
-        override fun readBytes(entry: FileHandle): ByteArray {
+        override fun contentHash(entry: FileHandle): String {
             refused[entry]?.let { throw it }
-            return files.readBytes(entry)
+            return files.contentHash(entry)
         }
     }
     private val year: FileHandle = files.addFolder(files.root, "2019")
