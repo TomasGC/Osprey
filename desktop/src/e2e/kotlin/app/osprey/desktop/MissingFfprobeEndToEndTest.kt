@@ -14,6 +14,7 @@ import app.osprey.desktop.ui.OspreyApp
 import app.osprey.desktop.ui.openFromSidebar
 import app.osprey.history.openHistory
 import app.osprey.jobs.JobState
+import app.osprey.media.ExifSamples
 import app.osprey.navigation.HISTORY_LABEL
 import app.osprey.settings.InputMode
 import java.nio.file.Files
@@ -46,7 +47,7 @@ class MissingFfprobeEndToEndTest : TimedTest() {
         root = Files.createTempDirectory("osprey-no-ffprobe-e2e")
         Files.createDirectories(library)
         Files.createDirectories(camera)
-        listOf(VIDEO, PHOTO).forEach { Files.writeString(camera.resolve(it), it) }
+        listOf(VIDEO, PHOTO).forEach { Files.write(camera.resolve(it), ExifSamples.photo(it)) }
     }
 
     @After

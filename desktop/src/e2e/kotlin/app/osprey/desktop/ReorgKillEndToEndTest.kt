@@ -8,6 +8,7 @@ import app.osprey.desktop.filesystem.PathHandle
 import app.osprey.desktop.media.DesktopMediaMetadataReader
 import app.osprey.desktop.testing.TimedTest
 import app.osprey.jobs.NoJobControl
+import app.osprey.media.ExifSamples
 import app.osprey.settings.InputMode
 import java.nio.file.Files
 import java.nio.file.Path
@@ -36,13 +37,15 @@ class ReorgKillEndToEndTest : TimedTest() {
         root = Files.createTempDirectory("osprey-reorg-kill-e2e")
         Files.createDirectories(library)
         Files.createDirectories(camera)
-        Files.writeString(camera.resolve(PHOTO), "photo bytes")
+        Files.write(camera.resolve(PHOTO), ExifSamples.photo("photo bytes"))
     }
 
     @After
     fun tearDown() {
         root.toFile().deleteRecursively()
     }
+
+    private fun contentOf(file: Path): String = ExifSamples.contentOf(Files.readAllBytes(file))
 
     /** Starts the app process and returns once it is inside the delete. */
     private fun startAndWaitUntilMidMove(): Process = startUntilReady(
@@ -56,8 +59,8 @@ class ReorgKillEndToEndTest : TimedTest() {
 
         process.destroyForcibly().waitFor()
 
-        assertEquals("photo bytes", Files.readString(camera.resolve(PHOTO)))
-        assertEquals("photo bytes", Files.readString(library.resolve("2018").resolve(PHOTO)))
+        assertEquals("photo bytes", contentOf(camera.resolve(PHOTO)))
+        assertEquals("photo bytes", contentOf(library.resolve("2018").resolve(PHOTO)))
         val planner = ReorgPlanner(DesktopFileSystemRepository(), DesktopMediaMetadataReader())
         val output = PathHandle(library)
         val sources = listOf(ReorgSource(PathHandle(camera), "Camera", InputMode.MOVE))
@@ -75,8 +78,8 @@ class ReorgKillEndToEndTest : TimedTest() {
         assertEquals(1, result.trashed)
         assertEquals(emptyList<Any>(), result.failures)
         assertFalse(Files.exists(camera.resolve(PHOTO)))
-        assertEquals("photo bytes", Files.readString(library.resolve("2018").resolve(PHOTO)))
-        assertEquals("photo bytes", Files.readString(library.resolve("Trash/2018/Reorg").resolve(PHOTO)))
+        assertEquals("photo bytes", contentOf(library.resolve("2018").resolve(PHOTO)))
+        assertEquals("photo bytes", contentOf(library.resolve("Trash/2018/Reorg").resolve(PHOTO)))
         val again = planner.plan(output, sources)
         assertEquals(emptyList<Any>(), again.items + again.duplicates)
     }

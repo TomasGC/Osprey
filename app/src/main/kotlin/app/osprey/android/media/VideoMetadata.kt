@@ -4,6 +4,10 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import app.osprey.media.CaptureRead
+import app.osprey.media.MediaDate
+import app.osprey.media.MediaDateSource
+import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -19,20 +23,35 @@ private val VIDEO_DATE_FORMAT = SimpleDateFormat("yyyyMMdd'T'HHmmss.SSS'Z'", Loc
  * Video-container creation time for [uri], via [MediaMetadataRetriever] -- no ffmpeg/ffprobe
  * dependency needed on Android (unlike desktop's [app.osprey.desktop.media.probeVideoCreationTime]):
  * the platform's own media framework already reads a video's container metadata directly off a
- * SAF `Uri`. The container time is UTC; it is returned as this device's local time. Returns null
- * if [uri] carries no such metadata or isn't a readable video.
+ * SAF `Uri`. The container time is UTC; it is returned as this device's local time. A video with no
+ * such metadata, or an unparseable one, was read and holds no date. The reading failed when the
+ * framework refuses [uri] or finds no picture track in it (#209).
  */
 @Suppress("TooGenericExceptionCaught", "SwallowedException")
-fun probeVideoCreationTime(context: Context, uri: Uri): LocalDateTime? {
+fun probeVideoCreationTime(context: Context, uri: Uri): CaptureRead {
     val retriever = MediaMetadataRetriever()
     return try {
         retriever.setDataSource(context, uri)
-        val raw = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DATE) ?: return null
-        VIDEO_DATE_FORMAT.parse(raw)?.let { LocalDateTime.ofInstant(it.toInstant(), ZoneId.systemDefault()) }
+        if (retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) == null) {
+            CaptureRead.Failed
+        } else {
+            CaptureRead.Read(creationTime(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DATE)))
+        }
     } catch (e: Exception) {
-        null
+        CaptureRead.Failed
     } finally {
         retriever.release()
+    }
+}
+
+private fun creationTime(raw: String?): MediaDate? {
+    val date = try {
+        raw?.let(VIDEO_DATE_FORMAT::parse)
+    } catch (e: ParseException) {
+        null
+    }
+    return date?.let {
+        MediaDate(LocalDateTime.ofInstant(it.toInstant(), ZoneId.systemDefault()), MediaDateSource.VIDEO_METADATA)
     }
 }
 

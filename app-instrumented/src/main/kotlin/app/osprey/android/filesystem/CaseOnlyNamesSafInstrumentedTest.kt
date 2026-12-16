@@ -21,6 +21,7 @@ import app.osprey.filesystem.FileHandle
 import app.osprey.history.FileRecord
 import app.osprey.history.FileResult
 import app.osprey.jobs.JobControl
+import app.osprey.media.ExifSamples
 import app.osprey.settings.InputMode
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -77,18 +78,20 @@ class CaseOnlyNamesSafInstrumentedTest {
             folder = folder.findFile(name) ?: folder.createDirectory(name)!!
         }
         val doc = folder.createFile("application/octet-stream", segments.last())!!
-        context.contentResolver.openOutputStream(doc.uri)!!.use { it.write(content.toByteArray()) }
+        context.contentResolver.openOutputStream(doc.uri)!!.use { it.write(ExifSamples.photo(content)) }
         return AndroidFileHandle(doc)
     }
 
     private fun folder(name: String): FileHandle = AndroidFileHandle(testRoot!!.findFile(name)!!)
+
+    private fun size(content: String) = ExifSamples.photo(content).size.toLong()
 
     /** Every file under the test folder as `path=content`, so a lost, stray or renamed file shows. */
     private fun tree(folder: FileHandle = root, prefix: String = ""): Set<String> = fs.list(folder).flatMap {
         if (it.isDirectory) {
             tree(it.handle, "$prefix${it.name}/")
         } else {
-            listOf("$prefix${it.name}=${String(fs.readBytes(it.handle))}")
+            listOf("$prefix${it.name}=${ExifSamples.contentOf(fs.readBytes(it.handle))}")
         }
     }.toSet()
 
@@ -146,7 +149,7 @@ class CaseOnlyNamesSafInstrumentedTest {
         val moved = fs.move(entry, folder("sub"), "b.jpg")
 
         assertEquals(setOf("B.JPG=neighbour", "sub/other.txt=other", "sub/b.jpg=source"), tree())
-        assertEquals("source", String(fs.readBytes(moved)))
+        assertEquals("source", ExifSamples.contentOf(fs.readBytes(moved)))
     }
 
     @Test
@@ -175,7 +178,10 @@ class CaseOnlyNamesSafInstrumentedTest {
         file("Trash/2019/VisualDupes/B.JPG", "old")
         val keep = file("2019/a.jpg", "keep")
         val dupe = file("2019/b.jpg", "dupe")
-        val group = listOf(VisualDupeMember(keep, "a.jpg", 4), VisualDupeMember(dupe, "b.jpg", 4))
+        val group = listOf(
+            VisualDupeMember(keep, "a.jpg", size("keep")),
+            VisualDupeMember(dupe, "b.jpg", size("dupe")),
+        )
 
         val result = moveUncheckedToTrash(
             fs,

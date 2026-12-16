@@ -11,6 +11,7 @@ import app.osprey.android.filesystem.AndroidFileHandle
 import app.osprey.android.filesystem.SafGrant
 import app.osprey.media.CaptureRead
 import app.osprey.media.MediaDateSource
+import app.osprey.media.readPhotoCaptureDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -68,11 +69,12 @@ class AndroidMediaMetadataReaderInstrumentedTest {
     }
 
     /**
-     * A photo removed while its card loads (#178) has no picture, size or date; it does not crash the app. The storage
+     * A photo removed while its card loads (#178) has no picture or size, and its date
+     * cannot be read; it does not crash the app. The storage
      * provider refuses a document that is gone with an IllegalArgumentException.
      */
     @Test
-    fun aPhotoThatIsNoLongerThereHasNoPictureSizeOrDate() {
+    fun aPhotoThatIsNoLongerThereHasNoPictureOrSizeAndAFailedDate() {
         val doc = testRoot!!.createFile("image/jpeg", "gone.jpg") ?: error("could not create gone.jpg")
         writeJpegWithExifDatetimeOriginal(doc, "2019:09:07 23:22:34")
         val uri = doc.uri
@@ -81,19 +83,22 @@ class AndroidMediaMetadataReaderInstrumentedTest {
         assertNull(decodeImagePixelBuffer(context, uri))
         assertNull(decodeImagePixelBuffer(context, uri, IMAGE_SIZE / 2))
         assertNull(readImageSize(context, uri))
-        assertNull(readExifDateTime(context, uri))
+        assertEquals(CaptureRead.Failed, captureRead(uri))
     }
 
     /** The same when the file goes between the provider's check and the opening: a FileNotFoundException. */
     @Test
-    fun aPhotoThatCannotBeOpenedHasNoPictureSizeOrDate() {
+    fun aPhotoThatCannotBeOpenedHasNoPictureOrSizeAndAFailedDate() {
         val uri = Uri.fromFile(File(context.cacheDir, "never-written.jpg"))
 
         assertNull(decodeImagePixelBuffer(context, uri))
         assertNull(decodeImagePixelBuffer(context, uri, IMAGE_SIZE / 2))
         assertNull(readImageSize(context, uri))
-        assertNull(readExifDateTime(context, uri))
+        assertEquals(CaptureRead.Failed, captureRead(uri))
     }
+
+    private fun captureRead(uri: Uri): CaptureRead =
+        readPhotoCaptureDate { context.contentResolver.openInputStream(uri) }
 
     private fun writeJpegWithExifDatetimeOriginal(doc: DocumentFile, exifDateTime: String) {
         val bitmap = Bitmap.createBitmap(IMAGE_SIZE, IMAGE_SIZE, Bitmap.Config.ARGB_8888)

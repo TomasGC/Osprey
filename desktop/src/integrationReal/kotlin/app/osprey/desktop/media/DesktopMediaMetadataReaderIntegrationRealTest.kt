@@ -82,11 +82,11 @@ class DesktopMediaMetadataReaderIntegrationRealTest : TimedTest() {
     }
 
     @Test
-    fun `readCaptureDate finds no date for a non-image file`() {
+    fun `readCaptureDate fails for a non-image file`() {
         val path = tempDir.resolve("fake.jpg")
         Files.write(path, "not actually a jpeg".toByteArray())
 
-        assertEquals(CaptureRead.Read(null), reader.readCaptureDate(PathHandle(path)))
+        assertEquals(CaptureRead.Failed, reader.readCaptureDate(PathHandle(path)))
     }
 
     @Test
@@ -98,8 +98,8 @@ class DesktopMediaMetadataReaderIntegrationRealTest : TimedTest() {
     }
 
     @Test
-    fun `readCaptureDate finds no date for a missing file`() {
-        assertEquals(CaptureRead.Read(null), reader.readCaptureDate(PathHandle(tempDir.resolve("missing.jpg"))))
+    fun `readCaptureDate fails for a missing file`() {
+        assertEquals(CaptureRead.Failed, reader.readCaptureDate(PathHandle(tempDir.resolve("missing.jpg"))))
     }
 
     @Test

@@ -7,10 +7,10 @@ import app.osprey.actions.videoExtensions
 import app.osprey.desktop.filesystem.PathHandle
 import app.osprey.filesystem.FileHandle
 import app.osprey.media.CaptureRead
-import app.osprey.media.MediaDate
-import app.osprey.media.MediaDateSource
 import app.osprey.media.MediaMetadataReader
 import app.osprey.media.PixelBuffer
+import app.osprey.media.readPhotoCaptureDate
+import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Duration
 
@@ -23,11 +23,10 @@ private val TOOLS = listOf("ffmpeg", PROBE_TOOL)
 private fun toolStarts(tool: String): Boolean = processOutput(listOf(tool, "-version"), TOOL_TIMEOUT) != null
 
 /**
- * Real [MediaMetadataReader] for plain Windows/Unix paths: EXIF via `metadata-extractor`
- * ([readExifDateTime]), video-container metadata and frame extraction by shelling to
- * `ffprobe`/`ffmpeg` ([probeVideoCreationTime], [extractVideoFramePng]) — the same two binaries
- * on PATH the POC already required, bundling them is explicitly out of scope (#10). A HEIC photo is decoded
- * by `ffmpeg` too ([decodeHeicPixelBuffer]): `ImageIO` has no reader for it.
+ * Real [MediaMetadataReader] for plain Windows/Unix paths: EXIF via [readPhotoCaptureDate], video-container metadata
+ * and frame extraction by shelling to `ffprobe`/`ffmpeg` ([probeVideoCreationTime], [extractVideoFramePng]) — the
+ * same two binaries on PATH the POC already required, bundling them is explicitly out of scope (#10). A HEIC photo is
+ * decoded by `ffmpeg` too ([decodeHeicPixelBuffer]): `ImageIO` has no reader for it.
  */
 class DesktopMediaMetadataReader(
     private val heicRenderer: HeicRenderer = FfmpegHeicRenderer,
@@ -40,7 +39,7 @@ class DesktopMediaMetadataReader(
     override fun readCaptureDate(entry: FileHandle): CaptureRead {
         val path = entry.path()
         return when (extensionOf(path)) {
-            in imageExtensions -> CaptureRead.Read(readExifDateTime(path)?.let { MediaDate(it, MediaDateSource.EXIF) })
+            in imageExtensions -> readPhotoCaptureDate { Files.newInputStream(path) }
             in videoExtensions -> readVideoDate(path)
             else -> CaptureRead.Read(null)
         }

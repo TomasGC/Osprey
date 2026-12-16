@@ -1,5 +1,6 @@
 package app.osprey.desktop.testing
 
+import app.osprey.media.ExifSamples
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.isRegularFile
@@ -15,6 +16,6 @@ fun ignoresCase(folder: Path): Boolean {
 /** Every file under [root] as `path=content`: a lost, overwritten or oddly named file shows. */
 fun fileTree(root: Path): Set<String> = Files.walk(root).use { paths ->
     paths.filter { it.isRegularFile() }
-        .map { "${root.relativize(it).joinToString("/")}=${Files.readString(it)}" }
+        .map { "${root.relativize(it).joinToString("/")}=${ExifSamples.contentOf(Files.readAllBytes(it))}" }
         .toList().toSet()
 }
