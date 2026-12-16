@@ -17,6 +17,7 @@ import app.osprey.filesystem.FileEntry
 import app.osprey.filesystem.FileHandle
 import app.osprey.filesystem.FileSystemRepository
 import app.osprey.filesystem.failureReason
+import app.osprey.media.ExifSamples
 import app.osprey.settings.InputMode
 import app.osprey.filesystem.FileTimestamps
 import app.osprey.history.contentStateOf
@@ -119,10 +120,10 @@ class AndroidFileSystemRepositoryInstrumentedTest {
     fun aDocumentRemovedAfterItsStartWasReadIsUnreadableInAReorgScan() {
         val output = fs.createFolder(AndroidFileHandle(testRoot!!), "library")
         val year = (output as AndroidFileHandle).documentFile.createDirectory("2021") ?: error("no 2021 folder")
-        seedFile(year, "IMG_20210503_100000.jpg", byteArrayOf(1, 2, 3))
+        seedFile(year, "IMG_20210503_100000.jpg", ExifSamples.photo("abc"))
         val camera = testRoot!!.createDirectory("camera") ?: error("no camera folder")
-        val doc = seedFile(camera, "IMG_20210504_100000.jpg", byteArrayOf(1, 2, 3))
-        seedFile(camera, "IMG_20210505_100000.jpg", byteArrayOf(1, 2, 3, 4))
+        val doc = seedFile(camera, "IMG_20210504_100000.jpg", ExifSamples.photo("abc"))
+        seedFile(camera, "IMG_20210505_100000.jpg", ExifSamples.photo("abcd"))
         val removing = object : FileSystemRepository by fs {
             override fun readRange(entry: FileHandle, offset: Long, length: Int): ByteArray =
                 fs.readRange(entry, offset, length).also {
@@ -191,8 +192,8 @@ class AndroidFileSystemRepositoryInstrumentedTest {
         val root = AndroidFileHandle(testRoot!!)
         val camera = testRoot!!.createDirectory("camera") ?: error("could not create camera")
         val output = fs.createFolder(root, "library")
-        val gone = seedFile(camera, "IMG_20210503_100000.jpg", byteArrayOf(1, 2, 3))
-        seedFile(camera, "IMG_20210504_100000.jpg", byteArrayOf(1, 2, 3, 4))
+        val gone = seedFile(camera, "IMG_20210503_100000.jpg", ExifSamples.photo("abc"))
+        seedFile(camera, "IMG_20210504_100000.jpg", ExifSamples.photo("abcd"))
         val planner = ReorgPlanner(fs, AndroidMediaMetadataReader(context))
         val sources = listOf(ReorgSource(AndroidFileHandle(camera), "Camera", InputMode.MOVE))
         val plan = planner.plan(output, sources)

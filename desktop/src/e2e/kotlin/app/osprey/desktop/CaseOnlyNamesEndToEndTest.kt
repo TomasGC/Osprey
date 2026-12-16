@@ -18,6 +18,7 @@ import app.osprey.filesystem.FileAlreadyExistsException
 import app.osprey.history.FileResult
 import app.osprey.history.openHistory
 import app.osprey.jobs.JobState
+import app.osprey.media.ExifSamples
 import app.osprey.settings.InputMode
 import java.nio.file.Files
 import java.nio.file.Path
@@ -60,7 +61,7 @@ class CaseOnlyNamesEndToEndTest : TimedTest() {
     private fun file(relative: String, content: String): Path {
         val path = library.resolve(relative)
         Files.createDirectories(path.parent)
-        return Files.writeString(path, content)
+        return Files.write(path, ExifSamples.photo(content))
     }
 
     private fun tree(): Set<String> = fileTree(library)
@@ -164,7 +165,7 @@ class CaseOnlyNamesEndToEndTest : TimedTest() {
     fun `Reorg keeps both of two names`() {
         val camera = Files.createDirectory(root.resolve("Camera"))
         file("2019/IMG_20191231_235930.JPG", "library")
-        Files.writeString(camera.resolve("IMG_20191231_235930.jpg"), "input")
+        Files.write(camera.resolve("IMG_20191231_235930.jpg"), ExifSamples.photo("input"))
         val planner = ReorgPlanner(DesktopFileSystemRepository(), DesktopMediaMetadataReader())
         val output = PathHandle(library)
 

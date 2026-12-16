@@ -33,6 +33,7 @@ import org.junit.Test
 
 private const val WAIT_SECONDS = 60L
 private const val GONE = "gone_20210503_100000.jpg"
+private const val DAMAGED_NAMED_BY_DATE = "IMG_20210504_100000.jpg"
 
 /**
  * A file a scan cannot read is told to the person: in the real app, for Visual Dupes and Dates (#87, #192), and in a
@@ -119,6 +120,31 @@ class UnreadableFilesEndToEndTest : TimedTest() {
         waitForIdle()
 
         onNodeWithText("2021/$GONE: FAILED: could not be read").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a damaged photo is listed by a Dates scan and not dated from its name`() = runComposeUiTest {
+        file(DAMAGED_NAMED_BY_DATE)
+        val state = AppState(
+            DesktopFileSystemRepository(),
+            uprightDesktopMediaMetadataReader(),
+            FakeSettingsStore(),
+            history = openHistory(historyDir),
+        )
+        state.openLibrary(library)
+        state.selectedTab = ActionTab.DATES
+        setContent { OspreyApp(state) }
+
+        onNodeWithText("Scan").performClick()
+        runBlocking {
+            withTimeout(TimeUnit.SECONDS.toMillis(WAIT_SECONDS)) {
+                state.jobs.entries.first { all -> all.isNotEmpty() && all.all { it.state is JobState.Finished } }
+            }
+        }
+        waitForIdle()
+
+        onNodeWithText("count=0  fixed_meta=0  fixed_filename=0  unfixable=0  unreadable=1").assertIsDisplayed()
+        onNodeWithText("UNREADABLE $DAMAGED_NAMED_BY_DATE", substring = true).assertIsDisplayed()
     }
 
     @Test

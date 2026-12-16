@@ -19,11 +19,13 @@ import app.osprey.desktop.testing.TimedTest
 import app.osprey.filesystem.FileHandle
 import app.osprey.filesystem.FileSystemRepository
 import app.osprey.jobs.NoJobControl
+import app.osprey.media.ExifSamples
 import app.osprey.settings.InputMode
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -61,9 +63,9 @@ class EndToEndRealTest : TimedTest() {
         // A messy year folder: a nested month folder, sync-suffix noise, a byte-identical
         // duplicate, and a filename-dateable image with no EXIF -- one real file per concern.
         val monthDir = Files.createDirectory(yearDir.resolve("06"))
-        Files.write(monthDir.resolve("download_20160828_193034.jpeg"), "nested original".toByteArray())
-        Files.write(yearDir.resolve("photo (2).jpg"), "dup content".toByteArray())
-        Files.write(yearDir.resolve("photo (3).jpg"), "dup content".toByteArray())
+        Files.write(monthDir.resolve("download_20160828_193034.jpeg"), ExifSamples.photo("nested original"))
+        Files.write(yearDir.resolve("photo (2).jpg"), ExifSamples.photo("dup content"))
+        Files.write(yearDir.resolve("photo (3).jpg"), ExifSamples.photo("dup content"))
 
         val root = PathHandle(yearDir)
 
@@ -105,7 +107,7 @@ class EndToEndRealTest : TimedTest() {
 
     @Test
     fun `rename strips a copy suffix in capitals from a real file`() {
-        Files.write(yearDir.resolve("photo - COPY.jpg"), "a".toByteArray())
+        Files.write(yearDir.resolve("photo - COPY.jpg"), ExifSamples.photo("a"))
         val planner = RenamePlanner(fs)
 
         planner.apply(planner.plan(PathHandle(yearDir)))
@@ -115,7 +117,7 @@ class EndToEndRealTest : TimedTest() {
 
     @Test
     fun `rename strips a French copy suffix from a real file`() {
-        Files.write(yearDir.resolve("photo - Copie.jpg"), "a".toByteArray())
+        Files.write(yearDir.resolve("photo - Copie.jpg"), ExifSamples.photo("a"))
         val planner = RenamePlanner(fs)
 
         planner.apply(planner.plan(PathHandle(yearDir)))
@@ -126,16 +128,16 @@ class EndToEndRealTest : TimedTest() {
     @Test
     fun `reorg gathers inputs and refiles the output by filename date, and a second run plans nothing`() {
         // Output (the library): a misfiled image, an undated one, and a Trash folder that must never be entered.
-        Files.write(yearDir.resolve("IMG_20190101_000100.jpg"), "b".toByteArray())
-        Files.write(yearDir.resolve("mystery.jpg"), "c".toByteArray())
+        Files.write(yearDir.resolve("IMG_20190101_000100.jpg"), ExifSamples.photo("b"))
+        Files.write(yearDir.resolve("mystery.jpg"), ExifSamples.photo("c"))
         Files.createDirectories(libraryDir.resolve("Trash").resolve("2015").resolve("Dedupe"))
-        Files.write(trashedFile, "e".toByteArray())
+        Files.write(trashedFile, ExifSamples.photo("e"))
         // Two inputs: one copied, one moved; the second holds a duplicate of the first's content.
         val camera = Files.createDirectory(tempInput("Camera"))
         val whatsapp = Files.createDirectory(tempInput("WhatsApp"))
-        Files.write(camera.resolve("IMG_20160828_193034.jpg"), "a".toByteArray())
-        Files.write(whatsapp.resolve("IMG_20170425_152602.jpg"), "d".toByteArray())
-        Files.write(whatsapp.resolve("IMG_20160828_193034_copy.jpg"), "a".toByteArray())
+        Files.write(camera.resolve("IMG_20160828_193034.jpg"), ExifSamples.photo("a"))
+        Files.write(whatsapp.resolve("IMG_20170425_152602.jpg"), ExifSamples.photo("d"))
+        Files.write(whatsapp.resolve("IMG_20160828_193034_copy.jpg"), ExifSamples.photo("a"))
 
         val output = PathHandle(libraryDir)
         val sources = listOf(
@@ -177,8 +179,8 @@ class EndToEndRealTest : TimedTest() {
     /** A Move input file with the same bytes as a library file, planned for the user to settle. */
     private fun settled(keepInput: Boolean, keepLibrary: Boolean): Pair<Path, ReorgResult> {
         val camera = Files.createDirectory(tempInput("Camera"))
-        Files.write(Files.createDirectory(libraryDir.resolve("2018")).resolve(libraryName), "a".toByteArray())
-        Files.write(camera.resolve(inputName), "a".toByteArray())
+        Files.write(Files.createDirectory(libraryDir.resolve("2018")).resolve(libraryName), ExifSamples.photo("a"))
+        Files.write(camera.resolve(inputName), ExifSamples.photo("a"))
         val output = PathHandle(libraryDir)
         val planner = ReorgPlanner(fs, mediaMetadataReader)
         val plan = planner.plan(output, moveFrom(camera))
@@ -191,7 +193,7 @@ class EndToEndRealTest : TimedTest() {
     @Test
     fun `a Move interrupted after the check is offered again and setting the input aside cleans the folder`() {
         val camera = Files.createDirectory(tempInput("Camera"))
-        Files.write(camera.resolve(inputName), "a".toByteArray())
+        Files.write(camera.resolve(inputName), ExifSamples.photo("a"))
         val output = PathHandle(libraryDir)
         val interrupted = ReorgPlanner(FailsToRemove(fs, inputName), mediaMetadataReader)
         val first = interrupted.apply(interrupted.plan(output, moveFrom(camera)), output)
@@ -210,7 +212,7 @@ class EndToEndRealTest : TimedTest() {
         assertEquals(1, result.trashed)
         assertEquals(emptyList<Any>(), result.failures)
         assertEquals(0, Files.list(camera).use { it.count() }.toInt())
-        assertEquals("a", Files.readString(libraryDir.resolve("2018").resolve(inputName)))
+        assertArrayEquals(ExifSamples.photo("a"), Files.readAllBytes(libraryDir.resolve("2018").resolve(inputName)))
         assertTrue(Files.exists(reorgTrash().resolve(inputName)))
         val again = planner.plan(output, moveFrom(camera))
         assertEquals(emptyList<Any>(), again.items + again.duplicates)
@@ -268,7 +270,7 @@ class EndToEndRealTest : TimedTest() {
         val restore = restorer.restore(output, restorer.plan(output, entries))
 
         assertEquals(1, restore.restored)
-        assertEquals("a", Files.readString(libraryDir.resolve("2018").resolve(inputName)))
+        assertArrayEquals(ExifSamples.photo("a"), Files.readAllBytes(libraryDir.resolve("2018").resolve(inputName)))
         assertTrue(Files.exists(libraryDir.resolve("2018").resolve(libraryName)))
         assertFalse("the emptied year folder is pruned", Files.exists(libraryDir.resolve("Trash").resolve("2018")))
     }
@@ -276,8 +278,8 @@ class EndToEndRealTest : TimedTest() {
     @Test
     fun `a Copy input with the same content as a library file is still skipped without a question`() {
         val camera = Files.createDirectory(tempInput("Camera"))
-        Files.write(Files.createDirectory(libraryDir.resolve("2018")).resolve(libraryName), "a".toByteArray())
-        Files.write(camera.resolve(inputName), "a".toByteArray())
+        Files.write(Files.createDirectory(libraryDir.resolve("2018")).resolve(libraryName), ExifSamples.photo("a"))
+        Files.write(camera.resolve(inputName), ExifSamples.photo("a"))
 
         val plan = ReorgPlanner(fs, mediaMetadataReader).plan(
             PathHandle(libraryDir), listOf(ReorgSource(PathHandle(camera), "Camera", InputMode.COPY)),

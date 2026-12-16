@@ -18,6 +18,8 @@ kotlin {
 
 dependencies {
     implementation(libs.kotlinx.coroutines.core)
+    // The one reading of a photo's capture date, shared by both apps (#209).
+    implementation(libs.metadata.extractor)
 
     testFixturesImplementation(libs.junit)
     testImplementation(libs.junit)

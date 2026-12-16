@@ -3,6 +3,7 @@ package app.osprey.desktop.media
 import app.osprey.desktop.filesystem.PathHandle
 import app.osprey.desktop.testing.TimedTest
 import app.osprey.media.CaptureRead
+import app.osprey.media.ExifSamples
 import app.osprey.media.MediaDate
 import app.osprey.media.MediaDateSource
 import app.osprey.media.utcToLocal
@@ -76,10 +77,10 @@ class DesktopMediaMetadataReaderTest : TimedTest() {
     }
 
     @Test
-    fun `an image that cannot be read has no capture date and no frame`() {
+    fun `an image that cannot be read has a failed reading and no frame`() {
         val broken = file("broken.JPG")
 
-        assertEquals(CaptureRead.Read(null), reader.readCaptureDate(broken))
+        assertEquals(CaptureRead.Failed, reader.readCaptureDate(broken))
         assertNull(reader.decodeFrame(broken, maxSide = null))
     }
 
@@ -144,6 +145,8 @@ class DesktopMediaMetadataReaderTest : TimedTest() {
     fun `a photo never waits for ffprobe`() {
         val reader = probing(null, ffprobeStarts = false)
 
-        assertEquals(CaptureRead.Read(null), reader.readCaptureDate(file("a.jpg")))
+        val photo = PathHandle(Files.write(tempDir.resolve("a.jpg"), ExifSamples.jpeg()))
+
+        assertEquals(CaptureRead.Read(null), reader.readCaptureDate(photo))
     }
 }
