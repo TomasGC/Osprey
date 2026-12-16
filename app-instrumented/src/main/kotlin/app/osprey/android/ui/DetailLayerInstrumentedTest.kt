@@ -15,7 +15,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.osprey.filesystem.FileHandle
-import app.osprey.media.MediaDate
+import app.osprey.media.CaptureRead
 import app.osprey.media.MediaMetadataReader
 import app.osprey.media.PhotoRegion
 import app.osprey.media.PhotoSize
@@ -58,7 +58,7 @@ class DetailLayerInstrumentedTest {
     private val requests = CopyOnWriteArrayList<Pair<PhotoRegion, Int>>()
 
     private val reader = object : MediaMetadataReader {
-        override fun captureDateTime(entry: FileHandle): MediaDate? = null
+        override fun readCaptureDate(entry: FileHandle): CaptureRead = CaptureRead.Read(null)
 
         override fun decodeFrame(entry: FileHandle, maxSide: Int?) =
             PixelBuffer(BASE_WIDTH, BASE_HEIGHT, IntArray(BASE_WIDTH * BASE_HEIGHT) { BASE_COLOR })

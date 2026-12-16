@@ -6,6 +6,7 @@ import app.osprey.desktop.filesystem.DesktopFileSystemRepository
 import app.osprey.desktop.filesystem.PathHandle
 import app.osprey.desktop.testing.TimedTest
 import app.osprey.fixtures.Photos
+import app.osprey.media.CaptureRead
 import app.osprey.media.MediaDateSource
 import app.osprey.media.utcToLocal
 import java.awt.image.BufferedImage
@@ -76,16 +77,16 @@ class DesktopMediaMetadataReaderIntegrationRealTest : TimedTest() {
     }
 
     @Test
-    fun `captureDateTime returns null for a real image with no EXIF`() {
-        assertNull(reader.captureDateTime(PathHandle(realPlainJpeg())))
+    fun `readCaptureDate finds no date for a real image with no EXIF`() {
+        assertEquals(CaptureRead.Read(null), reader.readCaptureDate(PathHandle(realPlainJpeg())))
     }
 
     @Test
-    fun `captureDateTime returns null for a non-image file`() {
+    fun `readCaptureDate finds no date for a non-image file`() {
         val path = tempDir.resolve("fake.jpg")
         Files.write(path, "not actually a jpeg".toByteArray())
 
-        assertNull(reader.captureDateTime(PathHandle(path)))
+        assertEquals(CaptureRead.Read(null), reader.readCaptureDate(PathHandle(path)))
     }
 
     @Test
@@ -97,8 +98,8 @@ class DesktopMediaMetadataReaderIntegrationRealTest : TimedTest() {
     }
 
     @Test
-    fun `captureDateTime returns null for a missing file`() {
-        assertNull(reader.captureDateTime(PathHandle(tempDir.resolve("missing.jpg"))))
+    fun `readCaptureDate finds no date for a missing file`() {
+        assertEquals(CaptureRead.Read(null), reader.readCaptureDate(PathHandle(tempDir.resolve("missing.jpg"))))
     }
 
     @Test
@@ -111,11 +112,11 @@ class DesktopMediaMetadataReaderIntegrationRealTest : TimedTest() {
     }
 
     @Test
-    fun `captureDateTime reads the real container creation_time via ffprobe`() {
+    fun `readCaptureDate reads the real container creation_time via ffprobe`() {
         Assume.assumeTrue("ffmpeg/ffprobe not on PATH", isToolOnPath("ffmpeg") && isToolOnPath("ffprobe"))
         val video = generateTestVideo("clip.mp4", creationTime = "2020-05-01T10:30:00.000000Z")
 
-        val date = reader.captureDateTime(PathHandle(video))
+        val date = (reader.readCaptureDate(PathHandle(video)) as CaptureRead.Read).date
 
         // The container time is UTC, so it comes back as this machine's local time.
         assertEquals(utcToLocal(LocalDateTime.of(2020, 5, 1, 10, 30, 0)), date?.dateTime)
@@ -174,22 +175,22 @@ class DesktopMediaMetadataReaderIntegrationRealTest : TimedTest() {
     }
 
     @Test
-    fun `captureDateTime reads the creation_time of a real phone video`() {
+    fun `readCaptureDate reads the creation_time of a real phone video`() {
         Assume.assumeTrue("ffprobe not on PATH", isToolOnPath("ffprobe"))
         val video = Photos.mp4(Photos.need()).single { it.fileName.toString() == "20190629_151754.mp4" }
 
-        val date = reader.captureDateTime(PathHandle(video))
+        val date = (reader.readCaptureDate(PathHandle(video)) as CaptureRead.Read).date
 
         assertEquals(utcToLocal(LocalDateTime.of(2019, 6, 29, 13, 18, 11)), date?.dateTime)
         assertEquals(MediaDateSource.VIDEO_METADATA, date?.source)
     }
 
     @Test
-    fun `captureDateTime finds no date in a real WhatsApp video`() {
+    fun `readCaptureDate finds no date in a real WhatsApp video`() {
         Assume.assumeTrue("ffprobe not on PATH", isToolOnPath("ffprobe"))
         val video = Photos.mp4(Photos.need()).single { it.fileName.toString() == "VID-20180314-WA0073.mp4" }
 
-        val date = reader.captureDateTime(PathHandle(video))
+        val date = (reader.readCaptureDate(PathHandle(video)) as CaptureRead.Read).date
 
         assertTrue("a WhatsApp video carries no creation time: $date", date == null || date.dateTime.year < 1970)
     }

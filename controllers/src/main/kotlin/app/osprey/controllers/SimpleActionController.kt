@@ -9,8 +9,8 @@ import app.osprey.jobs.JobOutcome
 import app.osprey.jobs.JobQueue
 import app.osprey.jobs.appliedSuffix
 import app.osprey.jobs.applyOutcome
+import app.osprey.jobs.recordNotRead
 import app.osprey.jobs.recordRetryGaps
-import app.osprey.jobs.recordUnreadable
 import app.osprey.jobs.retryCounts
 import app.osprey.jobs.scopedName
 import app.osprey.jobs.underFolder
@@ -56,11 +56,11 @@ class SimpleActionController<Plan>(
                 state.lines = result.lines
                 state.summary = result.summary
                 state.applyEnabled = result.count > 0
-                control.underFolder(scope).recordUnreadable(result.unreadable)
+                val notRead = control.underFolder(scope).recordNotRead(result.unreadable, result.missingTool)
                 JobOutcome(
                     "$label scan: ${result.summary.trim()}",
                     lines = result.lines,
-                    failures = result.unreadable.size,
+                    failures = notRead,
                 )
             }
         }
@@ -106,7 +106,7 @@ class SimpleActionController<Plan>(
             val result = scan(yearDir, control)
             val plan = result.plan
             if (control.shouldStop()) return@enqueue JobOutcome("$label retry: stopped", stopped = true)
-            placed.recordRetryGaps(failed, filter.names(plan), result.unreadable)
+            placed.recordRetryGaps(failed, filter.names(plan), result.unreadable, result.missingTool)
             val todo = filter.only(plan, failed)
             val applied = if (filter.names(todo).isEmpty()) 0 else apply(yearDir, todo, placed)
             val stopped = control.shouldStop()

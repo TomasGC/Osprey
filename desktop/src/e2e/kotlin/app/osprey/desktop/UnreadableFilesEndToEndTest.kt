@@ -16,7 +16,7 @@ import app.osprey.desktop.ui.openFromSidebar
 import app.osprey.filesystem.FileHandle
 import app.osprey.history.openHistory
 import app.osprey.jobs.JobState
-import app.osprey.media.MediaDate
+import app.osprey.media.CaptureRead
 import app.osprey.media.MediaMetadataReader
 import app.osprey.navigation.HISTORY_LABEL
 import java.nio.file.Files
@@ -93,9 +93,9 @@ class UnreadableFilesEndToEndTest : TimedTest() {
         val real = uprightDesktopMediaMetadataReader()
         // What another app does: the photo leaves between the listing and the reading of its date.
         val reader = object : MediaMetadataReader by real {
-            override fun captureDateTime(entry: FileHandle): MediaDate? {
+            override fun readCaptureDate(entry: FileHandle): CaptureRead {
                 Files.deleteIfExists(gone)
-                return real.captureDateTime(entry)
+                return real.readCaptureDate(entry)
             }
         }
         val state =

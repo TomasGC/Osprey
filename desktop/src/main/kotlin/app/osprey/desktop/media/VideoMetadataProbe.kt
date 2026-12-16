@@ -1,5 +1,8 @@
 package app.osprey.desktop.media
 
+import app.osprey.media.CaptureRead
+import app.osprey.media.MediaDate
+import app.osprey.media.MediaDateSource
 import app.osprey.media.utcToLocal
 import java.nio.file.Path
 import java.time.Duration
@@ -11,13 +14,22 @@ private const val FFPROBE_TIMEOUT_SECONDS = 30L
 private val FFPROBE_TIMEOUT: Duration = Duration.ofSeconds(FFPROBE_TIMEOUT_SECONDS)
 
 /**
- * `ffprobe`'s container `creation_time` for [path], converted from UTC to this machine's local
- * time, or null if `ffprobe` isn't on PATH, times out, fails, or the tag is absent/unparseable —
- * video actions degrade gracefully rather than crashing, same as the POC's `video_datetime`
- * (which, unlike this, read the UTC clock value as local time).
+ * Asks `ffprobe` for the container `creation_time` of the video at [path] and converts it from UTC to this machine's
+ * local time (the POC's `video_datetime` read the UTC clock value as local time). A video with no such tag, or an
+ * unparseable one, was read and holds no date. The reading failed when `ffprobe` cannot be started, times out or
+ * refuses the file (#194).
  */
-fun probeVideoCreationTime(path: Path, timeout: Duration = FFPROBE_TIMEOUT): LocalDateTime? {
-    val json = runFfprobe(path, timeout) ?: return null
+fun probeVideoCreationTime(
+    path: Path,
+    timeout: Duration = FFPROBE_TIMEOUT,
+    run: (command: List<String>, timeout: Duration) -> ByteArray? = ::processOutput,
+): CaptureRead {
+    val command = listOf("ffprobe", "-v", "quiet", "-print_format", "json", "-show_format", path.toString())
+    val json = run(command, timeout) ?: return CaptureRead.Failed
+    return CaptureRead.Read(creationTime(json.toString(Charsets.UTF_8)))
+}
+
+private fun creationTime(json: String): MediaDate? {
     val raw = JSONObject(json)
         .optJSONObject("format")
         ?.optJSONObject("tags")
@@ -25,13 +37,8 @@ fun probeVideoCreationTime(path: Path, timeout: Duration = FFPROBE_TIMEOUT): Loc
         ?.takeIf { it.isNotEmpty() }
         ?: return null
     return try {
-        utcToLocal(LocalDateTime.parse(raw.removeSuffix("Z")))
+        MediaDate(utcToLocal(LocalDateTime.parse(raw.removeSuffix("Z"))), MediaDateSource.VIDEO_METADATA)
     } catch (e: DateTimeParseException) {
         null
     }
 }
-
-private fun runFfprobe(path: Path, timeout: Duration): String? = processOutput(
-    listOf("ffprobe", "-v", "quiet", "-print_format", "json", "-show_format", path.toString()),
-    timeout,
-)?.toString(Charsets.UTF_8)

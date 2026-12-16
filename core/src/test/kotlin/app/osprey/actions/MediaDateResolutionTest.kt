@@ -1,6 +1,8 @@
 package app.osprey.actions
 
 import app.osprey.filesystem.FakeFileSystemRepository
+import app.osprey.filesystem.FileHandle
+import app.osprey.media.CaptureRead
 import app.osprey.media.FakeMediaMetadataReader
 import app.osprey.media.MediaDate
 import app.osprey.media.MediaDateSource
@@ -23,7 +25,7 @@ class MediaDateResolutionTest {
         val reader = FakeMediaMetadataReader()
         val entry = fs.addFile(fs.root, name)
         reader.setCaptureDateTime(entry, MediaDate(utcToLocal(UTC, ZONE), source))
-        return resolveMediaDate(entry, name, reader, ZONE)
+        return resolveMediaDate(reader.dateOf(entry), name, ZONE)
     }
 
     private fun assertNameWins(name: String, expected: LocalDateTime) =
@@ -158,7 +160,7 @@ class MediaDateResolutionTest {
         val tokyo = ZoneId.of("Asia/Tokyo")
         reader.setCaptureDateTime(entry, MediaDate(utcToLocal(UTC, tokyo), MediaDateSource.VIDEO_METADATA))
 
-        val resolved = resolveMediaDate(entry, name, reader, tokyo)
+        val resolved = resolveMediaDate(reader.dateOf(entry), name, tokyo)
 
         assertEquals(MediaDate(LocalDateTime.of(2020, 7, 10, 11, 0, 0), MediaDateSource.FILENAME), resolved)
     }
@@ -175,7 +177,7 @@ class MediaDateResolutionTest {
             val reader = FakeMediaMetadataReader()
             reader.setCaptureDateTime(entry, MediaDate(utcToLocal(utc, ZONE), MediaDateSource.VIDEO_METADATA))
 
-            assertEquals(MediaDate(shot, MediaDateSource.FILENAME), resolveMediaDate(entry, name, reader, ZONE))
+            assertEquals(MediaDate(shot, MediaDateSource.FILENAME), resolveMediaDate(reader.dateOf(entry), name, ZONE))
         }
     }
 
@@ -194,7 +196,7 @@ class MediaDateResolutionTest {
         val tokyo = ZoneId.of("Asia/Tokyo")
         reader.setCaptureDateTime(entry, MediaDate(utcToLocal(UTC, tokyo), MediaDateSource.VIDEO_METADATA))
 
-        val resolved = resolveMediaDate(entry, name, reader, tokyo)
+        val resolved = resolveMediaDate(reader.dateOf(entry), name, tokyo)
 
         assertEquals(MediaDate(LocalDateTime.of(2020, 7, 10, 11, 0, 0), MediaDateSource.FILENAME), resolved)
     }
@@ -205,8 +207,10 @@ class MediaDateResolutionTest {
         val name = "VID_20200710_110000.mp4"
         val entry = fs.addFile(fs.root, name)
 
-        val resolved = resolveMediaDate(entry, name, FakeMediaMetadataReader(), ZONE)
+        val resolved = resolveMediaDate(null, name, ZONE)
 
         assertEquals(MediaDate(LocalDateTime.of(2020, 7, 10, 11, 0, 0), MediaDateSource.FILENAME), resolved)
     }
 }
+
+private fun FakeMediaMetadataReader.dateOf(entry: FileHandle) = (readCaptureDate(entry) as CaptureRead.Read).date

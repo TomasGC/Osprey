@@ -2,6 +2,10 @@ package app.osprey.desktop.media
 
 import app.osprey.desktop.filesystem.PathHandle
 import app.osprey.desktop.testing.TimedTest
+import app.osprey.media.CaptureRead
+import app.osprey.media.MediaDate
+import app.osprey.media.MediaDateSource
+import app.osprey.media.utcToLocal
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -11,6 +15,7 @@ import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.LocalDateTime
 import javax.imageio.ImageIO
 
 class DesktopMediaMetadataReaderTest : TimedTest() {
@@ -32,7 +37,7 @@ class DesktopMediaMetadataReaderTest : TimedTest() {
 
     @Test
     fun `a file that is neither an image nor a video has no capture date`() {
-        assertNull(reader.captureDateTime(file("notes.txt")))
+        assertEquals(CaptureRead.Read(null), reader.readCaptureDate(file("notes.txt")))
     }
 
     @Test
@@ -74,7 +79,7 @@ class DesktopMediaMetadataReaderTest : TimedTest() {
     fun `an image that cannot be read has no capture date and no frame`() {
         val broken = file("broken.JPG")
 
-        assertNull(reader.captureDateTime(broken))
+        assertEquals(CaptureRead.Read(null), reader.readCaptureDate(broken))
         assertNull(reader.decodeFrame(broken, maxSide = null))
     }
 
@@ -103,5 +108,42 @@ class DesktopMediaMetadataReaderTest : TimedTest() {
 
             assertEquals(absent, "ffmpeg or ffprobe not found", reader.missingTool())
         }
+    }
+
+    private fun probing(output: String?, ffprobeStarts: Boolean = true) = DesktopMediaMetadataReader(
+        starts = { ffprobeStarts },
+        runProbe = { _, _ -> output?.toByteArray() },
+    )
+
+    @Test
+    fun `a video without ffprobe says which tool is missing`() {
+        val reader = probing(null, ffprobeStarts = false)
+
+        assertEquals(CaptureRead.ToolMissing("ffprobe"), reader.readCaptureDate(file("a.mp4")))
+    }
+
+    @Test
+    fun `a video that ffprobe cannot read has a failed reading`() {
+        assertEquals(CaptureRead.Failed, probing(null).readCaptureDate(file("a.mp4")))
+    }
+
+    @Test
+    fun `the creation time ffprobe answers is the date, in local time`() {
+        val json = """{"format":{"tags":{"creation_time":"2019-06-15T10:00:00.000000Z"}}}"""
+        val expected = MediaDate(utcToLocal(LocalDateTime.of(2019, 6, 15, 10, 0)), MediaDateSource.VIDEO_METADATA)
+
+        assertEquals(CaptureRead.Read(expected), probing(json).readCaptureDate(file("a.mp4")))
+    }
+
+    @Test
+    fun `a video with no creation time was read and holds no date`() {
+        assertEquals(CaptureRead.Read(null), probing("""{"format":{}}""").readCaptureDate(file("a.mp4")))
+    }
+
+    @Test
+    fun `a photo never waits for ffprobe`() {
+        val reader = probing(null, ffprobeStarts = false)
+
+        assertEquals(CaptureRead.Read(null), reader.readCaptureDate(file("a.jpg")))
     }
 }

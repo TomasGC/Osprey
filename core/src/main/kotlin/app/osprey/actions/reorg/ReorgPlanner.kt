@@ -1,6 +1,8 @@
 package app.osprey.actions.reorg
 
 import app.osprey.actions.DateResolution
+import app.osprey.actions.MissingToolCollector
+import app.osprey.actions.logLinesOf
 import app.osprey.actions.resolveDate
 import app.osprey.filesystem.FileEntry
 import app.osprey.filesystem.FileHandle
@@ -50,11 +52,16 @@ class ReorgPlanner(
         val duplicates = mutableListOf<ReorgDuplicate>()
         val undated = mutableListOf<String>()
         val unreadable = mutableListOf<String>()
+        val waiting = MissingToolCollector()
 
         control.forEachUntilStopped(visits, Visit::label) { visit ->
             val resolution = resolve(visit.file.entry)
             if (resolution == DateResolution.Unreadable) {
                 unreadable += visit.label
+                return@forEachUntilStopped
+            }
+            if (resolution is DateResolution.ToolMissing) {
+                waiting.add(resolution.tool, visit.label)
                 return@forEachUntilStopped
             }
             val year = resolution.dateTime?.year
@@ -87,7 +94,7 @@ class ReorgPlanner(
         }
         settleUnhashable(known, visits.associate { it.file.entry.handle to it.label }, items, unreadable)
         val unreachable = sources.filter { it.folder == null }.map { it.label }
-        return ReorgPlan(items, alreadyInOutput, duplicates, undated, unreachable, unreadable)
+        return ReorgPlan(items, alreadyInOutput, duplicates, undated, unreachable, unreadable, waiting.result())
     }
 
     private fun resolve(entry: FileEntry): DateResolution =
@@ -121,6 +128,7 @@ class ReorgPlanner(
         }
         plan.alreadyInOutput.forEach { log("  SKIP $it  (content already in the output)") }
         plan.undated.forEach { log("  UNDATED $it") }
+        logLinesOf(plan.missingTool).forEach(log)
         plan.unreadable.forEach { log("  UNREADABLE $it") }
         plan.unreachable.forEach { log("  UNREACHABLE $it  (not granted or not found, skipped)") }
         return plan.items.size

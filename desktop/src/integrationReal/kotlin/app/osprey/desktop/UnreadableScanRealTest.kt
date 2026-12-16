@@ -9,7 +9,7 @@ import app.osprey.desktop.filesystem.PathHandle
 import app.osprey.desktop.media.uprightDesktopMediaMetadataReader
 import app.osprey.desktop.testing.TimedTest
 import app.osprey.filesystem.FileHandle
-import app.osprey.media.MediaDate
+import app.osprey.media.CaptureRead
 import app.osprey.media.MediaMetadataReader
 import app.osprey.settings.InputMode
 import java.nio.file.Files
@@ -19,7 +19,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 
-private val DAMAGED = listOf("a.jpg", "b.heic", "c.mp4")
+private const val DAMAGED_VIDEO = "c.mp4"
+private val DAMAGED_PHOTOS = listOf("a.jpg", "b.heic")
+private val DAMAGED = DAMAGED_PHOTOS + DAMAGED_VIDEO
 
 /** Where "cannot be read" stops, on a real disk with the real readers (#192). */
 class UnreadableScanRealTest : TimedTest() {
@@ -41,7 +43,7 @@ class UnreadableScanRealTest : TimedTest() {
     }
 
     @Test
-    fun `damaged photos and videos that can be opened are not unreadable`() {
+    fun `a damaged photo that opens has no date, a damaged video that ffprobe refuses is unreadable`() {
         DAMAGED.forEach { Files.writeString(camera.resolve(it), "not media") }
         val library = Files.createDirectory(root.resolve("library"))
 
@@ -50,12 +52,12 @@ class UnreadableScanRealTest : TimedTest() {
         val reorg = ReorgPlanner(fs, reader)
             .plan(PathHandle(library), listOf(ReorgSource(PathHandle(camera), "Camera", InputMode.COPY)))
 
-        assertEquals(DAMAGED.toSet(), dates.unfixable.map { it.name }.toSet())
-        assertEquals(DAMAGED.toSet(), standardize.unfixable.map { it.name }.toSet())
-        assertEquals(DAMAGED.map { "Camera/$it" }.toSet(), reorg.undated.toSet())
-        assertEquals(emptyList<String>(), dates.unreadable.map { it.name })
-        assertEquals(emptyList<String>(), standardize.unreadable.map { it.name })
-        assertEquals(emptyList<String>(), reorg.unreadable)
+        assertEquals(DAMAGED_PHOTOS.toSet(), dates.unfixable.map { it.name }.toSet())
+        assertEquals(DAMAGED_PHOTOS.toSet(), standardize.unfixable.map { it.name }.toSet())
+        assertEquals(DAMAGED_PHOTOS.map { "Camera/$it" }.toSet(), reorg.undated.toSet())
+        assertEquals(listOf(DAMAGED_VIDEO), dates.unreadable.map { it.name })
+        assertEquals(listOf(DAMAGED_VIDEO), standardize.unreadable.map { it.name })
+        assertEquals(listOf("Camera/$DAMAGED_VIDEO"), reorg.unreadable)
     }
 
     @Test
@@ -63,9 +65,9 @@ class UnreadableScanRealTest : TimedTest() {
         val names = listOf("IMG_20210503_100000.jpg", "VID_20210503_100000.mp4")
         names.forEach { Files.writeString(camera.resolve(it), "not media") }
         val removing = object : MediaMetadataReader by reader {
-            override fun captureDateTime(entry: FileHandle): MediaDate? {
+            override fun readCaptureDate(entry: FileHandle): CaptureRead {
                 Files.deleteIfExists((entry as PathHandle).path)
-                return reader.captureDateTime(entry)
+                return reader.readCaptureDate(entry)
             }
         }
 

@@ -1,5 +1,6 @@
 package app.osprey.actions.reorg
 
+import app.osprey.actions.MissingTool
 /**
  * The result of [ReorgPlanner.plan]: nothing has moved yet.
  *
@@ -18,4 +19,5 @@ data class ReorgPlan(
     val undated: List<String>,
     val unreachable: List<String>,
     val unreadable: List<String> = emptyList(),
+    val missingTool: MissingTool? = null,
 )

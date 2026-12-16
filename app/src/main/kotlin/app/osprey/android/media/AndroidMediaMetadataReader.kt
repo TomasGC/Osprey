@@ -7,6 +7,7 @@ import app.osprey.actions.splitStemAndSuffix
 import app.osprey.actions.videoExtensions
 import app.osprey.android.filesystem.AndroidFileHandle
 import app.osprey.filesystem.FileHandle
+import app.osprey.media.CaptureRead
 import app.osprey.media.MediaDate
 import app.osprey.media.MediaDateSource
 import app.osprey.media.MediaMetadataReader
@@ -24,7 +25,9 @@ import app.osprey.media.PixelBuffer
  */
 class AndroidMediaMetadataReader(private val context: Context) : MediaMetadataReader {
 
-    override fun captureDateTime(entry: FileHandle): MediaDate? {
+    override fun readCaptureDate(entry: FileHandle): CaptureRead = CaptureRead.Read(captureDate(entry))
+
+    private fun captureDate(entry: FileHandle): MediaDate? {
         val doc = entry.documentFile()
         return when (extensionOf(doc.name)) {
             in imageExtensions -> readExifDateTime(context, doc.uri)?.let { MediaDate(it, MediaDateSource.EXIF) }

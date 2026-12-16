@@ -9,8 +9,8 @@ import app.osprey.history.FileRecord
 import app.osprey.history.FileResult
 import app.osprey.history.InMemoryJobHistoryStore
 import app.osprey.history.RunState
+import app.osprey.media.CaptureRead
 import app.osprey.media.FakeMediaMetadataReader
-import app.osprey.media.MediaDate
 import app.osprey.media.MediaMetadataReader
 import app.osprey.settings.InputMode
 import java.io.IOException
@@ -65,9 +65,9 @@ class ReorgUnreadableControllerTest {
         val jobs = immediateJobQueue(history)
         // Stop pressed while the first file is read: one unreadable file is already known to the scan.
         val pressingStop = object : MediaMetadataReader by FakeMediaMetadataReader() {
-            override fun captureDateTime(entry: FileHandle): MediaDate? {
+            override fun readCaptureDate(entry: FileHandle): CaptureRead {
                 jobs.stop(jobs.entries.value.last().id)
-                return null
+                return CaptureRead.Read(null)
             }
         }
         val stopping = ReorgController(

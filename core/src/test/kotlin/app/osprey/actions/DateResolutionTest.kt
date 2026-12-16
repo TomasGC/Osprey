@@ -4,6 +4,7 @@ import app.osprey.filesystem.FakeFileSystemRepository
 import app.osprey.filesystem.FaultyFileSystemRepository
 import app.osprey.filesystem.FileHandle
 import app.osprey.filesystem.FileSystemRepository
+import app.osprey.media.CaptureRead
 import app.osprey.media.FakeMediaMetadataReader
 import app.osprey.media.MediaDate
 import app.osprey.media.MediaDateSource
@@ -66,6 +67,31 @@ class DateResolutionTest {
         fs.failRead = { IOException("gone") }
 
         assertEquals(DateResolution.Dated(inside), resolve(entry))
+    }
+
+    @Test
+    fun `a video whose date could not be read is unreadable, whatever its name`() {
+        val entry = add(NAMED)
+        reader.setCaptureRead(entry, CaptureRead.Failed)
+
+        assertEquals(DateResolution.Unreadable, resolve(entry))
+    }
+
+    @Test
+    fun `without the tool nothing is taken from the name`() {
+        val entry = add(NAMED)
+        reader.setCaptureRead(entry, CaptureRead.ToolMissing("ffprobe"))
+
+        assertEquals(DateResolution.ToolMissing("ffprobe"), resolve(entry))
+    }
+
+    @Test
+    fun `a file that cannot be read is unreadable rather than waiting for the tool`() {
+        val entry = add(NAMED)
+        reader.setCaptureRead(entry, CaptureRead.ToolMissing("ffprobe"))
+        fs.failRead = { IOException("gone") }
+
+        assertEquals(DateResolution.Unreadable, resolve(entry))
     }
 
     @Test

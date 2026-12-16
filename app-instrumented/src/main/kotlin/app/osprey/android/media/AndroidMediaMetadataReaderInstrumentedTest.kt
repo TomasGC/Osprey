@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.osprey.android.filesystem.AndroidFileHandle
 import app.osprey.android.filesystem.SafGrant
+import app.osprey.media.CaptureRead
 import app.osprey.media.MediaDateSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -50,7 +51,7 @@ class AndroidMediaMetadataReaderInstrumentedTest {
         val doc = testRoot!!.createFile("image/jpeg", "photo.jpg") ?: error("could not create photo.jpg")
         writeJpegWithExifDatetimeOriginal(doc, "2019:09:07 23:22:34")
 
-        val date = reader.captureDateTime(AndroidFileHandle(doc))
+        val date = (reader.readCaptureDate(AndroidFileHandle(doc)) as CaptureRead.Read).date
         assertNotNull(date)
         assertEquals(MediaDateSource.EXIF, date!!.source)
         assertEquals(2019, date.dateTime.year)

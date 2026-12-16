@@ -22,9 +22,9 @@ import app.osprey.history.FileResult
 import app.osprey.history.InMemoryJobHistoryStore
 import app.osprey.history.RunRecorder
 import app.osprey.history.contentStateOf
+import app.osprey.media.CaptureRead
 import app.osprey.media.ExifOrientation
 import app.osprey.media.HeicSamples
-import app.osprey.media.MediaDate
 import app.osprey.media.MediaMetadataReader
 import app.osprey.media.PixelBuffer
 import app.osprey.media.HeicTurn
@@ -77,7 +77,7 @@ class SaveTurnInstrumentedTest {
     private val decodes = AtomicInteger()
 
     private val reader = object : MediaMetadataReader {
-        override fun captureDateTime(entry: FileHandle): MediaDate? = null
+        override fun readCaptureDate(entry: FileHandle): CaptureRead = CaptureRead.Read(null)
 
         override fun decodeFrame(entry: FileHandle, maxSide: Int?): PixelBuffer {
             decodes.incrementAndGet()

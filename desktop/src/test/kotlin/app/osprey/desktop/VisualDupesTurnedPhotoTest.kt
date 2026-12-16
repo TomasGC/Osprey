@@ -7,7 +7,7 @@ import app.osprey.desktop.testing.TimedTest
 import app.osprey.desktop.testing.toPng
 import app.osprey.filesystem.FileHandle
 import app.osprey.history.InMemoryJobHistoryStore
-import app.osprey.media.MediaDate
+import app.osprey.media.CaptureRead
 import app.osprey.media.MediaMetadataReader
 import app.osprey.media.PixelBuffer
 import java.awt.image.BufferedImage
@@ -29,7 +29,7 @@ class VisualDupesTurnedPhotoTest : TimedTest() {
 
     /** Every file decodes to the same small picture, so any two images are visual duplicates. */
     private object SamePictureReader : MediaMetadataReader {
-        override fun captureDateTime(entry: FileHandle): MediaDate? = null
+        override fun readCaptureDate(entry: FileHandle): CaptureRead = CaptureRead.Read(null)
 
         override fun decodeFrame(entry: FileHandle, maxSide: Int?): PixelBuffer =
             PixelBuffer(SIDE, SIDE, IntArray(SIDE * SIDE) { it * STEP })

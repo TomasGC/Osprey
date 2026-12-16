@@ -6,6 +6,7 @@ import app.osprey.actions.splitStemAndSuffix
 import app.osprey.actions.videoExtensions
 import app.osprey.desktop.filesystem.PathHandle
 import app.osprey.filesystem.FileHandle
+import app.osprey.media.CaptureRead
 import app.osprey.media.MediaDate
 import app.osprey.media.MediaDateSource
 import app.osprey.media.MediaMetadataReader
@@ -15,7 +16,8 @@ import java.time.Duration
 
 private const val TOOL_TIMEOUT_SECONDS = 10L
 private val TOOL_TIMEOUT: Duration = Duration.ofSeconds(TOOL_TIMEOUT_SECONDS)
-private val TOOLS = listOf("ffmpeg", "ffprobe")
+private const val PROBE_TOOL = "ffprobe"
+private val TOOLS = listOf("ffmpeg", PROBE_TOOL)
 
 /** True when [tool] can be started and says its version. */
 private fun toolStarts(tool: String): Boolean = processOutput(listOf(tool, "-version"), TOOL_TIMEOUT) != null
@@ -30,17 +32,24 @@ private fun toolStarts(tool: String): Boolean = processOutput(listOf(tool, "-ver
 class DesktopMediaMetadataReader(
     private val heicRenderer: HeicRenderer = FfmpegHeicRenderer,
     private val starts: (tool: String) -> Boolean = ::toolStarts,
+    private val runProbe: (command: List<String>, timeout: Duration) -> ByteArray? = ::processOutput,
 ) : MediaMetadataReader {
 
     override fun missingTool(): String? = "ffmpeg or ffprobe not found".takeUnless { TOOLS.all(starts) }
 
-    override fun captureDateTime(entry: FileHandle): MediaDate? {
+    override fun readCaptureDate(entry: FileHandle): CaptureRead {
         val path = entry.path()
         return when (extensionOf(path)) {
-            in imageExtensions -> readExifDateTime(path)?.let { MediaDate(it, MediaDateSource.EXIF) }
-            in videoExtensions -> probeVideoCreationTime(path)?.let { MediaDate(it, MediaDateSource.VIDEO_METADATA) }
-            else -> null
+            in imageExtensions -> CaptureRead.Read(readExifDateTime(path)?.let { MediaDate(it, MediaDateSource.EXIF) })
+            in videoExtensions -> readVideoDate(path)
+            else -> CaptureRead.Read(null)
         }
+    }
+
+    // ffprobe is looked for only once a reading has failed, so that a scan never pays for it otherwise.
+    private fun readVideoDate(path: Path): CaptureRead {
+        val read = probeVideoCreationTime(path, run = runProbe)
+        return if (read == CaptureRead.Failed && !starts(PROBE_TOOL)) CaptureRead.ToolMissing(PROBE_TOOL) else read
     }
 
     override fun rotationUnreadable(entry: FileHandle): Boolean {

@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.osprey.actions.resolveMediaDate
 import app.osprey.android.filesystem.AndroidFileHandle
+import app.osprey.media.CaptureRead
 import app.osprey.media.MediaDate
 import app.osprey.media.MediaDateSource
 import app.osprey.media.utcToLocal
@@ -62,12 +63,14 @@ class AndroidRealVideoInstrumentedTest {
     private fun found(name: String) =
         AndroidFileHandle(DocumentFile.fromFile(context.cacheDir).findFile(name) ?: error("no $name"))
 
+    private fun dateOf(handle: AndroidFileHandle) = (reader.readCaptureDate(handle) as CaptureRead.Read).date
+
     private fun resolved(handle: AndroidFileHandle, name: String): MediaDate? =
-        resolveMediaDate(handle, name, reader, ZoneId.systemDefault())
+        resolveMediaDate(dateOf(handle), name, ZoneId.systemDefault())
 
     @Test
     fun theReaderGivesTheContainerTimeOfARealPhoneVideoInTheDeviceZone() {
-        val date = reader.captureDateTime(video(CAMERA_VIDEO))
+        val date = dateOf(video(CAMERA_VIDEO))
 
         assertEquals(utcToLocal(LocalDateTime.of(2019, 6, 29, 13, 18, 11)), date?.dateTime)
         assertEquals(MediaDateSource.VIDEO_METADATA, date?.source)
@@ -75,7 +78,7 @@ class AndroidRealVideoInstrumentedTest {
 
     @Test
     fun aRealWhatsAppVideoHasNoContainerDate() {
-        val date = reader.captureDateTime(video(WHATSAPP_VIDEO))
+        val date = dateOf(video(WHATSAPP_VIDEO))
 
         assertTrue("a WhatsApp video carries no creation time: $date", date == null || date.dateTime.year < 1970)
     }

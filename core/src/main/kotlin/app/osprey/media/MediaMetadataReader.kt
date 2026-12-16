@@ -9,11 +9,12 @@ import app.osprey.filesystem.FileHandle
 interface MediaMetadataReader {
 
     /**
-     * The capture datetime recorded in [entry]'s own content: EXIF for an image, container
-     * creation time for a video. Returns null if [entry] is neither, has no such metadata, or
-     * it's unparseable. Never falls back to the filename — see [MediaDateSource].
+     * The capture datetime recorded in [entry]'s own content: EXIF for an image, container creation time for a video.
+     * [CaptureRead.Read] holds no date if [entry] is neither, has no such metadata, or it's unparseable. A platform
+     * that can tell says when the reading failed or a tool is missing (#194). Never falls back to the filename, see
+     * [MediaDateSource].
      */
-    fun captureDateTime(entry: FileHandle): MediaDate?
+    fun readCaptureDate(entry: FileHandle): CaptureRead
 
     /**
      * Decodes [entry] into a [PixelBuffer]: an image, or one representative frame for a video.

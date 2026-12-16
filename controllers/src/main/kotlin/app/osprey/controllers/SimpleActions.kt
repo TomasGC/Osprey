@@ -95,7 +95,7 @@ fun datesController(
         val plan = planner.plan(yearDir, control)
         val lines = mutableListOf<String>()
         planner.describe(plan, lines::add)
-        ScanResult(plan, datesSummary(plan), lines, plan.fixes.size, plan.unreadable.map { it.name })
+        ScanResult(plan, datesSummary(plan), lines, plan.fixes.size, plan.unreadable.map { it.name }, plan.missingTool)
     },
     apply = { _, plan, control -> DatesPlanner(fs, mediaMetadataReader).apply(plan, control = control) },
     retry = RetryWiring("dates", library, DATES_RETRY),
@@ -114,7 +114,7 @@ fun standardizeController(
         val plan = planner.plan(yearDir, control)
         val lines = mutableListOf<String>()
         val count = planner.describe(plan, lines::add)
-        ScanResult(plan, standardizeSummary(plan), lines, count, plan.unreadable.map { it.name })
+        ScanResult(plan, standardizeSummary(plan), lines, count, plan.unreadable.map { it.name }, plan.missingTool)
     },
     apply = { _, plan, control -> StandardizePlanner(fs, mediaMetadataReader).apply(plan, control) },
     retry = RetryWiring("standardize", library, STANDARDIZE_RETRY),

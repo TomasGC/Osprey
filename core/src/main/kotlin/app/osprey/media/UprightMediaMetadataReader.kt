@@ -12,7 +12,7 @@ class UprightMediaMetadataReader(
     private val orientations: OrientationSource,
 ) : MediaMetadataReader {
 
-    override fun captureDateTime(entry: FileHandle): MediaDate? = decoder.captureDateTime(entry)
+    override fun readCaptureDate(entry: FileHandle): CaptureRead = decoder.readCaptureDate(entry)
 
     override fun missingTool(): String? = decoder.missingTool()
 

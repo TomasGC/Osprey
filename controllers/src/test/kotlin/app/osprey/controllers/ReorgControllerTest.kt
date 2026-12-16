@@ -7,8 +7,8 @@ import app.osprey.filesystem.FileHandle
 import app.osprey.jobs.JobOutcome
 import app.osprey.jobs.JobQueue
 import app.osprey.jobs.JobState
+import app.osprey.media.CaptureRead
 import app.osprey.media.FakeMediaMetadataReader
-import app.osprey.media.MediaDate
 import app.osprey.media.MediaMetadataReader
 import app.osprey.media.PixelBuffer
 import app.osprey.settings.InputMode
@@ -80,9 +80,9 @@ class ReorgControllerTest {
         fs.addFile(camera, "IMG_20180102_000000.jpg")
         val jobs = immediateJobQueue()
         val pressingStop = object : MediaMetadataReader {
-            override fun captureDateTime(entry: FileHandle): MediaDate? {
+            override fun readCaptureDate(entry: FileHandle): CaptureRead {
                 jobs.stop(jobs.entries.value.last().id)
-                return null
+                return CaptureRead.Read(null)
             }
 
             override fun decodeFrame(entry: FileHandle, maxSide: Int?): PixelBuffer? = null
