@@ -17,6 +17,15 @@ class UprightMediaMetadataReaderTest {
     private val frame = PixelBuffer(2, 1, intArrayOf(1, 2))
 
     @Test
+    fun `a date that could not be read stays so through the wrapper`() {
+        val entry = object : FileHandle {}
+        val inner = FakeMediaMetadataReader().apply { setCaptureRead(entry, CaptureRead.Failed) }
+        val upright = UprightMediaMetadataReader(inner) { ExifOrientation.NORMAL }
+
+        assertEquals(CaptureRead.Failed, upright.readCaptureDate(entry))
+    }
+
+    @Test
     fun `a frame is returned turned by its orientation`() {
         inner.setFrame(handle, frame)
         val reader = UprightMediaMetadataReader(inner) { ExifOrientation.ROTATE_90 }
@@ -57,7 +66,9 @@ class UprightMediaMetadataReaderTest {
         val date = MediaDate(LocalDateTime.of(2026, 1, 2, 3, 4, 5), MediaDateSource.EXIF)
         inner.setCaptureDateTime(handle, date)
 
-        assertEquals(date, UprightMediaMetadataReader(inner) { ExifOrientation.NORMAL }.captureDateTime(handle))
+        val upright = UprightMediaMetadataReader(inner) { ExifOrientation.NORMAL }
+
+        assertEquals(CaptureRead.Read(date), upright.readCaptureDate(handle))
     }
 
     @Test

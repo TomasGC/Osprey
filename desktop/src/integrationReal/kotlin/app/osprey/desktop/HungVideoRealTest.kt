@@ -2,6 +2,7 @@ package app.osprey.desktop
 
 import app.osprey.desktop.media.extractVideoFramePng
 import app.osprey.desktop.media.probeVideoCreationTime
+import app.osprey.media.CaptureRead
 import app.osprey.desktop.testing.TimedTest
 import java.nio.file.Files
 import java.nio.file.Path
@@ -47,6 +48,6 @@ class HungVideoRealTest : TimedTest() {
 
     @Test
     fun `a creation time that ffprobe never delivers is given up at the timeout`() {
-        assertNull(probeVideoCreationTime(stuckVideo(), SHORT))
+        assertEquals(CaptureRead.Failed, probeVideoCreationTime(stuckVideo(), SHORT))
     }
 }

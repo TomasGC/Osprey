@@ -3,6 +3,7 @@ package app.osprey.actions.reorg
 import app.osprey.filesystem.FakeFileSystemRepository
 import app.osprey.filesystem.FileHandle
 import app.osprey.filesystem.FileSystemRepository
+import app.osprey.media.CaptureRead
 import app.osprey.media.FakeMediaMetadataReader
 import app.osprey.media.MediaDate
 import app.osprey.media.MediaDateSource
@@ -131,9 +132,9 @@ class ReorgUnreadableTest {
         val input = file(camera, GOOD, SAME)
         var reads = 0
         val counting = object : MediaMetadataReader by reader {
-            override fun captureDateTime(entry: FileHandle): MediaDate? {
+            override fun readCaptureDate(entry: FileHandle): CaptureRead {
                 if (entry == input) reads++
-                return reader.captureDateTime(entry)
+                return reader.readCaptureDate(entry)
             }
         }
 

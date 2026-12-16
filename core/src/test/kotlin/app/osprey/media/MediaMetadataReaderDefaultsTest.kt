@@ -9,7 +9,7 @@ import org.junit.Test
 class MediaMetadataReaderDefaultsTest {
 
     private val reader = object : MediaMetadataReader {
-        override fun captureDateTime(entry: FileHandle): MediaDate? = null
+        override fun readCaptureDate(entry: FileHandle): CaptureRead = CaptureRead.Read(null)
         override fun decodeFrame(entry: FileHandle, maxSide: Int?): PixelBuffer? = null
     }
     private val handle = FakeFileSystemRepository().let { it.addFile(it.root, "photo.jpg") }

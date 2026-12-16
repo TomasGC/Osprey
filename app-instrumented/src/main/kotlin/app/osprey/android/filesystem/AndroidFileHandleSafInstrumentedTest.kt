@@ -10,7 +10,7 @@ import app.osprey.controllers.ActionTab
 import app.osprey.filesystem.FileHandle
 import app.osprey.jobs.JobQueue
 import app.osprey.jobs.JobState
-import app.osprey.media.MediaDate
+import app.osprey.media.CaptureRead
 import app.osprey.media.MediaMetadataReader
 import app.osprey.media.PixelBuffer
 import app.osprey.settings.FolderLocation
@@ -100,7 +100,7 @@ class AndroidFileHandleSafInstrumentedTest {
     fun visualDupesGroupsAreStillThereWhenTheYearIsAskedForAgain() {
         // Every file shows the same picture, so the two of them make one group.
         val reader = object : MediaMetadataReader {
-            override fun captureDateTime(entry: FileHandle): MediaDate? = null
+            override fun readCaptureDate(entry: FileHandle): CaptureRead = CaptureRead.Read(null)
 
             override fun decodeFrame(entry: FileHandle, maxSide: Int?) = PixelBuffer(1, 1, intArrayOf(0))
         }
@@ -128,7 +128,7 @@ class AndroidFileHandleSafInstrumentedTest {
         val folder = testRoot!!.createDirectory("2020")!!
         listOf("a.png", "b.png").forEach { writePng(folder, it) }
         val reader = object : MediaMetadataReader {
-            override fun captureDateTime(entry: FileHandle): MediaDate? = null
+            override fun readCaptureDate(entry: FileHandle): CaptureRead = CaptureRead.Read(null)
 
             override fun decodeFrame(entry: FileHandle, maxSide: Int?) = PixelBuffer(1, 1, intArrayOf(0))
         }

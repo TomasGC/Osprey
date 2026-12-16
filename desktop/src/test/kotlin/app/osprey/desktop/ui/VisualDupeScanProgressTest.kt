@@ -14,7 +14,7 @@ import app.osprey.desktop.scanWorkers
 import app.osprey.desktop.testing.TimedTest
 import app.osprey.filesystem.FileHandle
 import app.osprey.jobs.JobState
-import app.osprey.media.MediaDate
+import app.osprey.media.CaptureRead
 import app.osprey.media.MediaMetadataReader
 import app.osprey.media.PixelBuffer
 import java.nio.file.Files
@@ -45,7 +45,7 @@ class VisualDupeScanProgressTest : TimedTest() {
         val permits = Semaphore(0)
         val busy = Semaphore(0)
 
-        override fun captureDateTime(entry: FileHandle): MediaDate? = null
+        override fun readCaptureDate(entry: FileHandle): CaptureRead = CaptureRead.Read(null)
 
         override fun decodeFrame(entry: FileHandle, maxSide: Int?): PixelBuffer {
             busy.release()

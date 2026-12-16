@@ -20,7 +20,7 @@ import app.osprey.actions.reorg.DuplicateViewMode
 import app.osprey.actions.reorg.ReorgDuplicate
 import app.osprey.filesystem.FileHandle
 import app.osprey.media.CARD_DECODE_MAX_SIDE
-import app.osprey.media.MediaDate
+import app.osprey.media.CaptureRead
 import app.osprey.media.MediaMetadataReader
 import app.osprey.media.PixelBuffer
 import app.osprey.viewer.ViewTurns
@@ -57,7 +57,7 @@ class DuplicateReviewInstrumentedTest {
     private var cancelled = 0
 
     private val reader = object : MediaMetadataReader {
-        override fun captureDateTime(entry: FileHandle): MediaDate? = null
+        override fun readCaptureDate(entry: FileHandle): CaptureRead = CaptureRead.Read(null)
 
         override fun decodeFrame(entry: FileHandle, maxSide: Int?): PixelBuffer {
             decodes += labels.getValue(entry) to maxSide

@@ -2,6 +2,8 @@ package app.osprey.actions.dates
 
 import app.osprey.actions.DateResolution
 import app.osprey.actions.displayName
+import app.osprey.actions.MissingToolCollector
+import app.osprey.actions.logLinesOf
 import app.osprey.actions.resolveDate
 import app.osprey.filesystem.FileEntry
 import app.osprey.filesystem.FileHandle
@@ -37,6 +39,7 @@ class DatesPlanner(
         val fixes = mutableListOf<DatesFix>()
         val unfixable = mutableListOf<FileEntry>()
         val unreadable = mutableListOf<FileEntry>()
+        val waiting = MissingToolCollector()
         control.forEachUntilStopped(fs.list(root).filterNot { it.isDirectory }, FileEntry::name) { entry ->
             when (val resolution = resolveDate(fs, entry.handle, entry.name, mediaMetadataReader)) {
                 is DateResolution.Dated -> with(resolution.date) {
@@ -44,9 +47,10 @@ class DatesPlanner(
                 }
                 DateResolution.Undated -> unfixable += entry
                 DateResolution.Unreadable -> unreadable += entry
+                is DateResolution.ToolMissing -> waiting.add(resolution.tool, entry.name)
             }
         }
-        return DatesPlan(fixes, unfixable, unreadable)
+        return DatesPlan(fixes, unfixable, unreadable, waiting.result())
     }
 
     /**
@@ -76,6 +80,7 @@ class DatesPlanner(
      * Returns (fixed-from-metadata count, fixed-from-filename count), matching the POC's summary split.
      */
     fun describe(plan: DatesPlan, log: (String) -> Unit): Pair<Int, Int> {
+        logLinesOf(plan.missingTool).forEach(log)
         for (entry in plan.unreadable) {
             log("  UNREADABLE ${entry.name}")
         }

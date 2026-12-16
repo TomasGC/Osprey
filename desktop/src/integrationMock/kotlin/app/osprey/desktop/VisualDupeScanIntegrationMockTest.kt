@@ -8,7 +8,7 @@ import app.osprey.desktop.testing.TimedTest
 import app.osprey.filesystem.FileHandle
 import app.osprey.history.RunState
 import app.osprey.jobs.JobState
-import app.osprey.media.MediaDate
+import app.osprey.media.CaptureRead
 import app.osprey.media.MediaMetadataReader
 import app.osprey.media.PixelBuffer
 import org.junit.After
@@ -38,7 +38,7 @@ class VisualDupeScanIntegrationMockTest : TimedTest() {
         val started = AtomicInteger()
         val ended = AtomicInteger()
 
-        override fun captureDateTime(entry: FileHandle): MediaDate? = null
+        override fun readCaptureDate(entry: FileHandle): CaptureRead = CaptureRead.Read(null)
 
         override fun decodeFrame(entry: FileHandle, maxSide: Int?): PixelBuffer {
             started.incrementAndGet()

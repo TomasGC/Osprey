@@ -16,8 +16,8 @@ import app.osprey.history.RunOrigin
 import app.osprey.history.RunRecord
 import app.osprey.jobs.JobOutcome
 import app.osprey.jobs.JobQueue
+import app.osprey.jobs.recordNotRead
 import app.osprey.jobs.recordRetryGaps
-import app.osprey.jobs.recordUnreadable
 import app.osprey.jobs.withStoppedNote
 
 /**
@@ -64,8 +64,8 @@ class ReorgController(
                 state.lines = lines
                 state.summary = reorgSummary(plan)
                 state.applyEnabled = count + plan.duplicates.size > 0
-                control.recordUnreadable(plan.unreadable)
-                JobOutcome("Reorg scan: ${state.summary.trim()}", lines = lines, failures = plan.unreadable.size)
+                val notRead = control.recordNotRead(plan.unreadable, plan.missingTool)
+                JobOutcome("Reorg scan: ${state.summary.trim()}", lines = lines, failures = notRead)
             }
         }
     }
@@ -100,10 +100,11 @@ class ReorgController(
             val failed = RetryPlanner.failedNames(run)
             val plan = planner.plan(output, sources(), control)
             if (control.shouldStop()) return@enqueue JobOutcome("Reorg retry: stopped", stopped = true)
-            control.recordRetryGaps(failed, REORG_RETRY.names(plan), plan.unreadable)
+            val notRead =
+                control.recordRetryGaps(failed, REORG_RETRY.names(plan), plan.unreadable, plan.missingTool)
             val todo = REORG_RETRY.only(plan, failed)
             val result = planner.apply(todo, output, todo.retryChoices(failed), control)
-            val outcome = finish(result, failed.intersect(plan.unreadable.toSet()).size)
+            val outcome = finish(result, notRead)
             outcome.copy(summary = RetryPlanner.retrySummary(run, outcome.summary))
         }
     }
@@ -126,7 +127,7 @@ class ReorgController(
 
     /**
      * Writes what an apply did to the screen and returns it as the job's outcome; [unreadable] counts the files a
-     * retry could not read, which failed though the apply never saw them.
+     * retry could not read or date, which failed though the apply never saw them.
      */
     private fun finish(result: ReorgResult, unreadable: Int = 0): JobOutcome {
         val resultLines = reorgResultLines(result)

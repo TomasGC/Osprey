@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.osprey.filesystem.FileHandle
-import app.osprey.media.MediaDate
+import app.osprey.media.CaptureRead
 import app.osprey.media.MediaMetadataReader
 import app.osprey.media.PixelBuffer
 import app.osprey.viewer.ViewTurns
@@ -68,7 +68,7 @@ class ViewerGesturesInstrumentedTest {
     private var closed = 0
 
     private val reader = object : MediaMetadataReader {
-        override fun captureDateTime(entry: FileHandle): MediaDate? = null
+        override fun readCaptureDate(entry: FileHandle): CaptureRead = CaptureRead.Read(null)
 
         // Slower than a test thread that does not wait: a gesture sent before the photo is shown must not be lost.
         override fun decodeFrame(entry: FileHandle, maxSide: Int?): PixelBuffer {

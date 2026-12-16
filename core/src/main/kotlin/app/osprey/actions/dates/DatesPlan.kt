@@ -1,5 +1,6 @@
 package app.osprey.actions.dates
 
+import app.osprey.actions.MissingTool
 import app.osprey.filesystem.FileEntry
 
 /**
@@ -12,4 +13,5 @@ data class DatesPlan(
     val fixes: List<DatesFix>,
     val unfixable: List<FileEntry>,
     val unreadable: List<FileEntry> = emptyList(),
+    val missingTool: MissingTool? = null,
 )

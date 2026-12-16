@@ -4,6 +4,8 @@ import app.osprey.actions.DateResolution
 import app.osprey.actions.TakenNames
 import app.osprey.actions.displayName
 import app.osprey.actions.imageExtensions
+import app.osprey.actions.MissingToolCollector
+import app.osprey.actions.logLinesOf
 import app.osprey.actions.resolveDate
 import app.osprey.actions.splitStemAndSuffix
 import app.osprey.actions.videoExtensions
@@ -46,6 +48,7 @@ class StandardizePlanner(
         val renames = mutableListOf<StandardizeRename>()
         val unfixable = mutableListOf<FileEntry>()
         val unreadable = mutableListOf<FileEntry>()
+        val waiting = MissingToolCollector()
 
         control.forEachUntilStopped(fs.list(root).filterNot { it.isDirectory }, FileEntry::name) { entry ->
             when (val outcome = classify(entry, names)) {
@@ -55,16 +58,18 @@ class StandardizePlanner(
                 }
                 EntryOutcome.Unfixable -> unfixable += entry
                 EntryOutcome.Unreadable -> unreadable += entry
+                is EntryOutcome.ToolMissing -> waiting.add(outcome.tool, entry.name)
                 else -> Unit // EntryOutcome.Skip: nothing to do
             }
         }
-        return StandardizePlan(renames, unfixable, unreadable)
+        return StandardizePlan(renames, unfixable, unreadable, waiting.result())
     }
 
     private sealed interface EntryOutcome {
         data class Rename(val rename: StandardizeRename) : EntryOutcome
         data object Unfixable : EntryOutcome
         data object Unreadable : EntryOutcome
+        data class ToolMissing(val tool: String) : EntryOutcome
         data object Skip : EntryOutcome
     }
 
@@ -74,6 +79,7 @@ class StandardizePlanner(
             is DateResolution.Dated -> renameOf(entry, prefix, resolution.date, names)
             DateResolution.Undated -> EntryOutcome.Unfixable
             DateResolution.Unreadable -> EntryOutcome.Unreadable
+            is DateResolution.ToolMissing -> EntryOutcome.ToolMissing(resolution.tool)
         }
     }
 
@@ -96,6 +102,7 @@ class StandardizePlanner(
      * `RENAME` line per rename. Returns the rename count.
      */
     fun describe(plan: StandardizePlan, log: (String) -> Unit): Int {
+        logLinesOf(plan.missingTool).forEach(log)
         for (entry in plan.unreadable) {
             log("  UNREADABLE ${entry.name}")
         }

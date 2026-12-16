@@ -1,9 +1,7 @@
 package app.osprey.actions
 
-import app.osprey.filesystem.FileHandle
 import app.osprey.media.MediaDate
 import app.osprey.media.MediaDateSource
-import app.osprey.media.MediaMetadataReader
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -15,8 +13,8 @@ private const val EARLIEST_CAPTURE_YEAR = 1970
 private val EARLIEST_CAPTURE_DATE: LocalDateTime = LocalDateTime.of(EARLIEST_CAPTURE_YEAR, 1, 1, 0, 0)
 
 /**
- * The best-known capture datetime for [name]/[entry]: EXIF/video-container metadata (via
- * [reader]) first, a date parsed from [name] otherwise. A reader date before 1970 is ignored
+ * The best-known capture datetime for [name]: [captured], the date of the EXIF/video-container metadata, first, a
+ * date parsed from [name] otherwise. A captured date before 1970 is ignored
  * as an unset placeholder, so it falls through to the filename. Shared by the Dates (#6) and
  * Standardize (#7) actions, which each resolve it independently rather than one reading the
  * other's result — a POC invariant, not an accident of shared code.
@@ -25,14 +23,9 @@ private val EARLIEST_CAPTURE_DATE: LocalDateTime = LocalDateTime.of(EARLIEST_CAP
  * its name holds the local time of the place of shooting. When the name's time is the container's instant at a real
  * UTC offset ([isContainerAtOtherOffset]), the name's time wins, reported as [MediaDateSource.FILENAME].
  */
-fun resolveMediaDate(
-    entry: FileHandle,
-    name: String,
-    reader: MediaMetadataReader,
-    zone: ZoneId,
-): MediaDate? {
+fun resolveMediaDate(captured: MediaDate?, name: String, zone: ZoneId): MediaDate? {
     val stem = splitStemAndSuffix(name).first
-    reader.captureDateTime(entry)?.takeIf { it.dateTime >= EARLIEST_CAPTURE_DATE }?.let {
+    captured?.takeIf { it.dateTime >= EARLIEST_CAPTURE_DATE }?.let {
         return videoNameTime(it, stem, zone) ?: it
     }
     val dateTime = filenameDateTime(stem) ?: return null

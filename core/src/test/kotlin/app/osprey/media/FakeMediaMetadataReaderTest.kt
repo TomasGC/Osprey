@@ -13,15 +13,15 @@ private const val CALLS = 100_000
 class FakeMediaMetadataReaderTest {
 
     @Test
-    fun `captureDateTime returns null when nothing was registered for the entry`() {
+    fun `readCaptureDate finds no date when nothing was registered for the entry`() {
         val fs = FakeFileSystemRepository()
         val entry = fs.addFile(fs.root, "photo.jpg")
 
-        assertNull(FakeMediaMetadataReader().captureDateTime(entry))
+        assertEquals(CaptureRead.Read(null), FakeMediaMetadataReader().readCaptureDate(entry))
     }
 
     @Test
-    fun `captureDateTime returns exactly what was registered`() {
+    fun `readCaptureDate returns exactly what was registered`() {
         val fs = FakeFileSystemRepository()
         val entry = fs.addFile(fs.root, "photo.jpg")
         val reader = FakeMediaMetadataReader()
@@ -29,7 +29,7 @@ class FakeMediaMetadataReaderTest {
 
         reader.setCaptureDateTime(entry, date)
 
-        assertEquals(date, reader.captureDateTime(entry))
+        assertEquals(date, (reader.readCaptureDate(entry) as CaptureRead.Read).date)
     }
 
     @Test
