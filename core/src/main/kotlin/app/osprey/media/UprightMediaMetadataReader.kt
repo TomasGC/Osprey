@@ -16,6 +16,8 @@ class UprightMediaMetadataReader(
 
     override fun missingTool(): String? = decoder.missingTool()
 
+    override fun rotationUnreadable(entry: FileHandle): Boolean = decoder.rotationUnreadable(entry)
+
     override fun decodeFrame(entry: FileHandle, maxSide: Int?): PixelBuffer? =
         decoder.decodeFrame(entry, maxSide)?.oriented(orientations.orientationOf(entry))
 

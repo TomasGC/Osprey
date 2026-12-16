@@ -18,8 +18,7 @@ import app.osprey.media.HeicTurnResult
 class HeicTurnSaver(private val files: FileSystemRepository, private val freeMemory: () -> Long) {
 
     fun save(entry: FileHandle, quarterTurns: Int): TurnSaveResult {
-        val file = files.readBytes(entry)
-        if (freeMemory() < file.size.toLong() * COPIES) return TurnSaveResult.Refused(TOO_BIG)
+        val file = files.readIfItFits(entry, freeMemory, COPIES) ?: return TurnSaveResult.Refused(TOO_BIG)
         return when (val turned = HeicTurn.turn(file, quarterTurns)) {
             HeicTurnResult.Unchanged -> TurnSaveResult.Saved
             is HeicTurnResult.Refused -> TurnSaveResult.Refused(turned.reason)

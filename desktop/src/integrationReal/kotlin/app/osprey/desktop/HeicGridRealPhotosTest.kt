@@ -2,8 +2,8 @@ package app.osprey.desktop
 
 import app.osprey.desktop.filesystem.PathHandle
 import app.osprey.desktop.media.HeicOutput
-import app.osprey.desktop.media.decodeHeicPixelBuffer
 import app.osprey.desktop.media.HeicRenderer
+import app.osprey.desktop.media.decodeHeicPixelBuffer
 import app.osprey.desktop.media.heicGridCommand
 import app.osprey.desktop.media.heicOutputFor
 import app.osprey.desktop.media.heicRenderCommand
@@ -14,12 +14,12 @@ import app.osprey.desktop.media.uprightDesktopMediaMetadataReader
 import app.osprey.desktop.testing.TimedTest
 import app.osprey.fixtures.Photos
 import app.osprey.media.HeicRotation
-import java.nio.file.Files
-import java.nio.file.Path
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assume.assumeTrue
 import org.junit.Test
+import java.nio.file.Files
+import java.nio.file.Path
 
 private const val STORED_WIDTH = 4000
 private const val STORED_HEIGHT = 3000
@@ -38,7 +38,14 @@ class HeicGridRealPhotosTest : TimedTest() {
         }
     }
 
-    private fun turnsOf(photo: Path) = HeicRotation.of(Files.readAllBytes(photo))
+    private fun turnsOf(photo: Path): Int {
+        val bytes = Files.readAllBytes(photo)
+        val turns = HeicRotation.of { offset, length ->
+            val from = minOf(offset.toInt(), bytes.size)
+            bytes.copyOfRange(from, minOf(from + length, bytes.size))
+        }
+        return checkNotNull(turns) { "${photo.fileName}: rotation cannot be read" }
+    }
 
     @Test
     fun `the app decodes every real HEIC at its full size and upright`() {

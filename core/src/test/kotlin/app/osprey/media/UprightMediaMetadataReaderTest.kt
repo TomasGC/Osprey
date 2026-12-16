@@ -4,8 +4,10 @@ import app.osprey.filesystem.FakeFileSystemRepository
 import app.osprey.filesystem.FileHandle
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UprightMediaMetadataReaderTest {
@@ -56,6 +58,16 @@ class UprightMediaMetadataReaderTest {
         inner.setCaptureDateTime(handle, date)
 
         assertEquals(date, UprightMediaMetadataReader(inner) { ExifOrientation.NORMAL }.captureDateTime(handle))
+    }
+
+    @Test
+    fun `whether the rotation could not be read is the decoder's answer`() {
+        val unreadable = object : MediaMetadataReader by inner {
+            override fun rotationUnreadable(entry: FileHandle): Boolean = true
+        }
+
+        assertTrue(UprightMediaMetadataReader(unreadable) { ExifOrientation.NORMAL }.rotationUnreadable(handle))
+        assertFalse(UprightMediaMetadataReader(inner) { ExifOrientation.NORMAL }.rotationUnreadable(handle))
     }
 
     private val stored = PixelBuffer(3, 4, IntArray(12) { it + 1 })

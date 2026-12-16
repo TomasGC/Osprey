@@ -1,6 +1,7 @@
 package app.osprey.desktop.media
 
 import app.osprey.desktop.testing.TimedTest
+import app.osprey.media.HeicSamples
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.After
@@ -50,6 +51,15 @@ class FfmpegHeicRendererTest : TimedTest() {
         assertEquals("bmp", command[command.indexOf("-vcodec") + 1])
         assertEquals(false, "-compression_level" in command)
         assertEquals("-", command.last())
+    }
+
+    @Test
+    fun `the quarter turns of a photo come from its file, and a missing one has none`() {
+        val photo = tempDir.resolve("rotated.heic")
+        Files.write(photo, HeicSamples.rotated.bytes)
+
+        assertEquals(3, heicQuarterTurns(photo))
+        assertNull(heicQuarterTurns(tempDir.resolve("missing.heic")))
     }
 
     @Test

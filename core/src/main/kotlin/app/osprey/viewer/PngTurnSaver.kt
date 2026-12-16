@@ -16,7 +16,8 @@ import app.osprey.media.PngTurnResult
 class PngTurnSaver(private val files: FileSystemRepository, private val freeMemory: () -> Long) {
 
     fun save(entry: FileHandle, quarterTurns: Int): TurnSaveResult {
-        val file = files.readBytes(entry)
+        val file = files.readIfItFits(entry, freeMemory, copies = 1)
+            ?: return TurnSaveResult.Refused(PngTurn.TOO_BIG)
         return when (val turned = PngTurn.turn(file, quarterTurns, rawBudget())) {
             PngTurnResult.Unchanged -> TurnSaveResult.Saved
             is PngTurnResult.Refused -> TurnSaveResult.Refused(turned.reason)

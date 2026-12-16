@@ -28,6 +28,9 @@ interface MediaMetadataReader {
     /** What this reader needs to decode and cannot find, said in a few words (#87); null when nothing is missing. */
     fun missingTool(): String? = null
 
+    /** Whether how to turn the photo at [entry] upright could not be read, so it may be shown sideways (#206). */
+    fun rotationUnreadable(entry: FileHandle): Boolean = false
+
     /**
      * The size in pixels of the image at [entry], read without decoding it; null when it is not an image or the size
      * is unreadable. A platform reader gives the stored size, [UprightMediaMetadataReader] the upright one (#60).

@@ -1,15 +1,15 @@
 package app.osprey.filesystem
 
-import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.util.UUID
 
 /**
  * Replaces a whole file through a write that is not safe by itself (on Android, one that truncates first), keeping a
  * verified copy beside it until the new content has been read back (#70). Whatever fails, the original content is
- * back in the file or the error says where the copy was kept.
+ * back in the file or the error says where the copy was kept. [restore] writes the content of the copy (first) into
+ * the file (second) in chunks, so neither is loaded whole.
  */
-class BackedUpReplace(private val files: FileTransfer, private val readBytes: (FileHandle) -> ByteArray) {
+class BackedUpReplace(private val files: FileTransfer, private val restore: (FileHandle, FileHandle) -> Unit) {
 
     /**
      * Replaces [entry], named [name] and sitting in [folder], with [bytes] through [writeInPlace]. Throws when the
@@ -30,26 +30,24 @@ class BackedUpReplace(private val files: FileTransfer, private val readBytes: (F
             throw IOException(BACKUP_DIFFERS)
         }
         val failure = failureReason { writeAndCheck(entry, bytes, writeInPlace) }
-        if (failure == null) discard(backup) else putBack(entry, backup, backupName, original, failure, writeInPlace)
+        if (failure == null) discard(backup) else putBack(entry, backup, backupName, original, failure)
     }
 
     private fun writeAndCheck(entry: FileHandle, bytes: ByteArray, writeInPlace: (FileHandle, ByteArray) -> Unit) {
         writeInPlace(entry, bytes)
-        if (files.contentHash(entry) != sha256Hex(ByteArrayInputStream(bytes))) throw IOException(DID_NOT_TAKE)
+        if (!bytes.hasSha256(files.contentHash(entry))) throw IOException(DID_NOT_TAKE)
     }
 
     // Puts the original back and rethrows why the write failed; when that fails too the copy stays and is named.
-    @Suppress("LongParameterList")
     private fun putBack(
         entry: FileHandle,
         backup: FileHandle,
         backupName: String,
         original: String,
         failure: String,
-        writeInPlace: (FileHandle, ByteArray) -> Unit,
     ): Nothing {
         val problem = failureReason {
-            writeInPlace(entry, readBytes(backup))
+            restore(backup, entry)
             if (files.contentHash(entry) != original) throw IOException(DID_NOT_TAKE)
         }
         if (problem == null) discard(backup)

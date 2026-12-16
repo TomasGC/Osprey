@@ -1,5 +1,6 @@
 package app.osprey.filesystem
 
+import java.io.ByteArrayInputStream
 import java.io.InputStream
 import java.security.MessageDigest
 
@@ -16,3 +17,6 @@ fun sha256Hex(input: InputStream): String {
     }
     return digest.digest().joinToString("") { "%02x".format(it) }
 }
+
+/** Whether these bytes are the content [hash] was taken from: how a write is checked without reading it all back. */
+fun ByteArray.hasSha256(hash: String): Boolean = sha256Hex(ByteArrayInputStream(this)) == hash

@@ -1,7 +1,9 @@
 package app.osprey.desktop.filesystem
 
 import app.osprey.desktop.testing.TimedTest
+import app.osprey.filesystem.BackedUpReplace
 import java.io.IOException
+import java.nio.ByteBuffer
 import java.nio.file.AccessDeniedException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -67,6 +69,19 @@ class DesktopContentReplacerTest : TimedTest() {
         }
 
         assertEquals(5_000L, pauses.sum())
+        assertArrayEquals(byteArrayOf(1, 2, 3), Files.readAllBytes(photo))
+        assertEquals(listOf("photo.heic"), namesInFolder())
+    }
+
+    @Test
+    fun `a copy that did not take the new content is dropped and the file stays`() {
+        val replacer = DesktopContentReplacer(write = { channel, _ -> channel.write(ByteBuffer.wrap(byteArrayOf(7))) })
+
+        val failure = assertThrows(IOException::class.java) {
+            replacer.replaceContent(PathHandle(photo), byteArrayOf(9, 8))
+        }
+
+        assertEquals(BackedUpReplace.DID_NOT_TAKE, failure.message)
         assertArrayEquals(byteArrayOf(1, 2, 3), Files.readAllBytes(photo))
         assertEquals(listOf("photo.heic"), namesInFolder())
     }

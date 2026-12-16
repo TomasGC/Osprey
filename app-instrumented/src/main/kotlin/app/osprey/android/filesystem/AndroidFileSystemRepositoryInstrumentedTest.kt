@@ -291,6 +291,22 @@ class AndroidFileSystemRepositoryInstrumentedTest {
     }
 
     @Test
+    fun aWriteThatCutsTheFileShortPutsTheWholeOriginalBack() {
+        val original = ByteArray(3_000_000) { (it % 251).toByte() }
+        val handle = AndroidFileHandle(seedFile(testRoot!!, "restore.bin", original))
+        val replacer = AndroidContentReplacer(context, write = { resolver, target, _ ->
+            resolver.openOutputStream((target as AndroidFileHandle).documentFile.uri, "rwt")!!.use { it.write(9) }
+            throw IOException("disk full")
+        })
+
+        val failure = assertThrows(IOException::class.java) { replacer.replaceContent(handle, byteArrayOf(4)) }
+
+        assertEquals("disk full", failure.message)
+        assertArrayEquals(original, fs.readBytes(handle))
+        assertEquals(listOf("restore.bin"), fs.list(AndroidFileHandle(testRoot!!)).map { it.name })
+    }
+
+    @Test
     fun replaceContentOfADeletedFileThrowsAndCreatesNothing() {
         val handle = binary("gone.bin", 1, 2, 3)
         fs.delete(handle)

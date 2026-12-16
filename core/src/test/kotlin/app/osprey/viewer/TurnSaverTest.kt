@@ -35,7 +35,10 @@ private class Recording(private val inner: FileSystemRepository) : FileSystemRep
     var replaces = 0
     var bytesWritten = 0
     var largestRead = 0
+    var wholeReads = 0
     var corruptNextWrite = false
+
+    override fun readBytes(entry: FileHandle): ByteArray = inner.readBytes(entry).also { wholeReads++ }
 
     override fun readRange(entry: FileHandle, offset: Long, length: Int): ByteArray {
         largestRead = maxOf(largestRead, length)
@@ -325,6 +328,27 @@ class TurnSaverTest {
         assertEquals(TurnSaveResult.Refused(PngTurn.TOO_BIG), tight.save(entry, "a.png", 1))
 
         assertEquals(0, recording.replaces)
+    }
+
+    @Test
+    fun `a png larger than the free memory is refused without being read`() {
+        val entry = pngPhoto()
+        val size = files.size(entry)
+
+        val result = TurnSaver(recording) { size - 1 }.save(entry, "a.png", 1)
+
+        assertEquals(TurnSaveResult.Refused(PngTurn.TOO_BIG), result)
+        assertEquals(0, recording.wholeReads)
+    }
+
+    @Test
+    fun `a png as large as the free memory is read`() {
+        val entry = pngPhoto()
+        val size = files.size(entry)
+
+        TurnSaver(recording) { size }.save(entry, "a.png", 1)
+
+        assertEquals(1, recording.wholeReads)
     }
 
     @Test
