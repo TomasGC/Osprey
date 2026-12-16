@@ -14,6 +14,7 @@ import app.osprey.media.PixelBuffer
 import app.osprey.viewer.ViewTurns
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicInteger
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 private const val WAIT_MS = 5_000L
@@ -23,10 +24,14 @@ private val ONE_PIXEL = PixelBuffer(1, 1, intArrayOf(0xFF336699.toInt()))
 class PreviewUnavailableTest : TimedTest() {
 
     private val decodes = AtomicInteger()
+    private val rotationAsks = AtomicInteger()
 
     private fun readerReturning(frame: PixelBuffer?, unreadable: Boolean = false) = object :
         MediaMetadataReader {
-        override fun rotationUnreadable(entry: FileHandle): Boolean = unreadable
+        override fun rotationUnreadable(entry: FileHandle): Boolean {
+            rotationAsks.incrementAndGet()
+            return unreadable
+        }
 
         override fun captureDateTime(entry: FileHandle): MediaDate? = null
 
@@ -113,6 +118,15 @@ class PreviewUnavailableTest : TimedTest() {
 
         waitForDecode()
         onNodeWithText(ROTATION_UNREADABLE).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a preview with no picture to show says nothing about its rotation`() = runComposeUiTest {
+        preview(frame = null, unreadable = true)
+
+        waitForPlaceholder()
+        onNodeWithText(ROTATION_UNREADABLE).assertDoesNotExist()
+        assertEquals(0, rotationAsks.get())
     }
 
     @Test

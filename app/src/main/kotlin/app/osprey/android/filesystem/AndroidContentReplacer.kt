@@ -33,23 +33,22 @@ class AndroidContentReplacer(
     private fun restore(backup: FileHandle, target: FileHandle) {
         val uri = backup.documentFile().uri
         val opened = goneAsIOException { context.contentResolver.openInputStream(uri) } ?: error("cannot open $uri")
-        opened.use { input ->
-            context.contentResolver.openDescriptor(target, "rwt").use { pfd ->
-                FileOutputStream(pfd.fileDescriptor).use { output ->
-                    input.copyTo(output)
-                    output.channel.force(true)
-                }
-            }
-        }
+        opened.use { input -> context.contentResolver.rewrite(target) { input.copyTo(it) } }
     }
 }
 
 // "rwt" truncates before it writes: the one unsafe write here, which BackedUpReplace is what makes safe.
-private fun truncateAndWrite(resolver: ContentResolver, entry: FileHandle, bytes: ByteArray) {
-    resolver.openDescriptor(entry, "rwt").use { pfd ->
-        FileOutputStream(pfd.fileDescriptor).channel.use { channel ->
-            ChannelRange.writeAll(bytes) { buffer, at -> channel.write(buffer, at) }
-            channel.force(true)
+private fun ContentResolver.rewrite(entry: FileHandle, write: (FileOutputStream) -> Unit) {
+    openDescriptor(entry, "rwt").use { pfd ->
+        FileOutputStream(pfd.fileDescriptor).use { output ->
+            write(output)
+            output.channel.force(true)
         }
+    }
+}
+
+private fun truncateAndWrite(resolver: ContentResolver, entry: FileHandle, bytes: ByteArray) {
+    resolver.rewrite(entry) { output ->
+        ChannelRange.writeAll(bytes) { buffer, at -> output.channel.write(buffer, at) }
     }
 }
