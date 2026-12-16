@@ -43,6 +43,11 @@ class DesktopMediaMetadataReader(
         }
     }
 
+    override fun rotationUnreadable(entry: FileHandle): Boolean {
+        val path = entry.path()
+        return extensionOf(path) in heicExtensions && heicQuarterTurns(path) == null
+    }
+
     override fun decodeFrame(entry: FileHandle, maxSide: Int?): PixelBuffer? {
         val path = entry.path()
         return when (extensionOf(path)) {

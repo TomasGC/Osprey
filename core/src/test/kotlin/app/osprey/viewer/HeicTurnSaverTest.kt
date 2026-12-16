@@ -22,11 +22,12 @@ private const val PLENTY = Long.MAX_VALUE / 2
 private class HeicRecording(private val inner: FileSystemRepository) : FileSystemRepository by inner {
     var overwrites = mutableListOf<Pair<Long, Int>>()
     var replaces = 0
+    var reads = 0
     var corruptNextWrite = false
     var vanished = false
 
     override fun readBytes(entry: FileHandle): ByteArray =
-        if (vanished) throw IOException("no such file") else inner.readBytes(entry)
+        if (vanished) throw IOException("no such file") else inner.readBytes(entry).also { reads++ }
 
     override fun overwriteAt(entry: FileHandle, offset: Long, bytes: ByteArray) {
         overwrites += offset to bytes.size
@@ -169,6 +170,17 @@ class HeicTurnSaverTest {
         assertArrayEquals(built.bytes, files.readBytes(entry))
         free = built.bytes.size * 5L
         assertEquals(TurnSaveResult.Saved, saver.save(entry, "a.heic", 1))
+    }
+
+    @Test
+    fun `a photo too large for the memory is refused without being read`() {
+        val built = heic()
+        val entry = photo(built.bytes)
+        free = built.bytes.size * 5L - 1
+
+        assertEquals(TurnSaveResult.Refused(HeicTurnSaver.TOO_BIG), saver.save(entry, "a.heic", 1))
+
+        assertEquals(0, recording.reads)
     }
 
     @Test

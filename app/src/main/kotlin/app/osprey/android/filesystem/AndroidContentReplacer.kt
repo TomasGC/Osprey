@@ -1,5 +1,6 @@
 package app.osprey.android.filesystem
 
+import android.content.ContentResolver
 import android.content.Context
 import app.osprey.filesystem.BackedUpReplace
 import app.osprey.filesystem.ChannelRange
@@ -16,22 +17,38 @@ import java.io.FileOutputStream
 class AndroidContentReplacer(
     private val context: Context,
     private val transfer: FileTransfer = AndroidFileTransfer(context),
+    private val write: (ContentResolver, FileHandle, ByteArray) -> Unit = ::truncateAndWrite,
 ) : ContentReplacer {
 
     override fun replaceContent(entry: FileHandle, bytes: ByteArray) {
         val doc = entry.documentFile()
         val folder = entry.parentDocument() ?: error("cannot replace ${doc.name}: no parent")
-        BackedUpReplace(transfer, context::readAllBytes)
-            .replace(entry, AndroidFileHandle(folder), doc.name.orEmpty(), bytes, ::truncateAndWrite)
+        BackedUpReplace(transfer, ::restore)
+            .replace(entry, AndroidFileHandle(folder), doc.name.orEmpty(), bytes) { target, content ->
+                write(context.contentResolver, target, content)
+            }
     }
 
-    // "rwt" truncates before it writes: the one unsafe write here, which BackedUpReplace is what makes safe.
-    private fun truncateAndWrite(entry: FileHandle, bytes: ByteArray) {
-        context.contentResolver.openDescriptor(entry, "rwt").use { pfd ->
-            FileOutputStream(pfd.fileDescriptor).channel.use { channel ->
-                ChannelRange.writeAll(bytes) { buffer, at -> channel.write(buffer, at) }
-                channel.force(true)
-            }
+    // The copy is opened first: a file is never truncated for a copy that cannot be read.
+    private fun restore(backup: FileHandle, target: FileHandle) {
+        val uri = backup.documentFile().uri
+        val opened = goneAsIOException { context.contentResolver.openInputStream(uri) } ?: error("cannot open $uri")
+        opened.use { input -> context.contentResolver.rewrite(target) { input.copyTo(it) } }
+    }
+}
+
+// "rwt" truncates before it writes: the one unsafe write here, which BackedUpReplace is what makes safe.
+private fun ContentResolver.rewrite(entry: FileHandle, write: (FileOutputStream) -> Unit) {
+    openDescriptor(entry, "rwt").use { pfd ->
+        FileOutputStream(pfd.fileDescriptor).use { output ->
+            write(output)
+            output.channel.force(true)
         }
+    }
+}
+
+private fun truncateAndWrite(resolver: ContentResolver, entry: FileHandle, bytes: ByteArray) {
+    resolver.rewrite(entry) { output ->
+        ChannelRange.writeAll(bytes) { buffer, at -> output.channel.write(buffer, at) }
     }
 }

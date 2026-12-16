@@ -25,10 +25,15 @@ class BackedUpReplaceTest {
 
     private val goodWrite: (FileHandle, ByteArray) -> Unit = { target, bytes -> files.replaceContent(target, bytes) }
 
+    private val goodRestore: (FileHandle, FileHandle) -> Unit = { backup, target ->
+        files.replaceContent(target, files.readBytes(backup))
+    }
+
     private fun replace(
         repository: FileSystemRepository = faulty,
+        restore: (FileHandle, FileHandle) -> Unit = goodRestore,
         write: (FileHandle, ByteArray) -> Unit = goodWrite,
-    ) = BackedUpReplace(repository, repository::readBytes).replace(entry, files.root, "a.png", replacement, write)
+    ) = BackedUpReplace(repository, restore).replace(entry, files.root, "a.png", replacement, write)
 
     private fun names() = files.list(files.root).map { it.name }
 
@@ -38,12 +43,6 @@ class BackedUpReplaceTest {
     private fun cutShortThenFail(message: String): (FileHandle, ByteArray) -> Unit = { target, _ ->
         files.replaceContent(target, byteArrayOf(9))
         throw IOException(message)
-    }
-
-    /** [first] on the first call, a good write after: the put back must not fail the way the write did. */
-    private fun firstThen(first: (FileHandle, ByteArray) -> Unit): (FileHandle, ByteArray) -> Unit {
-        var calls = 0
-        return { target, bytes -> if (calls++ == 0) first(target, bytes) else goodWrite(target, bytes) }
     }
 
     @Test
@@ -78,7 +77,7 @@ class BackedUpReplaceTest {
     @Test
     fun `a write that fails puts the original back removes the copy and says why`() {
         val failure = assertThrows(IOException::class.java) {
-            replace(write = firstThen(cutShortThenFail("disk full")))
+            replace(write = cutShortThenFail("disk full"))
         }
 
         assertEquals("disk full", failure.message)
@@ -89,7 +88,7 @@ class BackedUpReplaceTest {
     @Test
     fun `a write that lands other bytes is put back`() {
         val failure = assertThrows(IOException::class.java) {
-            replace(write = firstThen { target, _ -> files.replaceContent(target, byteArrayOf(5, 5)) })
+            replace(write = { target, _ -> files.replaceContent(target, byteArrayOf(5, 5)) })
         }
 
         assertEquals(BackedUpReplace.DID_NOT_TAKE, failure.message)
@@ -98,13 +97,34 @@ class BackedUpReplaceTest {
     }
 
     @Test
-    fun `a failed put back keeps the copy and names it`() {
-        var calls = 0
-        val write: (FileHandle, ByteArray) -> Unit = { target, _ ->
-            if (calls++ == 0) cutShortThenFail("disk full")(target, original) else throw IOException("still full")
+    fun `the put back is given the copy and the file, and loads neither`() {
+        val noWholeReads = object : FileSystemRepository by faulty {
+            override fun readBytes(entry: FileHandle): ByteArray =
+                throw UnsupportedOperationException("a whole file was loaded into memory")
+        }
+        var given: Pair<String, FileHandle>? = null
+
+        assertThrows(IOException::class.java) {
+            replace(
+                noWholeReads,
+                restore = { backup, target ->
+                    given = files.name(backup) to target
+                    goodRestore(backup, target)
+                },
+                write = cutShortThenFail("disk full"),
+            )
         }
 
-        val failure = assertThrows(IOException::class.java) { replace(write = write) }
+        assertTrue(given?.first.orEmpty().startsWith("a.png$BACKUP_MARKER"))
+        assertEquals(entry, given?.second)
+        assertArrayEquals(original, files.readBytes(entry))
+    }
+
+    @Test
+    fun `a failed put back keeps the copy and names it`() {
+        val failure = assertThrows(IOException::class.java) {
+            replace(restore = { _, _ -> throw IOException("still full") }, write = cutShortThenFail("disk full"))
+        }
 
         val kept = backup()
         assertTrue(failure.message.orEmpty().contains(kept.name))
@@ -114,15 +134,12 @@ class BackedUpReplaceTest {
 
     @Test
     fun `a put back that lands other bytes keeps the copy too`() {
-        var calls = 0
-        val write: (FileHandle, ByteArray) -> Unit = { target, _ ->
-            if (calls++ == 0) cutShortThenFail("disk full")(target, original) else files.replaceContent(
-                target,
-                byteArrayOf(8),
+        val failure = assertThrows(IOException::class.java) {
+            replace(
+                restore = { _, target -> files.replaceContent(target, byteArrayOf(8)) },
+                write = cutShortThenFail("disk full"),
             )
         }
-
-        val failure = assertThrows(IOException::class.java) { replace(write = write) }
 
         assertTrue(failure.message.orEmpty().contains(backup().name))
         assertArrayEquals(original, files.readBytes(backup().handle))
@@ -178,7 +195,7 @@ class BackedUpReplaceTest {
         faulty.failDelete = { IOException("busy") }
 
         val failure = assertThrows(IOException::class.java) {
-            replace(write = firstThen(cutShortThenFail("disk full")))
+            replace(write = cutShortThenFail("disk full"))
         }
 
         assertEquals("disk full", failure.message)

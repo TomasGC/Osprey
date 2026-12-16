@@ -12,6 +12,7 @@ import app.osprey.actions.reorg.ReorgSource
 import app.osprey.actions.trash.TrashLocation
 import app.osprey.android.media.AndroidMediaMetadataReader
 import app.osprey.android.media.AndroidOrientationSource
+import app.osprey.filesystem.BackedUpReplace
 import app.osprey.filesystem.FileEntry
 import app.osprey.filesystem.FileHandle
 import app.osprey.filesystem.FileSystemRepository
@@ -288,6 +289,36 @@ class AndroidFileSystemRepositoryInstrumentedTest {
         fs.replaceContent(handle, byteArrayOf(4, 5))
 
         assertEquals(listOf("clean.bin"), fs.list(AndroidFileHandle(testRoot!!)).map { it.name })
+    }
+
+    @Test
+    fun aWriteThatCutsTheFileShortPutsTheWholeOriginalBack() {
+        val original = ByteArray(3_000_000) { (it % 251).toByte() }
+        val handle = AndroidFileHandle(seedFile(testRoot!!, "restore.bin", original))
+        val replacer = AndroidContentReplacer(context, write = { resolver, target, _ ->
+            resolver.openOutputStream((target as AndroidFileHandle).documentFile.uri, "rwt")!!.use { it.write(9) }
+            throw IOException("disk full")
+        })
+
+        val failure = assertThrows(IOException::class.java) { replacer.replaceContent(handle, byteArrayOf(4)) }
+
+        assertEquals("disk full", failure.message)
+        assertArrayEquals(original, fs.readBytes(handle))
+        assertEquals(listOf("restore.bin"), fs.list(AndroidFileHandle(testRoot!!)).map { it.name })
+    }
+
+    @Test
+    fun aCopyThatCannotBeReadNeverEmptiesTheFile() {
+        val handle = binary("unread.bin", 1, 2, 3)
+        val replacer = AndroidContentReplacer(context, write = { _, _, _ ->
+            testRoot!!.listFiles().single { BackedUpReplace.BACKUP_MARKER in it.name.orEmpty() }.delete()
+            throw IOException("disk full")
+        })
+
+        val failure = assertThrows(IOException::class.java) { replacer.replaceContent(handle, byteArrayOf(4)) }
+
+        assertTrue(failure.message.orEmpty().startsWith(BackedUpReplace.KEPT_AS))
+        assertArrayEquals(byteArrayOf(1, 2, 3), fs.readBytes(handle))
     }
 
     @Test

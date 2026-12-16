@@ -1,9 +1,11 @@
 package app.osprey.desktop.media
 
+import app.osprey.filesystem.ChannelRange
 import app.osprey.media.HeicRotation
 import java.io.IOException
-import java.nio.file.Files
+import java.nio.channels.FileChannel
 import java.nio.file.Path
+import java.nio.file.StandardOpenOption
 import java.time.Duration
 
 private const val RENDER_TIMEOUT_SECONDS = 60L
@@ -25,11 +27,16 @@ fun runFfmpeg(command: List<String>): ByteArray? = processOutput(command, RENDER
 
 fun probeHeicGroups(path: Path): String? = runFfmpeg(heicProbeCommand(path))?.toString(Charsets.UTF_8)
 
-@Suppress("SwallowedException") // a photo that cannot be read is shown as stored
-private fun heicQuarterTurns(path: Path): Int = try {
-    HeicRotation.of(Files.readAllBytes(path))
+/** The `irot` of the photo at [path], null when it cannot be read. */
+@Suppress("SwallowedException") // a photo that cannot be read is shown as stored, and the preview says so
+internal fun heicQuarterTurns(path: Path): Int? = try {
+    FileChannel.open(path, StandardOpenOption.READ).use { channel ->
+        HeicRotation.of { offset, length ->
+            ChannelRange.read(channel.size(), offset, length) { buffer, at -> channel.read(buffer, at) }
+        }
+    }
 } catch (e: IOException) {
-    0
+    null
 }
 
 /**
@@ -37,4 +44,8 @@ private fun heicQuarterTurns(path: Path): Int = try {
  * a grid of tiles, which an ffmpeg before 8.1 decodes as its first tile only: [GridHeicRenderer] composes it. Null when
  * a binary is missing, fails, produces nothing or runs past the timeout.
  */
-object FfmpegHeicRenderer : HeicRenderer by GridHeicRenderer(::probeHeicGroups, ::runFfmpeg, ::heicQuarterTurns)
+object FfmpegHeicRenderer : HeicRenderer by GridHeicRenderer(
+    ::probeHeicGroups,
+    ::runFfmpeg,
+    { heicQuarterTurns(it) ?: 0 },
+)

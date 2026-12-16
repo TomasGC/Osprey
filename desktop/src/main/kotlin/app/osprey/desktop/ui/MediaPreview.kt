@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -61,9 +62,13 @@ import app.osprey.viewer.ViewTurns
 import app.osprey.viewer.zoomByWheel
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Suppress("MagicNumber") // Hex color literal, not a measurement.
 private val SCRIM = Color(0xE6000000)
+
+internal const val ROTATION_UNREADABLE = "Rotation could not be read: the photo may be shown sideways"
 
 private const val DEGREES_PER_TURN = 90f
 private const val PERCENT = 100
@@ -131,6 +136,7 @@ fun MediaPreview(
                 FrameState.Loading -> Unit
             }
         }
+        if (bitmap != null) RotationNote(mediaMetadataReader, handle, revision)
         ViewerControls(
             zoom = transform?.zoom ?: FIT_ZOOM,
             onTurn = { quarters ->
@@ -145,6 +151,15 @@ fun MediaPreview(
             onClose = onClose,
         )
     }
+}
+
+/** Says that the photo may be shown sideways, when how to turn it could not be read (#206). */
+@Composable
+private fun RotationNote(mediaMetadataReader: MediaMetadataReader, handle: FileHandle, revision: Int) {
+    val unreadable by produceState(false, handle, revision) {
+        value = withContext(Dispatchers.IO) { mediaMetadataReader.rotationUnreadable(handle) }
+    }
+    if (unreadable) Text(ROTATION_UNREADABLE, color = Color.Gray)
 }
 
 /**
