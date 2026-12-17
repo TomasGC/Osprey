@@ -49,7 +49,16 @@ class AndroidDamagedMediaInstrumentedTest {
     fun aHealthyPhotoIsDatedOrHasNoDate() {
         assertEquals(dated, read("dated.jpg", ExifSamples.jpeg(exif)))
         assertEquals(dated, read("dated.heic", ExifSamples.heic(exif)))
+        // Phones write the Exif item after the picture data (#212): the stream is read once, front to back.
+        assertEquals(dated, read("last.heic", ExifSamples.heic(exif, metaLast = true)))
         assertEquals(CaptureRead.Read(null), read("plain.jpg", ExifSamples.jpeg()))
+    }
+
+    @Test
+    fun aCaptureDateThatIsNotADateHasNoDate() {
+        val unset = ExifSamples.tiff(original = "0000:00:00 00:00:00", modified = "2023:08:09 10:11:12")
+
+        assertEquals(CaptureRead.Read(null), read("unset.jpg", ExifSamples.jpeg(unset)))
     }
 
     @Test
