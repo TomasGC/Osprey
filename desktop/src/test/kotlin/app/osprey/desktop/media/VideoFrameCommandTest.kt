@@ -33,6 +33,22 @@ class VideoFrameCommandTest : TimedTest() {
         assertEquals(false, "-ss" in first)
     }
 
+    @Test
+    fun `a still can be asked without ffmpeg turning it by its own tag`() {
+        val still = videoFrameCommand(video, offsetSeconds = null, autorotate = false)
+
+        assertEquals(still.indexOf("-i") - 1, still.indexOf("-noautorotate"))
+        assertEquals(false, "-noautorotate" in command)
+    }
+
+    @Test
+    fun `a WebP is decoded without ffmpeg's turn, an AVIF with it`() {
+        assertTrue("-noautorotate" in stillFrameCommand(Path.of("a.webp")))
+        assertTrue("-noautorotate" in stillFrameCommand(Path.of("A.WEBP")))
+        assertEquals(false, "-noautorotate" in stillFrameCommand(Path.of("a.avif")))
+        assertEquals(false, "-ss" in stillFrameCommand(Path.of("a.avif")))
+    }
+
     /** What [videoFrame] runs, answering [answers] in turn. */
     private fun asked(vararg answers: ByteArray?, timeout: Duration = Duration.ofSeconds(30)):
         Pair<ByteArray?, List<Pair<List<String>, Duration>>> {

@@ -73,9 +73,13 @@ class DesktopOrientationSourceTest : TimedTest() {
     }
 
     @Test
-    fun `a WebP and an AVIF are never turned again, because ffmpeg already applied their rotation`() {
-        assertEquals(ExifOrientation.NORMAL, source.orientationOf(handle("photo.webp", ImageSamples.webp())))
+    fun `an AVIF is never turned again, because ffmpeg already applied its rotation`() {
         assertEquals(ExifOrientation.NORMAL, source.orientationOf(handle("photo.avif", ImageSamples.avif())))
+    }
+
+    @Test
+    fun `a WebP reports the orientation of its Exif, ffmpeg does not apply it on every version`() {
+        assertEquals(ExifOrientation.ROTATE_90, source.orientationOf(handle("photo.webp", ImageSamples.webp())))
     }
 
     @Test
