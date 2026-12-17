@@ -12,15 +12,17 @@ import com.drew.metadata.exif.ExifIFD0Directory
 import java.nio.file.Path
 
 /**
- * Orientation of a photo on plain paths: the EXIF Orientation tag, read by `metadata-extractor` (a JPEG, and the PNG
- * EXIF chunk). A HEIC and a video frame come out of ffmpeg already upright, so they answer normal without being read.
+ * Orientation of a photo on plain paths: the EXIF Orientation tag, read by `metadata-extractor` (a JPEG, a TIFF, and
+ * the PNG EXIF chunk). A HEIC, a WebP, an AVIF and a video frame come out of ffmpeg already upright, so they answer
+ * normal without being read.
  */
 class DesktopOrientationSource : OrientationSource {
 
     override fun orientationOf(entry: FileHandle): ExifOrientation {
         val path = (entry as PathHandle).path
         val extension = splitStemAndSuffix(path.fileName.toString()).second.lowercase()
-        val storesOrientation = extension in imageExtensions && extension !in heicExtensions
+        val storesOrientation = extension in imageExtensions && extension !in heicExtensions &&
+            extension !in ffmpegImageExtensions
         return if (storesOrientation) readOrientation(path) else ExifOrientation.NORMAL
     }
 

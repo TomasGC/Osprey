@@ -12,8 +12,16 @@ class MediaExtensionsTest {
     }
 
     @Test
-    fun `the image extensions are jpg, jpeg, png and the HEIC ones`() {
-        assertEquals(setOf(".jpg", ".jpeg", ".png", ".heic", ".heif"), imageExtensions)
+    fun `the image extensions are jpg, jpeg, png, webp, avif, tif, tiff and the HEIC ones`() {
+        assertEquals(
+            setOf(".jpg", ".jpeg", ".png", ".webp", ".avif", ".tif", ".tiff", ".heic", ".heif"),
+            imageExtensions,
+        )
+    }
+
+    @Test
+    fun `a WebP, an AVIF and a TIFF photo are not HEIC ones`() {
+        assertTrue(heicExtensions.intersect(setOf(".webp", ".avif", ".tif", ".tiff")).isEmpty())
     }
 
     @Test

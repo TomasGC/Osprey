@@ -5,6 +5,7 @@ import app.osprey.desktop.testing.TimedTest
 import app.osprey.desktop.testing.toJpeg
 import app.osprey.desktop.testing.toPng
 import app.osprey.media.ExifOrientation
+import app.osprey.media.ImageSamples
 import java.awt.image.BufferedImage
 import java.nio.file.Files
 import java.nio.file.Path
@@ -69,5 +70,17 @@ class DesktopOrientationSourceTest : TimedTest() {
     @Test
     fun `a HEIF is never turned again either`() {
         assertEquals(ExifOrientation.NORMAL, source.orientationOf(handle("photo.heif", image.toJpeg(6))))
+    }
+
+    @Test
+    fun `a WebP and an AVIF are never turned again, because ffmpeg already applied their rotation`() {
+        assertEquals(ExifOrientation.NORMAL, source.orientationOf(handle("photo.webp", ImageSamples.webp())))
+        assertEquals(ExifOrientation.NORMAL, source.orientationOf(handle("photo.avif", ImageSamples.avif())))
+    }
+
+    @Test
+    fun `a TIFF reports the orientation of its Exif, ImageIO does not apply it`() {
+        assertEquals(ExifOrientation.ROTATE_90, source.orientationOf(handle("photo.tiff", ImageSamples.tiff())))
+        assertEquals(ExifOrientation.ROTATE_90, source.orientationOf(handle("photo.tif", ImageSamples.tiff())))
     }
 }

@@ -35,3 +35,10 @@ internal fun videoFrame(path: Path, timeout: Duration, run: (List<String>, Durat
         if (left > Duration.ZERO) run(videoFrameCommand(path, offsetSeconds = null), left) else null
     }
 }
+
+/**
+ * The picture at [path] as PNG bytes via `ffmpeg`, for a still image that `ImageIO` cannot read (#62). It is asked for
+ * once and with no seek: a still has no second to seek to, so [extractVideoFramePng] would run ffmpeg twice.
+ */
+fun extractStillFramePng(path: Path, timeout: Duration = FFMPEG_TIMEOUT): ByteArray? =
+    processOutput(videoFrameCommand(path, offsetSeconds = null), timeout)
