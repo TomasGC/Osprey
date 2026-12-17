@@ -3,8 +3,8 @@ package app.osprey.media
 import app.osprey.filesystem.FileHandle
 
 /**
- * Platform-specific media decoding: EXIF/video-container metadata and pixel decoding, neither of
- * which `:core` can do on its own (no EXIF parser, no video decoder, no image library).
+ * Platform-specific media decoding: EXIF/video-container metadata and pixel decoding. `:core` reads the Exif of a
+ * stream ([readPhotoCaptureDate]); opening a file, video containers and pixels are the platform's.
  */
 interface MediaMetadataReader {
 
