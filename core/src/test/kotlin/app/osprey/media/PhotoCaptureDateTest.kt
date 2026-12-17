@@ -10,6 +10,7 @@ import org.junit.Test
 private const val TAKEN = "2015:03:04 05:06:07"
 private const val SAVED = "2016:05:06 07:08:09"
 private const val EDITED = "2023:08:09 10:11:12"
+private const val UNSET = "0000:00:00 00:00:00"
 private val TAKEN_AT = LocalDateTime.of(2015, 3, 4, 5, 6, 7)
 private val SAVED_AT = LocalDateTime.of(2016, 5, 6, 7, 8, 9)
 private val EDITED_AT = LocalDateTime.of(2023, 8, 9, 10, 11, 12)
@@ -41,6 +42,19 @@ class PhotoCaptureDateTest {
     fun `a HEIC is read like a JPEG`() {
         assertEquals(dated(TAKEN_AT), read(ExifSamples.heic(complete)))
         assertEquals(dated(TAKEN_AT), read(ExifSamples.heic(complete, metaLast = true)))
+    }
+
+    @Test
+    fun `a capture date that is not a date is not replaced by the date of the last edit`() {
+        listOf(UNSET, "xxxx:xx:xx xx:xx:xx").forEach { unreadable ->
+            assertEquals(noDate, read(ExifSamples.jpeg(ExifSamples.tiff(original = unreadable, modified = EDITED))))
+            assertEquals(noDate, read(ExifSamples.jpeg(ExifSamples.tiff(digitized = unreadable, modified = EDITED))))
+        }
+    }
+
+    @Test
+    fun `a capture date that is not a date gives way to the other capture date`() {
+        assertEquals(dated(SAVED_AT), read(ExifSamples.jpeg(ExifSamples.tiff(UNSET, SAVED, EDITED))))
     }
 
     @Test
