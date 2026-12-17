@@ -15,8 +15,9 @@ import app.osprey.media.OrientationSource
 
 
 /**
- * Orientation of a photo over the Storage Access Framework. A JPEG or PNG: the EXIF Orientation tag, through
- * `androidx.exifinterface` (it reads the PNG EXIF chunk too). A HEIC: its rotation property (`irot`), which the
+ * Orientation of a photo over the Storage Access Framework. A JPEG, PNG, WebP or TIFF: the EXIF Orientation tag,
+ * through `androidx.exifinterface` (it reads the PNG EXIF chunk too). An AVIF: the same call, which reads its turn from
+ * Android 12 on, the first version that opens one (#62). A HEIC: its rotation property (`irot`), which the
  * platform decoder ignores and which the format makes authoritative over any EXIF copy, so only one of them is
  * ever applied. A video frame already comes out upright from the retriever.
  */

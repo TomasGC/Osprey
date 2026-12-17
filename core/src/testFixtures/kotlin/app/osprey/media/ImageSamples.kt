@@ -26,8 +26,6 @@ private const val TIFF_BASE64 =
  * [ExifSamples] holds Exif and no picture; these can also be decoded.
  */
 object ImageSamples {
-    const val CAPTURE_DATE = "2019:07:04 10:11:12"
-
     fun webp(): ByteArray = Base64.getDecoder().decode(WEBP_BASE64)
 
     fun avif(): ByteArray = Base64.getDecoder().decode(AVIF_BASE64)

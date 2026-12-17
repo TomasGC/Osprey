@@ -71,6 +71,18 @@ class PreviewUnavailableTest : TimedTest() {
     }
 
     @Test
+    fun `a card whose WebP, AVIF or TIFF cannot be decoded says so`() {
+        for (name in listOf("a.webp", "a.AVIF", "a.tif", "a.tiff")) {
+            runComposeUiTest {
+                card(name, frame = null)
+
+                waitForPlaceholder()
+                onNodeWithText(PREVIEW_UNAVAILABLE).assertExists()
+            }
+        }
+    }
+
+    @Test
     fun `a card whose photo cannot be decoded says so`() = runComposeUiTest {
         card("IMG_0001.heic", frame = null)
 

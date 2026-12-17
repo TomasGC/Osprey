@@ -3,6 +3,8 @@ package app.osprey.actions
 import app.osprey.actions.reorg.ReorgPlanner
 import app.osprey.actions.reorg.ReorgSource
 import app.osprey.actions.standardize.StandardizePlanner
+import app.osprey.actions.trash.TrashLocation
+import app.osprey.actions.visual.moveUncheckedToTrash
 import app.osprey.actions.visual.VisualDupePlanner
 import app.osprey.actions.visual.noisePixelBuffer
 import app.osprey.filesystem.FakeFileSystemRepository
@@ -75,5 +77,18 @@ class OtherImageTypesTest {
 
         assertEquals(listOf("c.avif"), plan.unreadable)
         assertEquals(setOf("a.jpg", "b.webp"), plan.groups.single().map { it.name }.toSet())
+    }
+
+    @Test
+    fun `Visual Dupes leaves a photo it could not decode where it is when the others are moved`() {
+        val frame = noisePixelBuffer(seed = 1)
+        reader.setFrame(fs.addFile(fs.root, "a.jpg"), frame)
+        reader.setFrame(fs.addFile(fs.root, "b.webp"), frame)
+        fs.addFile(fs.root, "c.avif")
+        val group = VisualDupePlanner(fs, reader).plan(fs.root).groups.single()
+
+        moveUncheckedToTrash(fs, TrashLocation(fs.root, "2019"), fs.root, group, setOf("a.jpg"))
+
+        assertEquals(setOf("a.jpg", "c.avif", "Trash"), fs.list(fs.root).map { it.name }.toSet())
     }
 }
