@@ -1,5 +1,6 @@
 package app.osprey.desktop.media
 
+import app.osprey.actions.splitStemAndSuffix
 import java.nio.file.Path
 import java.time.Duration
 
@@ -13,9 +14,14 @@ private const val DECODER_THREADS = "4"
  * [DECODER_THREADS] threads: by default ffmpeg starts one per core, each holding frames, which for a 4K video was
  * some 780 MB per decode against some 300 MB with the limit, for the same frame (#87).
  */
-fun videoFrameCommand(path: Path, offsetSeconds: String? = FRAME_EXTRACTION_OFFSET_SECONDS): List<String> =
+fun videoFrameCommand(
+    path: Path,
+    offsetSeconds: String? = FRAME_EXTRACTION_OFFSET_SECONDS,
+    autorotate: Boolean = true,
+): List<String> =
     listOf("ffmpeg", "-nostdin", "-threads", DECODER_THREADS) +
         offsetSeconds?.let { listOf("-ss", it) }.orEmpty() +
+        listOf("-noautorotate").filter { !autorotate } +
         listOf("-i", path.toString(), "-frames:v", "1", "-f", "image2pipe", "-vcodec", "png", "-")
 
 /**
@@ -35,3 +41,20 @@ internal fun videoFrame(path: Path, timeout: Duration, run: (List<String>, Durat
         if (left > Duration.ZERO) run(videoFrameCommand(path, offsetSeconds = null), left) else null
     }
 }
+
+/**
+ * The ffmpeg call for a still picture (#62): no seek, and ffmpeg's own turn only for the types whose turn is certain
+ * ([ffmpegTurnedImageExtensions]). Whether ffmpeg turns a WebP by its Exif tag depends on its version, so a WebP comes
+ * out as stored and is turned from its tag, as a JPEG is.
+ */
+internal fun stillFrameCommand(path: Path): List<String> {
+    val extension = splitStemAndSuffix(path.fileName.toString()).second.lowercase()
+    return videoFrameCommand(path, offsetSeconds = null, autorotate = extension in ffmpegTurnedImageExtensions)
+}
+
+/**
+ * The picture at [path] as PNG bytes via `ffmpeg`, for a still image that `ImageIO` cannot read (#62). It is asked for
+ * once and with no seek: a still has no second to seek to, so [extractVideoFramePng] would run ffmpeg twice.
+ */
+fun extractStillFramePng(path: Path, timeout: Duration = FFMPEG_TIMEOUT): ByteArray? =
+    processOutput(stillFrameCommand(path), timeout)

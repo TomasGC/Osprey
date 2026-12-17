@@ -4,11 +4,13 @@ import app.osprey.desktop.filesystem.PathHandle
 import app.osprey.desktop.testing.TimedTest
 import app.osprey.media.CaptureRead
 import app.osprey.media.ExifSamples
+import app.osprey.media.ImageSamples
 import app.osprey.media.MediaDate
 import app.osprey.media.MediaDateSource
 import app.osprey.media.utcToLocal
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -92,6 +94,56 @@ class DesktopMediaMetadataReaderTest : TimedTest() {
 
         assertEquals(6, frame!!.width)
         assertEquals(4, frame.height)
+    }
+
+    private fun stillReader(still: (Path) -> ByteArray?) = DesktopMediaMetadataReader(stillFrame = still)
+
+    @Test
+    fun `a WebP or an AVIF frame comes from ffmpeg, not from ImageIO`() {
+        val stills = mutableListOf<String>()
+        val ffmpegReader = stillReader { path -> png(6, 4).also { stills += path.fileName.toString() } }
+
+        for (name in listOf("a.webp", "b.AVIF")) {
+            val frame = ffmpegReader.decodeFrame(file(name), maxSide = null)
+
+            assertEquals(name, 6, frame!!.width)
+            assertEquals(name, 4, frame.height)
+        }
+        assertEquals(listOf("a.webp", "b.AVIF"), stills)
+    }
+
+    @Test
+    fun `a WebP or an AVIF that ffmpeg cannot decode has no frame`() {
+        val ffmpegReader = stillReader { null }
+
+        assertNull(ffmpegReader.decodeFrame(file("a.webp"), maxSide = 128))
+        assertNull(ffmpegReader.decodeFrame(file("a.avif"), maxSide = null))
+    }
+
+    @Test
+    fun `a TIFF is decoded by ImageIO and never reaches ffmpeg`() {
+        val ioReader = stillReader { error("not for a TIFF") }
+
+        val frame = ioReader.decodeFrame(PathHandle(Files.write(tempDir.resolve("a.tif"), ImageSamples.tiff())), null)
+
+        assertNotNull(frame)
+    }
+
+    @Test
+    fun `the capture date of a WebP, an AVIF and a TIFF is read from its Exif`() {
+        val expected = MediaDate(LocalDateTime.of(2019, 7, 4, 10, 11, 12), MediaDateSource.EXIF)
+        val samples = mapOf(
+            "a.webp" to ImageSamples.webp(),
+            "a.avif" to ImageSamples.avif(),
+            "a.tiff" to ImageSamples.tiff(),
+            "a.TIF" to ImageSamples.tiff(),
+        )
+
+        for ((name, bytes) in samples) {
+            val photo = PathHandle(Files.write(tempDir.resolve(name), bytes))
+
+            assertEquals(name, CaptureRead.Read(expected), reader.readCaptureDate(photo))
+        }
     }
 
     @Test
