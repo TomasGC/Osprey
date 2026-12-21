@@ -43,10 +43,27 @@ class VideoFrameCommandTest : TimedTest() {
 
     @Test
     fun `a WebP is decoded without ffmpeg's turn, an AVIF with it`() {
-        assertTrue("-noautorotate" in stillFrameCommand(Path.of("a.webp")))
-        assertTrue("-noautorotate" in stillFrameCommand(Path.of("A.WEBP")))
-        assertEquals(false, "-noautorotate" in stillFrameCommand(Path.of("a.avif")))
-        assertEquals(false, "-ss" in stillFrameCommand(Path.of("a.avif")))
+        assertTrue("-noautorotate" in stillFrameCommand(Path.of("a.webp"), null))
+        assertTrue("-noautorotate" in stillFrameCommand(Path.of("A.WEBP"), null))
+        assertEquals(false, "-noautorotate" in stillFrameCommand(Path.of("a.avif"), null))
+        assertEquals(false, "-ss" in stillFrameCommand(Path.of("a.avif"), null))
+    }
+
+    @Test
+    fun `a still asked at a size is shrunk by ffmpeg, to fit it and never enlarged`() {
+        val sized = stillFrameCommand(Path.of("a.webp"), maxSide = 128)
+
+        assertEquals(
+            "scale='min(128,iw)':'min(128,ih)':force_original_aspect_ratio=decrease",
+            sized[sized.indexOf("-vf") + 1],
+        )
+        assertTrue(sized.indexOf("-vf") > sized.indexOf("-i"))
+    }
+
+    @Test
+    fun `a still asked whole is not scaled`() {
+        assertEquals(false, "-vf" in stillFrameCommand(Path.of("a.webp"), maxSide = null))
+        assertEquals(false, "-vf" in command)
     }
 
     /** What [videoFrame] runs, answering [answers] in turn. */

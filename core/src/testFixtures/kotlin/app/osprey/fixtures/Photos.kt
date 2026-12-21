@@ -11,6 +11,9 @@ private const val HEIC_FOLDER = "heic"
 private const val JPEG_FOLDER = "jpg"
 private const val PNG_FOLDER = "png"
 private const val MP4_FOLDER = "mp4"
+private const val WEBP_FOLDER = "webp"
+private const val AVIF_FOLDER = "avif"
+private const val TIFF_FOLDER = "tif"
 private const val REQUIRED = "1"
 
 /**
@@ -46,6 +49,15 @@ object Photos {
 
     /** The PNG photos of [folder], in name order. */
     fun png(folder: Path): List<Path> = listing(folder, PNG_FOLDER, setOf(".png"))
+
+    /** The WebP photos of [folder], in name order (#62). */
+    fun webp(folder: Path): List<Path> = listing(folder, WEBP_FOLDER, setOf(".webp"))
+
+    /** The AVIF photos of [folder], in name order (#62). */
+    fun avif(folder: Path): List<Path> = listing(folder, AVIF_FOLDER, setOf(".avif"))
+
+    /** The TIFF photos of [folder], in name order (#62): `.tif` and `.tiff`. */
+    fun tiff(folder: Path): List<Path> = listing(folder, TIFF_FOLDER, setOf(".tif", ".tiff"))
 
     /** The HEIC photos of [folder], in name order. */
     fun heic(folder: Path): List<Path> = listing(folder, HEIC_FOLDER, heicExtensions)

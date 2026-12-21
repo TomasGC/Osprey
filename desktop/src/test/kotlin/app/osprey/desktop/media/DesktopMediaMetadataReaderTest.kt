@@ -96,12 +96,12 @@ class DesktopMediaMetadataReaderTest : TimedTest() {
         assertEquals(4, frame.height)
     }
 
-    private fun stillReader(still: (Path) -> ByteArray?) = DesktopMediaMetadataReader(stillFrame = still)
+    private fun stillReader(still: (Path, Int?) -> ByteArray?) = DesktopMediaMetadataReader(stillFrame = still)
 
     @Test
     fun `a WebP or an AVIF frame comes from ffmpeg, not from ImageIO`() {
         val stills = mutableListOf<String>()
-        val ffmpegReader = stillReader { path -> png(6, 4).also { stills += path.fileName.toString() } }
+        val ffmpegReader = stillReader { path, _ -> png(6, 4).also { stills += path.fileName.toString() } }
 
         for (name in listOf("a.webp", "b.AVIF")) {
             val frame = ffmpegReader.decodeFrame(file(name), maxSide = null)
@@ -113,8 +113,19 @@ class DesktopMediaMetadataReaderTest : TimedTest() {
     }
 
     @Test
+    fun `ffmpeg is asked for the size the frame is wanted at, so that a large photo is never decoded whole`() {
+        val asked = mutableListOf<Int?>()
+        val ffmpegReader = stillReader { _, maxSide -> png(6, 4).also { asked += maxSide } }
+
+        ffmpegReader.decodeFrame(file("a.webp"), maxSide = 128)
+        ffmpegReader.decodeFrame(file("b.avif"), maxSide = null)
+
+        assertEquals(listOf<Int?>(128, null), asked)
+    }
+
+    @Test
     fun `a WebP or an AVIF that ffmpeg cannot decode has no frame`() {
-        val ffmpegReader = stillReader { null }
+        val ffmpegReader = stillReader { _, _ -> null }
 
         assertNull(ffmpegReader.decodeFrame(file("a.webp"), maxSide = 128))
         assertNull(ffmpegReader.decodeFrame(file("a.avif"), maxSide = null))
@@ -122,7 +133,7 @@ class DesktopMediaMetadataReaderTest : TimedTest() {
 
     @Test
     fun `a TIFF is decoded by ImageIO and never reaches ffmpeg`() {
-        val ioReader = stillReader { error("not for a TIFF") }
+        val ioReader = stillReader { _, _ -> error("not for a TIFF") }
 
         val frame = ioReader.decodeFrame(PathHandle(Files.write(tempDir.resolve("a.tif"), ImageSamples.tiff())), null)
 

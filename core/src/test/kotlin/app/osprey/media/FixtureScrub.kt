@@ -36,6 +36,9 @@ internal object FixtureScrub {
         return found + when (extension) {
             "jpg", "jpeg" -> JpegScrub.problems(file)
             "png" -> PngScrub.problems(file)
+            "webp" -> WebpScrub.problems(file)
+            "avif" -> AvifScrub.problems(file, ::leaks)
+            "tif", "tiff" -> TiffScrub.problems(file)
             else -> if (".$extension" in heicExtensions) heicProblems(file) else listOf(
                 "unknown fixture format: .$extension",
             )

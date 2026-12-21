@@ -33,7 +33,7 @@ class DesktopMediaMetadataReader(
     private val heicRenderer: HeicRenderer = FfmpegHeicRenderer,
     private val starts: (tool: String) -> Boolean = ::toolStarts,
     private val runProbe: (command: List<String>, timeout: Duration) -> ByteArray? = ::processOutput,
-    private val stillFrame: (path: Path) -> ByteArray? = { extractStillFramePng(it) },
+    private val stillFrame: (path: Path, maxSide: Int?) -> ByteArray? = ::extractStillFramePng,
 ) : MediaMetadataReader {
 
     override fun missingTool(): String? = "ffmpeg or ffprobe not found".takeUnless { TOOLS.all(starts) }
@@ -62,7 +62,7 @@ class DesktopMediaMetadataReader(
         val path = entry.path()
         return when (extensionOf(path)) {
             in heicExtensions -> decodeHeicPixelBuffer(path, maxSide, heicRenderer)
-            in ffmpegImageExtensions -> stillFrame(path)?.let { decodeBytesPixelBuffer(it, maxSide) }
+            in ffmpegImageExtensions -> stillFrame(path, maxSide)?.let { decodeBytesPixelBuffer(it, maxSide) }
             in imageExtensions -> decodeImagePixelBuffer(path, maxSide)
             in videoExtensions -> extractVideoFramePng(path)?.let { decodeBytesPixelBuffer(it, maxSide) }
             else -> null

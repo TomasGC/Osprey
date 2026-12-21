@@ -45,6 +45,35 @@ class PhotoCaptureDateTest {
     }
 
     @Test
+    fun `a WebP, an AVIF and a TIFF are read like a JPEG`() {
+        val taken = dated(LocalDateTime.of(2019, 7, 4, 10, 11, 12))
+
+        assertEquals(taken, read(ImageSamples.webp()))
+        assertEquals(taken, read(ImageSamples.avif()))
+        assertEquals(taken, read(ImageSamples.tiff()))
+    }
+
+    @Test
+    fun `a WebP that ends too soon fails instead of holding no date`() {
+        listOf(12, 30, 60, 100).forEach { length ->
+            assertEquals("$length bytes", CaptureRead.Failed, read(ImageSamples.webp().copyOf(length)))
+        }
+    }
+
+    @Test
+    fun `an AVIF that ends too soon fails, whatever box it ends in`() {
+        val whole = ImageSamples.avif()
+        listOf(60, 150, 250, whole.size - 1).forEach { length ->
+            assertEquals("$length bytes", CaptureRead.Failed, read(whole.copyOf(length)))
+        }
+    }
+
+    @Test
+    fun `a TIFF whose directories are cut fails`() {
+        assertEquals(CaptureRead.Failed, read(ImageSamples.tiff().copyOf(120)))
+    }
+
+    @Test
     fun `a capture date that is not a date is not replaced by the date of the last edit`() {
         listOf(UNSET, "xxxx:xx:xx xx:xx:xx").forEach { unreadable ->
             assertEquals(noDate, read(ExifSamples.jpeg(ExifSamples.tiff(original = unreadable, modified = EDITED))))
