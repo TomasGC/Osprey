@@ -11,6 +11,8 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
+import android.provider.DocumentsContract
+import androidx.core.os.BundleCompat
 
 private const val COUNTING_AUTHORITY = "app.osprey.instrumented.counting"
 
@@ -35,6 +37,18 @@ internal class QueryCountingContext(base: Context) : ContextWrapper(base) {
 
     /** What a provider call such as a move answers, given its method: unchanged unless a test says otherwise. */
     var callAnswer: (String, Bundle?) -> Bundle? = { _, answer -> answer }
+
+    /** From now on a move says the file is the document [idFor] gives for the id the real provider answers. */
+    fun answerMovesWith(idFor: (String) -> String) {
+        callAnswer = { method, answer ->
+            val moved = answer?.let { BundleCompat.getParcelable(it, "uri", Uri::class.java) }
+            if (answer != null && moved != null && method.endsWith("moveDocument")) {
+                val id = idFor(DocumentsContract.getDocumentId(moved))
+                answer.putParcelable("uri", DocumentsContract.buildDocumentUriUsingTree(moved, id))
+            }
+            answer
+        }
+    }
 
     private val real: ContentResolver = base.contentResolver
 

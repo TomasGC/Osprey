@@ -1,8 +1,5 @@
 package app.osprey.android.filesystem
 
-import android.net.Uri
-import android.provider.DocumentsContract
-import androidx.core.os.BundleCompat
 import androidx.documentfile.provider.DocumentFile
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -94,18 +91,29 @@ class SafOperationCostInstrumentedTest {
     fun aMoveWhoseFileIsNotWhereTheStorageSaysFails() {
         val destination = folderOf("destination", 0)
         val entry = handle(file(folderOf("source", 0), "a.jpg"))
-        counting.callAnswer = { method, answer ->
-            val moved = answer?.let { BundleCompat.getParcelable(it, "uri", Uri::class.java) }
-            if (answer != null && moved != null && method.endsWith("moveDocument")) {
-                val missing = DocumentsContract.getDocumentId(moved) + ".missing"
-                answer.putParcelable("uri", DocumentsContract.buildDocumentUriUsingTree(moved, missing))
-            }
-            answer
-        }
+        counting.answerMovesWith { "$it.missing" }
 
         val failure = assertThrows(IllegalStateException::class.java) { fs.move(entry, handle(destination)) }
 
         assertEquals("move produced no document", failure.message)
+    }
+
+    // One path per move says which folder the file is in, however many files that folder holds (#170).
+    @Test
+    fun aMoveAsksForThePathOfTheMovedFileOnce() {
+        val calls = listOf(SMALL_FOLDER, LARGE_FOLDER).map { files ->
+            val destination = folderOf("destination_$files", files)
+            val entry = handle(file(folderOf("source_$files", 0), "a.jpg"))
+            var paths = 0
+            counting.callAnswer = { method, answer ->
+                if (method.endsWith("findDocumentPath")) paths++
+                answer
+            }
+            fs.move(entry, handle(destination))
+            paths
+        }
+
+        assertEquals(listOf(1, 1), calls)
     }
 
     @Test
