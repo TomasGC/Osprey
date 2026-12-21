@@ -61,11 +61,29 @@ class PhotoCaptureDateTest {
     }
 
     @Test
-    fun `an AVIF that ends too soon fails, whatever box it ends in`() {
+    fun `an AVIF that ends too soon without its date fails, whatever box it ends in`() {
         val whole = ImageSamples.avif()
-        listOf(60, 150, 250, whole.size - 1).forEach { length ->
+        listOf(60, 150, 250).forEach { length ->
             assertEquals("$length bytes", CaptureRead.Failed, read(whole.copyOf(length)))
         }
+    }
+
+    @Test
+    fun `a whole AVIF without a date that cannot be opened a second time fails`() {
+        val bytes = ImageSamples.avif().copyOf(150)
+        listOf<() -> java.io.InputStream?>({ null }, { throw IOException("gone") }).forEach { second ->
+            var opened = 0
+            val read = readPhotoCaptureDate(ZONE) { if (opened++ == 0) ByteArrayInputStream(bytes) else second() }
+
+            assertEquals(CaptureRead.Failed, read)
+        }
+    }
+
+    @Test
+    fun `an AVIF that ends too soon but holds its date still gives it`() {
+        val whole = ImageSamples.avif()
+
+        assertEquals(dated(LocalDateTime.of(2019, 7, 4, 10, 11, 12)), read(whole.copyOf(whole.size - 1)))
     }
 
     @Test
