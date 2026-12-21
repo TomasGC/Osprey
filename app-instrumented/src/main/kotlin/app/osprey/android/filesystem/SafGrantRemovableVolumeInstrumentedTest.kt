@@ -6,11 +6,14 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Environment
 import android.provider.DocumentsContract
+import androidx.documentfile.provider.DocumentFile
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import org.junit.After
 import org.junit.AfterClass
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -25,7 +28,8 @@ private const val VOLUME_WAIT_MS = 60_000L
 private const val VOLUME_POLL_MS = 500L
 
 /**
- * The cleanup on a removable volume (an SD card), which the folders of the picker flow can also land on (#130).
+ * A removable volume (an SD card): the cleanup there, where the folders of the picker flow can also land (#130), and
+ * the check of a moved file's folder (#170).
  * The tests need such a volume. A phone may have none and cannot be given one: its volumes are device-wide, and the
  * personal profile would see them. An emulator can make a virtual one, so there the class makes it and takes it away
  * again. Anywhere else the tests are skipped, not failed.
@@ -95,10 +99,7 @@ class SafGrantRemovableVolumeInstrumentedTest {
     @Test
     fun aGrantTakenOnTheVolumeThroughThePickerIsReleasedAndItsFolderRemoved() {
         val volume = volumeOrSkip()
-        assumeTrue(
-            "Pass -e ${SafGrant.PICKER_ARGUMENT} 1 to run this: it takes a new grant from the system picker.",
-            InstrumentationRegistry.getArguments().getString(SafGrant.PICKER_ARGUMENT) == "1",
-        )
+        assumePicksFolders()
 
         val grant = SafGrant.grantFromPicker(context, onVolume = true)
 
@@ -114,6 +115,31 @@ class SafGrantRemovableVolumeInstrumentedTest {
         assertTrue("folders left: ${SafGrant.flowFolders(device)}", SafGrant.flowFolders(device).isEmpty())
     }
 
+    // The path of a moved file is answered on a card too, so a move into another folder is seen there (#170).
+    @Test
+    fun aMoveOnTheVolumeIsCheckedAgainstItsFolder() {
+        volumeOrSkip()
+        assumePicksFolders()
+        val counting = QueryCountingContext(context)
+        val grant = SafGrant.grantFromPicker(context, onVolume = true)
+        try {
+            val root = DocumentFile.fromTreeUri(counting, grant.uri)!!
+            val destination = AndroidFileHandle(root.createDirectory("destination")!!)
+            val elsewhere = root.createFile("image/jpeg", "elsewhere.jpg")!!
+            val fs = AndroidFileSystemRepository(counting)
+
+            fs.move(AndroidFileHandle(root.createFile("image/jpeg", "a.jpg")!!), destination)
+            counting.answerMovesWith { DocumentsContract.getDocumentId(elsewhere.uri) }
+            val failure = assertThrows(IllegalStateException::class.java) {
+                fs.move(AndroidFileHandle(root.createFile("image/jpeg", "b.jpg")!!), destination)
+            }
+
+            assertEquals("the file is not in destination", failure.message)
+        } finally {
+            SafGrant.cleanUp(context)
+        }
+    }
+
     @Test
     fun theSharedStorageAndTheUserLinkAreNotRemovableVolumes() {
         val volume = volumeOrSkip()
@@ -123,6 +149,11 @@ class SafGrantRemovableVolumeInstrumentedTest {
         assertTrue("the volume is missing: $volumes", volume in volumes)
         assertTrue("not volumes: $volumes", volumes.none { it.endsWith("/emulated") || it.endsWith("/self") })
     }
+
+    private fun assumePicksFolders() = assumeTrue(
+        "Pass -e ${SafGrant.PICKER_ARGUMENT} 1 to run this: it takes a new grant from the system picker.",
+        InstrumentationRegistry.getArguments().getString(SafGrant.PICKER_ARGUMENT) == "1",
+    )
 
     private fun volumeOrSkip(): String {
         assumeTrue("No removable volume, and this device cannot be given one (only an emulator can).", volume != null)

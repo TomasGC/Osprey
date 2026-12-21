@@ -24,12 +24,16 @@ internal fun Context.childIgnoringCase(folder: DocumentFile, name: String): Andr
 
 /**
  * The document [moved] now in [folder]. It keeps the id the move returns, and its URI is built again in the tree of
- * [folder], so nothing is listed to find it (#165). The document is asked for once: a move is not done until the
- * storage shows the file there.
+ * [folder], so nothing is listed to find it (#165). A move is not done until the storage shows the file there, and,
+ * where it can give the file's path, shows it in [folder] itself (#170).
  */
 internal fun Context.movedInto(folder: DocumentFile, moved: Uri): AndroidFileHandle {
     val document = DocumentsContract.buildDocumentUriUsingTree(folder.uri, DocumentsContract.getDocumentId(moved))
     check(isThere(document)) { "move produced no document" }
+    val parent = parentId(document)
+    check(parent == null || parent == DocumentsContract.getDocumentId(folder.uri)) {
+        "the file is not in ${folder.name}"
+    }
     return childAt(folder, document)
 }
 
@@ -42,6 +46,17 @@ private fun Context.isThere(document: Uri): Boolean =
     } catch (e: Exception) {
         Log.w(LOG_TAG, "cannot find $document", e)
         false
+    }
+
+// The id of the folder holding [document], from the storage's path down to it. Null when the storage gives none, as a
+// provider without path support does: the existence check then stands alone (#170).
+@Suppress("TooGenericExceptionCaught") // a provider can throw any runtime exception
+private fun Context.parentId(document: Uri): String? =
+    try {
+        DocumentsContract.findDocumentPath(contentResolver, document)?.path?.let { it.getOrNull(it.lastIndex - 1) }
+    } catch (e: Exception) {
+        Log.w(LOG_TAG, "cannot find the path of $document", e)
+        null
     }
 
 private fun Context.childAt(folder: DocumentFile, child: Uri): AndroidFileHandle =
