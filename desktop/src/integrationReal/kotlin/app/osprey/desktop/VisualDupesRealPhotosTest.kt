@@ -73,6 +73,19 @@ class VisualDupesRealPhotosTest : TimedTest() {
     }
 
     @Test
+    fun `one capture stored as a WebP, an AVIF or a TIFF, upright or sideways under a tag, joins its group`() {
+        // Only the one subject: a lossy WebP or AVIF can sit beyond the threshold of its original, which is the
+        // encoder's loss, not the decoder's (olive, duck, wasp and spider_wall do, by about two levels per pixel).
+        val subject = "gull_1"
+        val all = Photos.png(fixtures) + Photos.heic(fixtures) + Photos.jpeg(fixtures) + Photos.webp(fixtures) +
+            Photos.avif(fixtures) + Photos.tiff(fixtures)
+        val ofSubject = all.filter { it.fileName.toString().substringBefore('.').startsWith(subject) }
+        ofSubject.forEach(::place)
+
+        assertEquals(setOf(ofSubject.map { it.fileName.toString() }.toSet()), groups())
+    }
+
+    @Test
     fun `decoding four files at once gives the hashes and the groups of one at a time`() {
         Photos.heic(fixtures).forEach(::place)
         Photos.png(fixtures).forEach(::place)

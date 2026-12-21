@@ -7,6 +7,8 @@ import com.drew.metadata.Metadata
 import com.drew.metadata.exif.ExifDirectoryBase
 import com.drew.metadata.exif.ExifIFD0Directory
 import com.drew.metadata.exif.ExifSubIFDDirectory
+import com.drew.metadata.heif.HeifDirectory
+import com.drew.metadata.webp.WebpDirectory
 import java.io.InputStream
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -18,8 +20,9 @@ import java.util.TimeZone
  * only for a photo that holds no capture date: one whose capture date is not a date has none (#212).
  *
  * The reading fails (#209) when the photo cannot be opened, when the parser refuses it or it ends too soon, and when
- * the parser reports damaged Exif and no capture date came out of it: the date of the last edit is not used then. An
- * error elsewhere in the file (a colour profile, which healthy photos have) is not damage.
+ * the parser reports damaged Exif (or a WebP that ends too soon) and no capture date came out of it: the date of the
+ * last edit is not used then. An error elsewhere in the file (a colour profile, which healthy photos have) is not
+ * damage.
  */
 fun readPhotoCaptureDate(zone: ZoneId = ZoneId.systemDefault(), open: () -> InputStream?): CaptureRead {
     // The parser throws runtime exceptions of many kinds on malformed content, and so do the storage providers that
@@ -30,14 +33,14 @@ fun readPhotoCaptureDate(zone: ZoneId = ZoneId.systemDefault(), open: () -> Inpu
     } catch (e: Exception) {
         null
     }
-    return if (metadata == null) CaptureRead.Failed else captureDateOf(metadata, zone)
+    return if (metadata == null) CaptureRead.Failed else captureDateOf(metadata, zone) { endsTooSoon(open) }
 }
 
-private fun captureDateOf(metadata: Metadata, zone: ZoneId): CaptureRead {
+private fun captureDateOf(metadata: Metadata, zone: ZoneId, avifEndsTooSoon: () -> Boolean): CaptureRead {
     val exif = metadata.getFirstDirectoryOfType(ExifSubIFDDirectory::class.java)
     val taken = exif.dateOf(ExifSubIFDDirectory.TAG_DATETIME_ORIGINAL, zone)
         ?: exif.dateOf(ExifSubIFDDirectory.TAG_DATETIME_DIGITIZED, zone)
-    if (taken == null && metadata.directories.any { it.isDamagedExif() }) return CaptureRead.Failed
+    if (taken == null && metadata.isDamaged(avifEndsTooSoon)) return CaptureRead.Failed
     val date = taken ?: if (exif.hasCaptureDate()) null else metadata.lastEdit(zone)
     return CaptureRead.Read(date?.let { MediaDate(it, MediaDateSource.EXIF) })
 }
@@ -54,5 +57,23 @@ private fun Directory?.dateOf(tag: Int, zone: ZoneId): LocalDateTime? {
     return LocalDateTime.ofInstant(date.toInstant(), zone)
 }
 
-// A TIFF block the parser cannot start on is reported in a directory of its own, not in an Exif one.
-private fun Directory.isDamagedExif(): Boolean = (this is ExifDirectoryBase || this is ErrorDirectory) && hasErrors()
+private fun Metadata.isDamaged(avifEndsTooSoon: () -> Boolean): Boolean =
+    directories.any { it.isDamaged() } || isAvif() && avifEndsTooSoon()
+
+private const val AVIF_BRAND = "avif"
+
+private fun Metadata.isAvif(): Boolean =
+    getFirstDirectoryOfType(HeifDirectory::class.java)?.getString(HeifDirectory.TAG_MAJOR_BRAND) == AVIF_BRAND
+
+// The photo is opened a second time, only for an AVIF without a date: its boxes are walked to see that it is whole.
+@Suppress("TooGenericExceptionCaught", "SwallowedException")
+private fun endsTooSoon(open: () -> InputStream?): Boolean = try {
+    open()?.use { !boxesEndInTime(it) } ?: true
+} catch (e: Exception) {
+    true
+}
+
+// A TIFF block the parser cannot start on is reported in a directory of its own, not in an Exif one, and a WebP that
+// ends too soon in its own (#62). An AVIF's parser reports no error for a cut file, so its boxes are walked instead.
+private fun Directory.isDamaged(): Boolean =
+    (this is ExifDirectoryBase || this is ErrorDirectory || this is WebpDirectory) && hasErrors()

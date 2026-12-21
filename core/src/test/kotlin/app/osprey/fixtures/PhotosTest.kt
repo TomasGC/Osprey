@@ -144,6 +144,31 @@ class PhotosTest {
     }
 
     @Test
+    fun `webp, avif and tiff list the files of their own folders, in name order`() {
+        val folder = Files.createDirectories(tmp.resolve("Osprey-fixtures"))
+        fun put(sub: String, vararg names: String) {
+            val dir = Files.createDirectories(folder.resolve(sub))
+            names.forEach { Files.writeString(dir.resolve(it), "x") }
+        }
+        put("webp", "b_1.webp", "a_1.WEBP", "z_1.avif", "note.txt")
+        put("avif", "b_1.avif", "a_1.avif", "z_1.webp")
+        put("tif", "b_1.tif", "a_1.TIFF", "c_1.tiff", "z_1.webp")
+
+        assertEquals(listOf("a_1.WEBP", "b_1.webp"), Photos.webp(folder).map { it.fileName.toString() })
+        assertEquals(listOf("a_1.avif", "b_1.avif"), Photos.avif(folder).map { it.fileName.toString() })
+        assertEquals(listOf("a_1.TIFF", "b_1.tif", "c_1.tiff"), Photos.tiff(folder).map { it.fileName.toString() })
+    }
+
+    @Test
+    fun `a folder with no webp, avif or tif folder has no such photos`() {
+        val folder = Files.createDirectories(tmp.resolve("Osprey-fixtures"))
+
+        assertEquals(emptyList<Path>(), Photos.webp(folder))
+        assertEquals(emptyList<Path>(), Photos.avif(folder))
+        assertEquals(emptyList<Path>(), Photos.tiff(folder))
+    }
+
+    @Test
     fun `a folder with no mp4 folder has no videos`() {
         assertEquals(emptyList<Path>(), Photos.mp4(Files.createDirectories(tmp.resolve("Osprey-fixtures"))))
     }

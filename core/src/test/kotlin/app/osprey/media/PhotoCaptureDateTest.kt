@@ -45,6 +45,53 @@ class PhotoCaptureDateTest {
     }
 
     @Test
+    fun `a WebP, an AVIF and a TIFF are read like a JPEG`() {
+        val taken = dated(LocalDateTime.of(2019, 7, 4, 10, 11, 12))
+
+        assertEquals(taken, read(ImageSamples.webp()))
+        assertEquals(taken, read(ImageSamples.avif()))
+        assertEquals(taken, read(ImageSamples.tiff()))
+    }
+
+    @Test
+    fun `a WebP that ends too soon fails instead of holding no date`() {
+        listOf(12, 30, 60, 100).forEach { length ->
+            assertEquals("$length bytes", CaptureRead.Failed, read(ImageSamples.webp().copyOf(length)))
+        }
+    }
+
+    @Test
+    fun `an AVIF that ends too soon without its date fails, whatever box it ends in`() {
+        val whole = ImageSamples.avif()
+        listOf(60, 150, 250).forEach { length ->
+            assertEquals("$length bytes", CaptureRead.Failed, read(whole.copyOf(length)))
+        }
+    }
+
+    @Test
+    fun `a whole AVIF without a date that cannot be opened a second time fails`() {
+        val bytes = ImageSamples.avif().copyOf(150)
+        listOf<() -> java.io.InputStream?>({ null }, { throw IOException("gone") }).forEach { second ->
+            var opened = 0
+            val read = readPhotoCaptureDate(ZONE) { if (opened++ == 0) ByteArrayInputStream(bytes) else second() }
+
+            assertEquals(CaptureRead.Failed, read)
+        }
+    }
+
+    @Test
+    fun `an AVIF that ends too soon but holds its date still gives it`() {
+        val whole = ImageSamples.avif()
+
+        assertEquals(dated(LocalDateTime.of(2019, 7, 4, 10, 11, 12)), read(whole.copyOf(whole.size - 1)))
+    }
+
+    @Test
+    fun `a TIFF whose directories are cut fails`() {
+        assertEquals(CaptureRead.Failed, read(ImageSamples.tiff().copyOf(120)))
+    }
+
+    @Test
     fun `a capture date that is not a date is not replaced by the date of the last edit`() {
         listOf(UNSET, "xxxx:xx:xx xx:xx:xx").forEach { unreadable ->
             assertEquals(noDate, read(ExifSamples.jpeg(ExifSamples.tiff(original = unreadable, modified = EDITED))))

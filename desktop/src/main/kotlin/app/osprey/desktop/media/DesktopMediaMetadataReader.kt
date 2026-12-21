@@ -26,12 +26,14 @@ private fun toolStarts(tool: String): Boolean = processOutput(listOf(tool, "-ver
  * Real [MediaMetadataReader] for plain Windows/Unix paths: EXIF via [readPhotoCaptureDate], video-container metadata
  * and frame extraction by shelling to `ffprobe`/`ffmpeg` ([probeVideoCreationTime], [extractVideoFramePng]) — the
  * same two binaries on PATH the POC already required, bundling them is explicitly out of scope (#10). A HEIC photo is
- * decoded by `ffmpeg` too ([decodeHeicPixelBuffer]): `ImageIO` has no reader for it.
+ * decoded by `ffmpeg` too ([decodeHeicPixelBuffer]): `ImageIO` has no reader for it, nor for a WebP or an AVIF
+ * ([ffmpegImageExtensions], #62).
  */
 class DesktopMediaMetadataReader(
     private val heicRenderer: HeicRenderer = FfmpegHeicRenderer,
     private val starts: (tool: String) -> Boolean = ::toolStarts,
     private val runProbe: (command: List<String>, timeout: Duration) -> ByteArray? = ::processOutput,
+    private val stillFrame: (path: Path, maxSide: Int?) -> ByteArray? = ::extractStillFramePng,
 ) : MediaMetadataReader {
 
     override fun missingTool(): String? = "ffmpeg or ffprobe not found".takeUnless { TOOLS.all(starts) }
@@ -60,6 +62,7 @@ class DesktopMediaMetadataReader(
         val path = entry.path()
         return when (extensionOf(path)) {
             in heicExtensions -> decodeHeicPixelBuffer(path, maxSide, heicRenderer)
+            in ffmpegImageExtensions -> stillFrame(path, maxSide)?.let { decodeBytesPixelBuffer(it, maxSide) }
             in imageExtensions -> decodeImagePixelBuffer(path, maxSide)
             in videoExtensions -> extractVideoFramePng(path)?.let { decodeBytesPixelBuffer(it, maxSide) }
             else -> null
