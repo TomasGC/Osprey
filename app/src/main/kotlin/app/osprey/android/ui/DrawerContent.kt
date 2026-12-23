@@ -13,9 +13,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationDrawerItem
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -23,29 +23,32 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.osprey.android.AndroidAppState
 import app.osprey.android.filesystem.AndroidFileHandle
 import app.osprey.controllers.ActionTab
 import app.osprey.filesystem.FileHandle
-import app.osprey.navigation.HISTORY_ICON
 import app.osprey.navigation.HISTORY_LABEL
-import app.osprey.navigation.SETTINGS_ICON
 import app.osprey.navigation.SETTINGS_LABEL
-import app.osprey.navigation.TRASH_ICON
 import app.osprey.navigation.TRASH_LABEL
 import app.osprey.settings.YEAR_LOCKED_MESSAGE
 import app.osprey.settings.settingsLocked
+import app.osprey.theme.OspreyIcons
+import app.osprey.theme.OspreyOutlinedButton
 
-/** The menu behind the top bar's ☰: library, year, the actions, then History, Settings and the Trash on one row. */
+/**
+ * The menu behind the top bar's menu button: library, year, the actions, then History, Settings and the Trash on one
+ * row.
+ */
 @Composable
 fun DrawerContent(
     state: AndroidAppState,
@@ -56,9 +59,9 @@ fun DrawerContent(
 ) {
     val hasLibrary = state.libraryRoot != null
     Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Text("Osprey", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Text("Osprey", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(16.dp))
-        Text(libraryLabel(state.libraryRoot), fontSize = 12.sp)
+        Text(libraryLabel(state.libraryRoot), style = MaterialTheme.typography.bodySmall)
         if (state.years.isNotEmpty()) {
             Spacer(Modifier.height(16.dp))
             YearPicker(state)
@@ -80,11 +83,12 @@ fun DrawerContent(
         }
         Row {
             if (hasLibrary) {
-                ScreenItem(HISTORY_ICON, HISTORY_LABEL, state.showsHistory && !state.showsSettings, onOpenHistory)
+                val selected = state.showsHistory && !state.showsSettings
+                ScreenItem(OspreyIcons.history, HISTORY_LABEL, selected, onOpenHistory)
             }
-            ScreenItem(SETTINGS_ICON, SETTINGS_LABEL, state.showsSettings, onOpenSettings)
+            ScreenItem(OspreyIcons.settings, SETTINGS_LABEL, state.showsSettings, onOpenSettings)
             if (hasLibrary) {
-                ScreenItem(TRASH_ICON, TRASH_LABEL, state.showsTrash && !state.showsSettings, onOpenTrash)
+                ScreenItem(OspreyIcons.trash, TRASH_LABEL, state.showsTrash && !state.showsSettings, onOpenTrash)
             }
         }
     }
@@ -95,10 +99,12 @@ fun DrawerContent(
  * hears the name alone, not the icon.
  */
 @Composable
-private fun RowScope.ScreenItem(icon: String, label: String, selected: Boolean, onClick: () -> Unit) {
+private fun RowScope.ScreenItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
     NavigationDrawerItem(
         label = {
-            Text(icon, modifier = Modifier.fillMaxWidth().clearAndSetSemantics {}, textAlign = TextAlign.Center)
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null)
+            }
         },
         selected = selected,
         onClick = onClick,
@@ -114,12 +120,12 @@ private fun YearPicker(state: AndroidAppState) {
     Column {
         Text(
             if (locked) YEAR_LOCKED_MESSAGE else "Year",
-            fontSize = 12.sp,
+            style = MaterialTheme.typography.bodySmall,
             color = if (locked) MaterialTheme.colorScheme.error else Color.Unspecified,
         )
         Spacer(Modifier.height(6.dp))
         Box {
-            OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), enabled = !locked) {
+            OspreyOutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), enabled = !locked) {
                 Text(state.selectedYear ?: "--")
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

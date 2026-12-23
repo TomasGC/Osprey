@@ -1,21 +1,23 @@
 package app.osprey.android.ui
 
+import android.content.res.Configuration
 import android.graphics.Color
 import android.util.TypedValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.osprey.MainActivity
+import app.osprey.navigation.MENU_LABEL
+import app.osprey.theme.OspreyColorSchemes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-private const val MENU_BUTTON = "☰"
 private const val DARK_LUMINANCE = 0.2f
 
 /** Pixels in from the screen's edge: inside each system bar, clear of its icons. */
@@ -36,21 +38,23 @@ class SystemBarsInstrumentedTest {
         assertNull("the theme gives the window an action bar above the app's", composeRule.activity.actionBar)
     }
 
+    private fun systemIsDark(): Boolean = (
+        composeRule.activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        ) == Configuration.UI_MODE_NIGHT_YES
+
     @Test
-    fun theWindowBehindTheAppIsDarkBeforeItsFirstFrame() {
+    fun theWindowBehindTheAppFollowsTheSystemModeBeforeItsFirstFrame() {
         val background = TypedValue()
         composeRule.activity.theme.resolveAttribute(android.R.attr.colorBackground, background, true)
-        assertTrue(
-            "the window shows a light background before the app draws",
-            Color.luminance(background.data) < DARK_LUMINANCE,
-        )
+        val isDark = Color.luminance(background.data) < DARK_LUMINANCE
+        assertEquals("the window's background does not match the system mode", systemIsDark(), isDark)
     }
 
     // Read from the screen itself, where One UI's own light bar showed: the window's settings did not say it. One UI
     // fades the status bar in from the previous app's colour, so the bars are read until they settle.
     @Test
     fun bothSystemBarsShowTheAppsBackground() {
-        val expected = listOf(ospreyBackground, ospreyBackground)
+        val expected = List(2) { OspreyColorSchemes.systemBarColor(dark = systemIsDark()) }
         var bars = systemBarPixels()
         runCatching { composeRule.waitUntil(BARS_SETTLE_MS) { systemBarPixels().also { bars = it } == expected } }
 
@@ -65,6 +69,6 @@ class SystemBarsInstrumentedTest {
     @Test
     fun theAppDrawsItsTitleBarOnceWithTheMenuButton() {
         composeRule.waitForIdle()
-        composeRule.onAllNodesWithText(MENU_BUTTON).assertCountEquals(1)
+        composeRule.onAllNodesWithContentDescription(MENU_LABEL).assertCountEquals(1)
     }
 }

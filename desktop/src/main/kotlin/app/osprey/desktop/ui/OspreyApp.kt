@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.osprey.controllers.ActionTab
@@ -22,11 +21,12 @@ import app.osprey.controllers.retryQuestion
 import app.osprey.desktop.AppState
 import app.osprey.filesystem.FileHandle
 import app.osprey.jobs.JOB_STRIP_MAX_SHARE
+import app.osprey.theme.OspreyTheme
 
 /** App shell: collapsible sidebar + a content area switching between the five simple-action tabs. */
 @Composable
 fun OspreyApp(state: AppState) {
-    MaterialTheme(colorScheme = darkColorScheme()) {
+    OspreyTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val stripMaxHeight = maxHeight * JOB_STRIP_MAX_SHARE

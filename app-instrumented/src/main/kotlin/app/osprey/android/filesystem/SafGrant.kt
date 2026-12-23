@@ -17,6 +17,7 @@ import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import app.osprey.navigation.MENU_LABEL
 import app.osprey.navigation.SETTINGS_LABEL
 import java.io.File
 import java.util.regex.Pattern
@@ -136,8 +137,8 @@ object SafGrant {
         return grant
     }
 
-    /** Starts the app, opens its Settings and presses [button]; returns the package of the picker it opens. */
-    fun openPicker(context: Context, button: String): String {
+    /** Starts the app, opens its Settings and presses [button] (found by [selector]); returns the picker it opens. */
+    fun openPicker(context: Context, button: String, selector: BySelector = By.text(button)): String {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val picker = pickerPackage(device)
         context.startActivity(
@@ -145,7 +146,7 @@ object SafGrant {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
         )
         openFromMenu(device, SETTINGS_LABEL)
-        click(device, By.text(button))
+        click(device, selector)
         check(device.wait(Until.hasObject(By.pkg(picker)), WAIT_MS)) {
             "the picker did not open after $button; on screen: ${onScreen(device)}"
         }
@@ -158,7 +159,7 @@ object SafGrant {
      * nothing changed): the entry is tapped once it stays put, and tapped again while the menu is still open.
      */
     fun openFromMenu(device: UiDevice, entry: String) {
-        click(device, By.text("☰"))
+        click(device, By.desc(MENU_LABEL))
         repeat(STALE_RETRIES) {
             retrying(device, entry) { tapOnceStill(device, entry) }
             if (device.wait(Until.gone(By.desc(entry)), QUICK_MS)) return

@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,11 +14,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.osprey.controllers.VisualDupeGroupUi
+import app.osprey.theme.OspreyShapes
+import app.osprey.theme.extraColors
 
 private const val BYTES_PER_MB = 1024.0 * 1024.0
-
-@Suppress("MagicNumber") // Hex color literal, not a measurement.
-private val RECLAIM_COLOR = Color(0xFF7CFC7C)
 
 /** Groups / candidate-dupes / reclaimable-size chips -- same shape as desktop's (#12). */
 @Composable
@@ -32,16 +31,21 @@ fun VisualDupeStatsRow(groups: List<VisualDupeGroupUi>) {
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         StatChip("Groups", groups.size.toString())
         StatChip("Candidate dupes", extraCount.toString())
-        StatChip("Reclaimable", "~%.1f MB".format(reclaimMb), RECLAIM_COLOR)
+        StatChip("Reclaimable", "~%.1f MB".format(reclaimMb), extraColors.success)
     }
 }
 
 @Composable
 private fun StatChip(label: String, value: String, valueColor: Color = Color.Unspecified) {
-    Surface(shape = RoundedCornerShape(10.dp), tonalElevation = 1.dp) {
+    Surface(shape = OspreyShapes.chip, tonalElevation = 1.dp) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
-            Text(value, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = valueColor)
-            Text(label.uppercase(), fontSize = 10.sp)
+            Text(
+                value,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = valueColor,
+            )
+            Text(label.uppercase(), style = MaterialTheme.typography.labelSmall)
         }
     }
 }

@@ -89,7 +89,7 @@ class FolderPickerEndToEndTest : TimedTest() {
         assertEquals(OUTPUT_TITLE, title)
         assertEquals(second, state.libraryPath)
         onNodeWithText("Nothing selected").assertExists()
-        onNodeWithText("🗑 Delete").assertIsNotEnabled()
+        onNodeWithText("Delete").assertIsNotEnabled()
     }
 
     @Test

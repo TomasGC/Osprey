@@ -14,6 +14,7 @@ import app.osprey.history.InMemoryJobHistoryStore
 import app.osprey.history.RunState
 import app.osprey.jobs.JobQueue
 import app.osprey.media.FakeMediaMetadataReader
+import app.osprey.navigation.MENU_LABEL
 import app.osprey.navigation.SETTINGS_LABEL
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
@@ -64,7 +65,7 @@ class DrawerBackInstrumentedTest {
     }
 
     private fun openMenu() {
-        composeRule.onNodeWithText("☰").performClick()
+        composeRule.onNodeWithContentDescription(MENU_LABEL).performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithContentDescription(MENU_ENTRY).assertIsDisplayed()
     }

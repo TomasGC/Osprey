@@ -13,21 +13,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -59,6 +55,12 @@ import app.osprey.history.runDurationText
 import app.osprey.history.runFileGroups
 import app.osprey.history.runSubtitle
 import app.osprey.history.runWhenText
+import app.osprey.theme.OspreyButton
+import app.osprey.theme.OspreyButtonColors
+import app.osprey.theme.OspreyCheckbox
+import app.osprey.theme.OspreyShapes
+import app.osprey.theme.OspreyTextButton
+import app.osprey.theme.focusRing
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
@@ -103,9 +105,9 @@ fun HistoryScreen(
 private fun HistoryList(view: HistoryView, zone: ZoneId, controller: HistoryController) {
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("History", fontSize = 20.sp)
+            Text("History", style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.weight(1f))
-            Button(onClick = controller::clear, enabled = view.clearEnabled) { Text(view.clearLabel) }
+            OspreyButton(onClick = controller::clear, enabled = view.clearEnabled) { Text(view.clearLabel) }
         }
         Spacer(Modifier.height(12.dp))
         if (view.isEmpty) {
@@ -114,7 +116,10 @@ private fun HistoryList(view: HistoryView, zone: ZoneId, controller: HistoryCont
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 view.sections.forEach { section ->
                     item(key = "title-${section.state}") {
-                        Text("${section.title} (${section.runs.size})", fontWeight = FontWeight.Bold)
+                        Text(
+                            "${section.title} (${section.runs.size})",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     items(section.runs, key = { it.id }) { run -> SwipeableRun(run, view, zone, controller) }
                 }
@@ -146,7 +151,7 @@ private fun SwipeableRun(run: RunRecord, view: HistoryView, zone: ZoneId, contro
         // Drawn only during a swipe: at rest it showed at the card's corners and behind its checkbox.
         backgroundContent = {
             if (swipe.dismissDirection != SwipeToDismissBoxValue.Settled) {
-                Box(Modifier.fillMaxSize().background(DANGER, CardDefaults.shape))
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.error, CardDefaults.shape))
             }
         },
     ) { RunRow(run, view, zone, controller) }
@@ -157,7 +162,7 @@ private fun SwipeableRun(run: RunRecord, view: HistoryView, zone: ZoneId, contro
 private fun RunRow(run: RunRecord, view: HistoryView, zone: ZoneId, controller: HistoryController) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (view.selecting && !run.state.isActive) {
-            Checkbox(
+            OspreyCheckbox(
                 checked = run.id in view.checked,
                 onCheckedChange = { controller.longPress(run.id) },
                 modifier = Modifier.semantics { contentDescription = "Select ${run.action}" },
@@ -176,15 +181,17 @@ private fun RunRow(run: RunRecord, view: HistoryView, zone: ZoneId, controller: 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun RunCard(run: RunRecord, zone: ZoneId, modifier: Modifier, onPress: () -> Unit, onLongPress: () -> Unit) {
-    Card(modifier = modifier.fillMaxWidth().combinedClickable(onClick = onPress, onLongClick = onLongPress)) {
+    val press = Modifier.focusRing(OspreyShapes.card).combinedClickable(onClick = onPress, onLongClick = onLongPress)
+    Card(modifier = modifier.fillMaxWidth().then(press)) {
+        val muted = MaterialTheme.colorScheme.onSurfaceVariant
         Column(modifier = Modifier.padding(12.dp)) {
             Row {
                 Text(run.action, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
-                Text(runWhenText(run, zone), fontSize = 12.sp)
+                Text(runWhenText(run, zone), style = MaterialTheme.typography.bodySmall, color = muted)
             }
-            Text(runSubtitle(run), fontSize = 13.sp)
-            Text(runCounts(run), fontSize = 12.sp)
+            Text(runSubtitle(run), style = MaterialTheme.typography.bodyMedium, color = muted)
+            Text(runCounts(run), style = MaterialTheme.typography.bodySmall, color = muted)
         }
     }
 }
@@ -196,14 +203,14 @@ private fun RemovalNotice(text: String, onUndo: () -> Unit, onDismiss: () -> Uni
     val onNotice = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary)
     SwipeToDismissBox(state = swipe, onDismiss = { onDismiss() }, modifier = modifier, backgroundContent = {}) {
         Surface(
-            shape = RoundedCornerShape(8.dp),
+            shape = OspreyShapes.card,
             color = MaterialTheme.colorScheme.inverseSurface,
             contentColor = MaterialTheme.colorScheme.inverseOnSurface,
         ) {
             val inset = Modifier.padding(start = 16.dp, end = 4.dp)
             Row(verticalAlignment = Alignment.CenterVertically, modifier = inset) {
                 Text(text, modifier = Modifier.weight(1f))
-                TextButton(onClick = onUndo, colors = onNotice) { Text("Undo") }
+                OspreyTextButton(onClick = onUndo, colors = onNotice) { Text("Undo") }
             }
         }
     }
@@ -215,16 +222,16 @@ private fun RunPage(run: RunRecord, zone: ZoneId, retry: RunRetry?, onBack: () -
     val whenLine = listOfNotNull(runWhenText(run, zone), runDurationText(run)?.let { "took $it" })
         .joinToString(" · ")
     LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        item { TextButton(onClick = onBack) { Text("Back") } }
-        item { Text(run.action, fontSize = 20.sp) }
-        item { Text(RunSection(run.state, listOf(run)).title, fontSize = 13.sp) }
+        item { OspreyTextButton(onClick = onBack) { Text("Back") } }
+        item { Text(run.action, style = MaterialTheme.typography.headlineSmall) }
+        item { Text(RunSection(run.state, listOf(run)).title, style = MaterialTheme.typography.bodyMedium) }
         item { Text(runSubtitle(run)) }
-        item { Text(whenLine, fontSize = 12.sp) }
-        item { Text(runCounts(run), fontSize = 12.sp) }
+        item { Text(whenLine, style = MaterialTheme.typography.bodySmall) }
+        item { Text(runCounts(run), style = MaterialTheme.typography.bodySmall) }
         if (retry?.canRetry(run) == true) item { RetryButton(run, retry, onBack) }
         if (run.log.isNotEmpty()) {
             item { Text("Log", fontWeight = FontWeight.Bold) }
-            items(run.log) { Text(it, fontSize = 12.sp) }
+            items(run.log) { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
         runFileGroups(run).forEach { group ->
             item(key = "group-${group.result}") { Text(group.title, fontWeight = FontWeight.Bold) }
@@ -244,22 +251,26 @@ private fun RetryButton(run: RunRecord, retry: RunRetry, onDone: () -> Unit) {
         retry.onRetry(run)
         onDone()
     }
-    Button(onClick = { retry.question(run)?.let { asking = it } ?: start() }) { Text(RetryPlanner.retryLabel(run)) }
+    OspreyButton(
+        onClick = { retry.question(run)?.let { asking = it } ?: start() },
+    ) {
+        Text(RetryPlanner.retryLabel(run))
+    }
     asking?.let { question ->
         AlertDialog(
             onDismissRequest = { asking = null },
             title = { Text("Delete for good?") },
             text = { Text(question) },
             confirmButton = {
-                Button(
+                OspreyButton(
                     onClick = {
                         asking = null
                         start()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = DANGER),
+                    colors = OspreyButtonColors.permanent(),
                 ) { Text("Delete") }
             },
-            dismissButton = { TextButton(onClick = { asking = null }) { Text("Cancel") } },
+            dismissButton = { OspreyTextButton(onClick = { asking = null }) { Text("Cancel") } },
         )
     }
 }
@@ -267,9 +278,9 @@ private fun RetryButton(run: RunRecord, retry: RunRetry, onDone: () -> Unit) {
 @Composable
 private fun FileEntry(record: FileRecord, zone: ZoneId) {
     Column(modifier = Modifier.padding(bottom = 4.dp)) {
-        Text(fileLine(record), fontSize = 13.sp)
+        Text(fileLine(record), style = MaterialTheme.typography.bodyMedium)
         fileChangeLines(record, zone).forEach {
-            Text(it, fontSize = 12.sp, modifier = Modifier.padding(start = 16.dp))
+            Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 16.dp))
         }
     }
 }

@@ -16,6 +16,7 @@ import app.osprey.jobs.JobOutcome
 import app.osprey.jobs.JobQueue
 import app.osprey.jobs.JobState
 import app.osprey.media.FakeMediaMetadataReader
+import app.osprey.navigation.MENU_LABEL
 import app.osprey.navigation.SETTINGS_LABEL
 import app.osprey.navigation.TRASH_LABEL
 import app.osprey.settings.FolderLocation
@@ -79,6 +80,11 @@ class SettingsLockInstrumentedTest {
         composeRule.waitForIdle()
     }
 
+    private fun openMenu() {
+        composeRule.onNodeWithContentDescription(MENU_LABEL).performClick()
+        composeRule.waitForIdle()
+    }
+
     private fun click(text: String) {
         composeRule.onNodeWithText(text).performClick()
         composeRule.waitForIdle()
@@ -86,7 +92,7 @@ class SettingsLockInstrumentedTest {
 
     /** Opens [label]'s screen from the menu: History, Settings and the Trash are icons a screen reader names. */
     private fun openFromMenu(label: String) {
-        click("☰")
+        openMenu()
         composeRule.onNodeWithContentDescription(label).performClick()
         composeRule.waitForIdle()
     }
@@ -94,7 +100,7 @@ class SettingsLockInstrumentedTest {
     private fun settingsControls() = listOf(
         composeRule.onNodeWithText("Change"),
         composeRule.onNodeWithText("Add folder"),
-        composeRule.onNodeWithText("✕"),
+        composeRule.onNodeWithContentDescription("Remove folder"),
         composeRule.onNode(isToggleable()),
     )
 
@@ -135,6 +141,6 @@ class SettingsLockInstrumentedTest {
         openFromMenu(TRASH_LABEL)
 
         composeRule.onNodeWithText("Nothing selected").assertExists()
-        composeRule.onNodeWithText("🗑 Delete").assertIsNotEnabled()
+        composeRule.onNodeWithText("Delete").assertIsNotEnabled()
     }
 }

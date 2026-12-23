@@ -18,11 +18,8 @@ import app.osprey.desktop.FakeSettingsStore
 import app.osprey.desktop.filesystem.DesktopFileSystemRepository
 import app.osprey.desktop.media.DesktopMediaMetadataReader
 import app.osprey.desktop.testing.TimedTest
-import app.osprey.navigation.HISTORY_ICON
 import app.osprey.navigation.HISTORY_LABEL
-import app.osprey.navigation.SETTINGS_ICON
 import app.osprey.navigation.SETTINGS_LABEL
-import app.osprey.navigation.TRASH_ICON
 import app.osprey.navigation.TRASH_LABEL
 import java.nio.file.Files
 import java.nio.file.Path
@@ -34,7 +31,7 @@ import org.junit.Before
 import org.junit.Test
 
 private const val TOOLTIP_WAIT_MS = 2_000L
-private val ENTRIES = listOf(HISTORY_ICON to HISTORY_LABEL, SETTINGS_ICON to SETTINGS_LABEL, TRASH_ICON to TRASH_LABEL)
+private val ENTRIES = listOf(HISTORY_LABEL, SETTINGS_LABEL, TRASH_LABEL)
 
 /**
  * The sidebar's History, Settings and Trash: icons only, one row under the actions, each opening its screen and closing
@@ -111,11 +108,8 @@ class SidebarTest : TimedTest() {
         runComposeUiTest {
             setContent { Sidebar(state()) }
 
-            ENTRIES.forEach { (icon, label) ->
-                onNodeWithContentDescription(label)
-                    .assert(hasContentDescriptionExactly(label))
-                    .assert(hasText(icon, substring = true).not())
-                onNodeWithText(icon, substring = true).assertDoesNotExist()
+            ENTRIES.forEach { label ->
+                onNodeWithContentDescription(label).assert(hasContentDescriptionExactly(label))
                 onNodeWithText(label).assertDoesNotExist()
             }
         }

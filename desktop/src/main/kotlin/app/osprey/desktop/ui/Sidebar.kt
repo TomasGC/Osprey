@@ -11,13 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,22 +27,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.osprey.controllers.ActionTab
 import app.osprey.desktop.AppState
-import app.osprey.navigation.HISTORY_ICON
 import app.osprey.navigation.HISTORY_LABEL
-import app.osprey.navigation.SETTINGS_ICON
+import app.osprey.navigation.MENU_LABEL
 import app.osprey.navigation.SETTINGS_LABEL
-import app.osprey.navigation.TRASH_ICON
 import app.osprey.navigation.TRASH_LABEL
 import app.osprey.settings.YEAR_LOCKED_MESSAGE
 import app.osprey.settings.settingsLocked
+import app.osprey.theme.OspreyButton
+import app.osprey.theme.OspreyIconButton
+import app.osprey.theme.OspreyIcons
+import app.osprey.theme.OspreyOutlinedButton
 
 /** The sidebar's scrollbar, shown beside the actions when they do not fit (#175). */
 internal const val SIDEBAR_SCROLLBAR_TAG = "sidebar-scrollbar"
@@ -77,8 +77,8 @@ fun Sidebar(state: AppState) {
 @Composable
 private fun SidebarHead(state: AppState) {
     Row(modifier = Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { state.sidebarCollapsed = !state.sidebarCollapsed }) {
-            Text("☰")
+        OspreyIconButton(onClick = { state.sidebarCollapsed = !state.sidebarCollapsed }) {
+            Icon(OspreyIcons.menu, contentDescription = MENU_LABEL)
         }
         if (!state.sidebarCollapsed) {
             Text("Osprey", fontWeight = FontWeight.Bold)
@@ -89,7 +89,7 @@ private fun SidebarHead(state: AppState) {
 @Composable
 private fun LibraryBlock(state: AppState) {
     Column(modifier = Modifier.padding(14.dp)) {
-        Text(state.libraryPath?.toString().orEmpty(), fontSize = 11.sp)
+        Text(state.libraryPath?.toString().orEmpty(), style = MaterialTheme.typography.labelMedium)
     }
 }
 
@@ -107,9 +107,9 @@ private fun ScreenButtons(state: AppState, hasLibrary: Boolean) {
         state.settingsState.showing = !state.settingsState.showing
     }
     val buttons = @Composable {
-        if (hasLibrary) ScreenButton(HISTORY_ICON, HISTORY_LABEL, state::toggleHistory)
-        ScreenButton(SETTINGS_ICON, SETTINGS_LABEL, toggleSettings)
-        if (hasLibrary) ScreenButton(TRASH_ICON, TRASH_LABEL, state::toggleTrash)
+        if (hasLibrary) ScreenButton(OspreyIcons.history, HISTORY_LABEL, state::toggleHistory)
+        ScreenButton(OspreyIcons.settings, SETTINGS_LABEL, toggleSettings)
+        if (hasLibrary) ScreenButton(OspreyIcons.trash, TRASH_LABEL, state::toggleTrash)
     }
     val modifier = Modifier.padding(horizontal = 10.dp)
     if (state.sidebarCollapsed) Column(modifier) { buttons() } else Row(modifier) { buttons() }
@@ -117,10 +117,10 @@ private fun ScreenButtons(state: AppState, hasLibrary: Boolean) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ScreenButton(icon: String, label: String, onClick: () -> Unit) {
+private fun ScreenButton(icon: ImageVector, label: String, onClick: () -> Unit) {
     TooltipArea(tooltip = { Tooltip(label) }) {
-        IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = label }) {
-            Text(icon, modifier = Modifier.clearAndSetSemantics {})
+        OspreyIconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = label }) {
+            Icon(icon, contentDescription = null)
         }
     }
 }
@@ -128,7 +128,11 @@ private fun ScreenButton(icon: String, label: String, onClick: () -> Unit) {
 @Composable
 private fun Tooltip(label: String) {
     Surface(tonalElevation = 4.dp, shape = MaterialTheme.shapes.small) {
-        Text(label, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), fontSize = 12.sp)
+        Text(
+            label,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 
@@ -140,12 +144,12 @@ private fun YearBlock(state: AppState) {
         val locked = settingsLocked(entries)
         Text(
             if (locked) YEAR_LOCKED_MESSAGE else "Year",
-            fontSize = 11.sp,
+            style = MaterialTheme.typography.labelMedium,
             color = if (locked) MaterialTheme.colorScheme.error else Color.Unspecified,
         )
         Spacer(Modifier.height(6.dp))
         Box {
-            OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), enabled = !locked) {
+            OspreyOutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), enabled = !locked) {
                 Text(state.selectedYear ?: "--")
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -172,7 +176,7 @@ private fun NavList(state: AppState) {
         } else {
             ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
         }
-        Button(
+        OspreyButton(
             onClick = {
                 state.showsTrash = false
                 state.showsHistory = false

@@ -11,15 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -41,6 +37,12 @@ import app.osprey.settings.InputFolderSetting
 import app.osprey.settings.InputMode
 import app.osprey.settings.SETTINGS_LOCKED_MESSAGE
 import app.osprey.settings.settingsLocked
+import app.osprey.theme.OspreyButton
+import app.osprey.theme.OspreyIconButton
+import app.osprey.theme.OspreyIcons
+import app.osprey.theme.OspreyOutlinedButton
+import app.osprey.theme.OspreySwitch
+import app.osprey.theme.OspreyTextButton
 
 private const val MODE_HELP =
     "Copy keeps the original in the input folder. Move removes it once the copy is verified. " +
@@ -78,7 +80,7 @@ fun SettingsScreen(appState: AndroidAppState) {
             }
             if (state.settings.isConfigured) {
                 Spacer(Modifier.height(24.dp))
-                Button(onClick = { state.close() }) { Text("Done") }
+                OspreyButton(onClick = { state.close() }) { Text("Done") }
             }
         }
     }
@@ -87,7 +89,7 @@ fun SettingsScreen(appState: AndroidAppState) {
             onDismissRequest = { showHelp = false },
             title = { Text("Move or Copy") },
             text = { Text(MODE_HELP) },
-            confirmButton = { TextButton(onClick = { showHelp = false }) { Text("OK") } },
+            confirmButton = { OspreyTextButton(onClick = { showHelp = false }) { Text("OK") } },
         )
     }
 }
@@ -95,11 +97,14 @@ fun SettingsScreen(appState: AndroidAppState) {
 @Composable
 private fun OutputBlock(state: SettingsState, locked: Boolean, pickOutput: () -> Unit) {
     Text("Output media folder", fontWeight = FontWeight.SemiBold)
-    Text("Where the year folders and the Trash live. Every action works here.", fontSize = 12.sp)
+    Text(
+        "Where the year folders and the Trash live. Every action works here.",
+        style = MaterialTheme.typography.bodySmall,
+    )
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         FolderLabel(state.settings.output, Modifier.weight(1f))
-        Button(onClick = pickOutput, enabled = !locked) {
+        OspreyButton(onClick = pickOutput, enabled = !locked) {
             Text(if (state.settings.isConfigured) "Change" else "Choose folder")
         }
     }
@@ -109,16 +114,16 @@ private fun OutputBlock(state: SettingsState, locked: Boolean, pickOutput: () ->
 private fun InputsBlock(state: SettingsState, locked: Boolean, pickInput: () -> Unit, onHelp: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Input media folders", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        IconButton(onClick = onHelp) { Text("ⓘ") }
+        OspreyIconButton(onClick = onHelp) { Icon(OspreyIcons.info, contentDescription = "Help") }
     }
-    Text("Folders with photos and videos to gather into the output.", fontSize = 12.sp)
+    Text("Folders with photos and videos to gather into the output.", style = MaterialTheme.typography.bodySmall)
     Spacer(Modifier.height(8.dp))
     if (state.settings.inputs.isEmpty()) {
-        Text("None yet.", fontSize = 12.sp)
+        Text("None yet.", style = MaterialTheme.typography.bodySmall)
     }
     state.settings.inputs.forEach { InputRow(state, it, locked) }
     Spacer(Modifier.height(8.dp))
-    OutlinedButton(onClick = pickInput, enabled = !locked) { Text("Add folder") }
+    OspreyOutlinedButton(onClick = pickInput, enabled = !locked) { Text("Add folder") }
 }
 
 @Composable
@@ -130,7 +135,7 @@ private fun InputRow(state: SettingsState, input: InputFolderSetting, locked: Bo
     ) {
         FolderLabel(input.folder, Modifier.weight(1f))
         Text(if (input.mode == InputMode.MOVE) "Move" else "Copy")
-        Switch(
+        OspreySwitch(
             checked = input.mode == InputMode.MOVE,
             enabled = !locked,
             onCheckedChange = { move ->
@@ -138,7 +143,9 @@ private fun InputRow(state: SettingsState, input: InputFolderSetting, locked: Bo
                 state.setInputMode(input.folder.reference, mode)
             },
         )
-        IconButton(onClick = { state.removeInput(input.folder.reference) }, enabled = !locked) { Text("✕") }
+        OspreyIconButton(onClick = { state.removeInput(input.folder.reference) }, enabled = !locked) {
+            Icon(OspreyIcons.close, contentDescription = "Remove folder")
+        }
     }
 }
 
@@ -152,6 +159,10 @@ private fun FolderLabel(folder: FolderSetting?, modifier: Modifier) {
         }
         Text(folder.displayName)
         val path = folder.location.segments.joinToString("/")
-        Text("${folder.location.volume}:/$path", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            "${folder.location.volume}:/$path",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

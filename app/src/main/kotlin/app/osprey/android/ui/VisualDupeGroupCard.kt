@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -33,18 +31,10 @@ import app.osprey.actions.visual.VisualDupeMember
 import app.osprey.android.AndroidAppState
 import app.osprey.controllers.VisualDupeGroupUi
 import app.osprey.filesystem.FileHandle
-
-@Suppress("MagicNumber") // Hex color literals, not measurements.
-private val BURST_BORDER = Color(0xFF5A4A12)
-
-@Suppress("MagicNumber")
-private val BURST_BG = Color(0xFF1C1A14)
-
-@Suppress("MagicNumber")
-private val BURST_BADGE = Color(0xFFE8B400)
-
-@Suppress("MagicNumber")
-private val BURST_BADGE_TEXT = Color(0xFF1A1500)
+import app.osprey.theme.OspreyButton
+import app.osprey.theme.OspreyButtonColors
+import app.osprey.theme.OspreyShapes
+import app.osprey.theme.extraColors
 
 private const val DONE_ALPHA = 0.4f
 
@@ -58,9 +48,12 @@ fun VisualDupeGroupCard(
     onPreview: (VisualDupeMember) -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = if (group.isBurst) BURST_BG else MaterialTheme.colorScheme.surfaceVariant,
-        border = BorderStroke(1.dp, if (group.isBurst) BURST_BORDER else MaterialTheme.colorScheme.outlineVariant),
+        shape = OspreyShapes.card,
+        color = if (group.isBurst) extraColors.burstContainer else MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(
+            1.dp,
+            if (group.isBurst) extraColors.burstBorder else MaterialTheme.colorScheme.outlineVariant,
+        ),
         modifier = Modifier.fillMaxWidth().alpha(if (group.done) DONE_ALPHA else 1f),
     ) {
         Column(Modifier.padding(14.dp)) {
@@ -97,11 +90,15 @@ private fun GroupHeader(state: AndroidAppState, yearDir: FileHandle, group: Visu
         }
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(group.status, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Button(
+            Text(
+                group.status,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OspreyButton(
                 onClick = { state.visual.moveUnchecked(yearDir, group) },
                 enabled = !group.moving && !group.done,
-                colors = ButtonDefaults.buttonColors(containerColor = DANGER),
+                colors = OspreyButtonColors.reversible(),
             ) {
                 Text(if (group.moving) "Working..." else "Move unchecked")
             }
@@ -113,19 +110,19 @@ private fun GroupHeader(state: AndroidAppState, yearDir: FileHandle, group: Visu
 private fun GroupBadge(group: VisualDupeGroupUi) {
     if (group.isBurst) {
         val keptCount = group.members.count { group.keep[it.name] == true }
-        Surface(color = BURST_BADGE, shape = RoundedCornerShape(20.dp)) {
+        Surface(color = extraColors.burstBadge, shape = OspreyShapes.chip) {
             Text(
                 "BURST SET — KEEP ALL $keptCount",
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-                fontSize = 10.sp,
+                style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                color = BURST_BADGE_TEXT,
+                color = extraColors.onBurstBadge,
             )
         }
     } else {
         Text(
             "${group.members.size} near-identical",
-            fontSize = 12.sp,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -137,6 +134,6 @@ private fun IndexBadge(index: Int) {
         modifier = Modifier.size(26.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center,
     ) {
-        Text("#$index", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        Text("#$index", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
     }
 }

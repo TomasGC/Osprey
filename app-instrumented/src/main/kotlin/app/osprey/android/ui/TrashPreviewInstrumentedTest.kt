@@ -140,7 +140,7 @@ class TrashPreviewInstrumentedTest {
         addFinishedJobs(jobs)
         composeRule.waitForIdle()
 
-        listOf("Restore", "\uD83D\uDDD1 Delete").forEach { composeRule.onNodeWithText(it).assertIsDisplayed() }
+        listOf("Restore", "Delete").forEach { composeRule.onNodeWithText(it).assertIsDisplayed() }
         composeRule.onNodeWithContentDescription(TRASHED).assertIsDisplayed().performClick()
         composeRule.onNodeWithTag("viewer").assertIsDisplayed()
     }

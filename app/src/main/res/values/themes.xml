@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window behind the app before its first frame follows the system mode, as the app's own theme does. -->
+    <style name="Theme.Osprey" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

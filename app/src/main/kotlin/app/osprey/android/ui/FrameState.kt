@@ -1,5 +1,6 @@
 package app.osprey.android.ui
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -10,7 +11,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.sp
 import app.osprey.filesystem.FileHandle
 import app.osprey.media.PixelBuffer
 import kotlinx.coroutines.Dispatchers
@@ -44,5 +44,5 @@ fun rememberFrameState(handle: FileHandle, revision: Int, decode: () -> PixelBuf
 /** Said where a picture would be when the photo cannot be decoded (a damaged file, a format this phone lacks). */
 @Composable
 fun PreviewUnavailable(color: Color = Color.Gray) {
-    Text(PREVIEW_UNAVAILABLE, color = color, fontSize = 11.sp, textAlign = TextAlign.Center)
+    Text(PREVIEW_UNAVAILABLE, color = color, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
 }

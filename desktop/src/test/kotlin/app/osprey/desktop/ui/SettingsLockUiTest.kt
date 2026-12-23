@@ -5,6 +5,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -70,7 +71,7 @@ class SettingsLockUiTest : TimedTest() {
     private fun ComposeUiTest.settingsControls() = listOf(
         onNodeWithText("Change"),
         onNodeWithText("Add folder"),
-        onNodeWithText("✕"),
+        onNodeWithContentDescription("Remove folder"),
         onNode(isToggleable()),
     )
 
@@ -118,6 +119,6 @@ class SettingsLockUiTest : TimedTest() {
         openFromSidebar(TRASH_LABEL)
 
         onNodeWithText("Nothing selected").assertExists()
-        onNodeWithText("🗑 Delete").assertIsNotEnabled()
+        onNodeWithText("Delete").assertIsNotEnabled()
     }
 }

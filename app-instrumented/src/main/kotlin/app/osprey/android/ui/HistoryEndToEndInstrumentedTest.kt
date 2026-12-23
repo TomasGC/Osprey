@@ -31,6 +31,7 @@ import app.osprey.media.MediaDate
 import app.osprey.media.MediaDateSource
 import app.osprey.media.utcToLocal
 import app.osprey.navigation.HISTORY_LABEL
+import app.osprey.navigation.MENU_LABEL
 import app.osprey.navigation.TRASH_LABEL
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
@@ -137,7 +138,10 @@ class HistoryEndToEndInstrumentedTest {
         composeRule.waitForIdle()
     }
 
-    private fun openDrawer() = click("☰")
+    private fun openDrawer() {
+        composeRule.onNodeWithContentDescription(MENU_LABEL).performClick()
+        composeRule.waitForIdle()
+    }
 
     private fun flattenThroughTheScreen(state: AndroidAppState) {
         openDrawer()

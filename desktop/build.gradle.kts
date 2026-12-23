@@ -6,8 +6,10 @@ plugins {
     alias(libs.plugins.detekt)
 }
 
+// The theme both apps share is one source folder, compiled into each (no module, no second Compose runtime).
 kotlin {
     jvmToolchain(21)
+    sourceSets.getByName("main").kotlin.srcDir("$rootDir/theme/src/main/kotlin")
 }
 
 // Compose's ui-skiko asks for the native libraries of every platform (43 MB); keep the one being built for.
@@ -138,7 +140,7 @@ detekt {
     buildUponDefaultConfig = true
     allRules = false
     config.setFrom(files("$rootDir/config/detekt/detekt.yml"))
-    source.setFrom("$projectDir/src", "$projectDir/build.gradle.kts")
+    source.setFrom("$projectDir/src", "$rootDir/theme/src", "$projectDir/build.gradle.kts")
 }
 
 // The report Condor's coverage gate reads merges every module (`merged`, see :app): :core and :desktop add their JVM

@@ -21,6 +21,7 @@ import app.osprey.jobs.JobOutcome
 import app.osprey.jobs.JobQueue
 import app.osprey.jobs.JobState
 import app.osprey.navigation.HISTORY_LABEL
+import app.osprey.navigation.MENU_LABEL
 import app.osprey.navigation.SETTINGS_LABEL
 import app.osprey.navigation.TRASH_LABEL
 import java.util.concurrent.CountDownLatch
@@ -34,7 +35,6 @@ import org.junit.Assert.assertTrue
 private const val WAIT_MS = 10_000L
 
 /** The sidebar's own menu button, always whole at its top: what a whole button is compared with. */
-private const val MENU_ICON = "☰"
 
 /** The window the tests have run in since #11. */
 val TEST_WINDOW = Size(1024f, 768f)
@@ -88,14 +88,13 @@ fun ComposeUiTest.openFromSidebar(label: String) {
 /** The height on screen of the menu button, or of the sidebar button a screen reader hears as [name]. */
 @OptIn(ExperimentalTestApi::class)
 private fun ComposeUiTest.heightOf(name: String): Float {
-    val node = if (name == MENU_ICON) onNodeWithText(name) else onNodeWithContentDescription(name)
-    return node.getBoundsInRoot().let { (it.bottom - it.top).value }
+    return onNodeWithContentDescription(name).getBoundsInRoot().let { (it.bottom - it.top).value }
 }
 
 @OptIn(ExperimentalTestApi::class)
 private fun ComposeUiTest.clickShown(label: String) {
     onNodeWithContentDescription(label).assertIsDisplayed()
-    assertEquals("$label is whole", heightOf(MENU_ICON), heightOf(label), 0f)
+    assertEquals("$label is whole", heightOf(MENU_LABEL), heightOf(label), 0f)
     openFromSidebar(label)
 }
 

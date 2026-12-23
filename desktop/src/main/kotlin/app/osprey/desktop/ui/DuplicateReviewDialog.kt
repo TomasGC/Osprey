@@ -14,10 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,10 +33,12 @@ import app.osprey.actions.reorg.DuplicateReviewView
 import app.osprey.actions.reorg.DuplicateSide
 import app.osprey.actions.reorg.DuplicateViewMode
 import app.osprey.media.MediaMetadataReader
+import app.osprey.theme.OspreyButton
+import app.osprey.theme.OspreyCheckbox
+import app.osprey.theme.OspreyOutlinedButton
 import app.osprey.viewer.ViewTurns
 
-@Suppress("MagicNumber") // Hex color literal, not a measurement.
-private val DIALOG_SCRIM = Color(0xCC000000)
+private const val DIALOG_SCRIM_ALPHA = 0.8f
 
 private val DIALOG_MAX_WIDTH = 900.dp
 private const val DIALOG_SHARE = 0.92f
@@ -58,8 +57,9 @@ fun DuplicateReviewDialog(
     onCancel: () -> Unit,
 ) {
     val view = review.view.collectAsState().value ?: return
+    val scrim = MaterialTheme.colorScheme.scrim.copy(alpha = DIALOG_SCRIM_ALPHA)
     Box(
-        modifier = Modifier.fillMaxSize().background(DIALOG_SCRIM).pointerInput(Unit) { detectTapGestures {} },
+        modifier = Modifier.fillMaxSize().background(scrim).pointerInput(Unit) { detectTapGestures {} },
         contentAlignment = Alignment.Center,
     ) {
         Surface(
@@ -82,8 +82,12 @@ fun DuplicateReviewDialog(
 @Composable
 private fun ReviewTitle(view: DuplicateReviewView, review: DuplicateReview) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Which files do you want to keep?", fontSize = 18.sp, modifier = Modifier.weight(1f))
-        Text("View:", fontSize = 13.sp)
+        Text(
+            "Which files do you want to keep?",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(1f),
+        )
+        Text("View:", style = MaterialTheme.typography.bodyMedium)
         ModeButton("Miniatures", view.mode == DuplicateViewMode.MINIATURES) {
             review.setMode(DuplicateViewMode.MINIATURES)
         }
@@ -94,9 +98,9 @@ private fun ReviewTitle(view: DuplicateReviewView, review: DuplicateReview) {
 @Composable
 private fun ModeButton(label: String, selected: Boolean, onClick: () -> Unit) {
     if (selected) {
-        Button(onClick = onClick) { Text(label) }
+        OspreyButton(onClick = onClick) { Text(label) }
     } else {
-        OutlinedButton(onClick = onClick) { Text(label) }
+        OspreyOutlinedButton(onClick = onClick) { Text(label) }
     }
 }
 
@@ -116,12 +120,12 @@ private fun RowScope.HeaderCell(
     onToggle: () -> Unit,
 ) {
     Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(
+        OspreyCheckbox(
             checked = kept,
             onCheckedChange = { onToggle() },
             modifier = Modifier.semantics { contentDescription = description },
         )
-        Text(text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -132,9 +136,9 @@ private fun ReviewFooter(text: String, onContinue: () -> Unit, onCancel: () -> U
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(text, fontSize = 13.sp, modifier = Modifier.weight(1f))
-        Button(onClick = onContinue) { Text("Continue") }
-        OutlinedButton(onClick = onCancel) { Text("Cancel") }
+        Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        OspreyButton(onClick = onContinue) { Text("Continue") }
+        OspreyOutlinedButton(onClick = onCancel) { Text("Cancel") }
     }
 }
 

@@ -3,6 +3,7 @@ package app.osprey.desktop.ui
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import app.osprey.desktop.filesystem.PathHandle
@@ -104,7 +105,7 @@ class PreviewUnavailableTest : TimedTest() {
 
         waitForDecode()
         onNodeWithText(PREVIEW_UNAVAILABLE).assertDoesNotExist()
-        onNodeWithText("▶").assertExists()
+        onNodeWithContentDescription("Play").assertExists()
     }
 
     @Test

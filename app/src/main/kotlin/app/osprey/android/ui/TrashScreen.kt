@@ -16,9 +16,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.SecondaryTabRow
@@ -34,6 +33,12 @@ import app.osprey.android.AndroidAppState
 import app.osprey.android.OpenPreview
 import app.osprey.controllers.TrashController
 import app.osprey.filesystem.FileHandle
+import app.osprey.theme.OspreyButton
+import app.osprey.theme.OspreyButtonColors
+import app.osprey.theme.OspreyCheckbox
+import app.osprey.theme.OspreyIcons
+import app.osprey.theme.OspreyShapes
+import app.osprey.theme.focusRing
 
 /**
  * The Trash (#41): year tabs, action sub-tabs, the files of the open tab as cards to tick, and one
@@ -91,7 +96,11 @@ private fun preview(controller: TrashController, entry: TrashEntry) = OpenPrevie
 @Composable
 private fun TrashReport(controller: TrashController) {
     if (controller.report.isNotEmpty()) {
-        Text(controller.report.joinToString("\n"), fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+        Text(
+            controller.report.joinToString("\n"),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = 10.dp),
+        )
     }
 }
 
@@ -99,19 +108,21 @@ private fun TrashReport(controller: TrashController) {
 private fun TrashHeader(controller: TrashController, onDelete: () -> Unit, onRestore: () -> Unit) {
     val selected = controller.selection.labels.size
     val idle = !controller.state.busy
-    Text(if (selected == 0) "Nothing selected" else "$selected selected", fontSize = 13.sp)
+    Text(if (selected == 0) "Nothing selected" else "$selected selected", style = MaterialTheme.typography.bodyMedium)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.padding(top = 6.dp),
     ) {
-        Button(onClick = onRestore, enabled = selected > 0 && idle) { Text("Restore") }
-        Button(
+        OspreyButton(onClick = onRestore, enabled = selected > 0 && idle) { Text("Restore") }
+        OspreyButton(
             onClick = onDelete,
             enabled = selected > 0 && idle,
-            colors = ButtonDefaults.buttonColors(containerColor = DANGER),
+            colors = OspreyButtonColors.permanent(),
         ) {
-            Text("🗑 Delete")
+            Icon(OspreyIcons.trash, contentDescription = null)
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text("Delete")
         }
     }
 }
@@ -128,6 +139,7 @@ private fun TrashTabs(controller: TrashController) {
         years.forEach { candidate ->
             val count = controller.contents.entries.count { it.year == candidate }
             Tab(
+                modifier = Modifier.focusRing(OspreyShapes.chip),
                 selected = candidate == year,
                 onClick = { controller.selectYear(candidate) },
                 text = { Text("$candidate ($count)") },
@@ -141,6 +153,7 @@ private fun TrashTabs(controller: TrashController) {
     ) {
         actions.forEach { candidate ->
             Tab(
+                modifier = Modifier.focusRing(OspreyShapes.chip),
                 selected = candidate == controller.action,
                 onClick = { controller.action = candidate },
                 text = { Text("${candidate.folderName} (${controller.contents.entries(year, candidate).size})") },
@@ -149,9 +162,9 @@ private fun TrashTabs(controller: TrashController) {
     }
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(top = 6.dp).clickable(onClick = controller::toggleTab),
+        modifier = Modifier.padding(top = 6.dp).focusRing(OspreyShapes.chip).clickable(onClick = controller::toggleTab),
     ) {
-        Checkbox(checked = controller.tabFullySelected, onCheckedChange = { controller.toggleTab() })
+        OspreyCheckbox(checked = controller.tabFullySelected, onCheckedChange = { controller.toggleTab() })
         Text("Select all in this tab")
     }
 }
