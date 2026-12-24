@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Color
  *
  * `reversibleAction` is the fill of a button that moves files to the Trash (they can come back); the fill of a
  * button that cannot be undone is the scheme's `error`. `brand` is for graphics only: white text on it is 4.1:1.
+ * `media` is the black a photo is shown on, with the text and icons that sit on it, in both modes.
  */
 @Immutable
 data class OspreyExtraColors(
@@ -22,9 +23,17 @@ data class OspreyExtraColors(
     val burstBorder: Color,
     val burstBadge: Color,
     val onBurstBadge: Color,
+    val media: Color,
+    val onMedia: Color,
+    val mutedOnMedia: Color,
 ) {
     companion object {
         private val brandBlue = Color(0xFF048B9A)
+
+        // A photo is shown on black in both modes, so what sits on it does not follow the mode.
+        private val mediaBlack = Color(0xFF000000)
+        private val mediaWhite = Color(0xFFFFFFFF)
+        private val mediaMuted = Color(0xFFB8B8B8)
 
         val dark = OspreyExtraColors(
             reversibleAction = Color(0xFFFFB870),
@@ -36,6 +45,9 @@ data class OspreyExtraColors(
             burstBorder = Color(0xFF5A4A12),
             burstBadge = Color(0xFFE8B400),
             onBurstBadge = Color(0xFF1A1500),
+            media = mediaBlack,
+            onMedia = mediaWhite,
+            mutedOnMedia = mediaMuted,
         )
 
         val light = OspreyExtraColors(
@@ -48,6 +60,9 @@ data class OspreyExtraColors(
             burstBorder = Color(0xFFD9B84A),
             burstBadge = Color(0xFF8A6500),
             onBurstBadge = Color(0xFFFFFFFF),
+            media = mediaBlack,
+            onMedia = mediaWhite,
+            mutedOnMedia = mediaMuted,
         )
     }
 }

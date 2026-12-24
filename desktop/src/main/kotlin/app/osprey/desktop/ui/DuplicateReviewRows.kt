@@ -14,7 +14,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
@@ -102,7 +101,11 @@ private fun RowScope.MiniatureCell(
                     showToggle = false, showCaption = false,
                 )
             }
-            Text(describe(side), style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+            Text(
+                describe(side),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -137,7 +140,11 @@ private fun RowScope.DetailsCell(
                     .clickable { review.preview(side) }
                     .semantics { contentDescription = "Open ${side.label}" },
             )
-            Text(describe(side), style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+            Text(
+                describe(side),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

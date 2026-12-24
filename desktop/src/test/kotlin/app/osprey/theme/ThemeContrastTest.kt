@@ -31,6 +31,8 @@ class ThemeContrastTest : TimedTest() {
         "success text on a card" to (x.success to s.surfaceContainer),
         "success fill" to (x.onSuccess to x.success),
         "burst badge" to (x.onBurstBadge to x.burstBadge),
+        "text on a photo" to (x.onMedia to x.media),
+        "muted text on a photo" to (x.mutedOnMedia to x.media),
     )
 
     private fun assertReadable(name: String, s: ColorScheme, x: OspreyExtraColors) {

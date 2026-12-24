@@ -43,6 +43,6 @@ fun rememberFrameState(handle: FileHandle, revision: Int, decode: () -> PixelBuf
 
 /** Said where a picture would be when the photo cannot be decoded (ffmpeg missing, damaged file). */
 @Composable
-fun PreviewUnavailable(color: Color = Color.Gray) {
+fun PreviewUnavailable(color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     Text(PREVIEW_UNAVAILABLE, color = color, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
 }

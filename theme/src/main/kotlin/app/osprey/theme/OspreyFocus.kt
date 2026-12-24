@@ -88,7 +88,7 @@ fun OspreySwitch(
     onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    colors: SwitchColors = SwitchDefaults.colors(),
+    colors: SwitchColors = OspreyDisabled.switchColors(),
     interactionSource: MutableInteractionSource? = null,
 ) = Switch(
     checked, onCheckedChange, modifier.focusRing(CircleShape), enabled = enabled, colors = colors,

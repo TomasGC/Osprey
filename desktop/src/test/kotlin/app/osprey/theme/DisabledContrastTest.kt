@@ -3,6 +3,7 @@ package app.osprey.theme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -88,5 +89,22 @@ class DisabledContrastTest : TimedTest() {
     @Test
     fun `a disabled text button is readable`() = assertReadable("text") { m ->
         OspreyTextButton(onClick = {}, enabled = false, modifier = m) { Text("Apply") }
+    }
+
+    @Test
+    fun `a disabled icon button is readable`() = assertReadable("icon button") { m ->
+        OspreyIconButton(onClick = {}, enabled = false, modifier = m) {
+            Icon(OspreyIcons.trash, contentDescription = null)
+        }
+    }
+
+    @Test
+    fun `a disabled check box is readable`() = assertReadable("check box") { m ->
+        OspreyCheckbox(checked = false, onCheckedChange = {}, enabled = false, modifier = m)
+    }
+
+    @Test
+    fun `a disabled switch is readable`() = assertReadable("switch") { m ->
+        OspreySwitch(checked = true, onCheckedChange = {}, enabled = false, modifier = m)
     }
 }

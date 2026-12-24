@@ -34,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -53,6 +52,7 @@ import app.osprey.media.PhotoSize
 import app.osprey.theme.OspreyButton
 import app.osprey.theme.OspreyCheckbox
 import app.osprey.theme.OspreyIcons
+import app.osprey.theme.extraColors
 import app.osprey.viewer.DetailTile
 import app.osprey.viewer.FIT_ZOOM
 import app.osprey.viewer.ViewTransform
@@ -139,7 +139,7 @@ fun MediaPreview(
         ) {
             when (frame) {
                 is FrameState.Ready -> photo?.let { Photo(frame.bitmap, it, name, transform, tiles) }
-                FrameState.Unavailable -> PreviewUnavailable(Color.White)
+                FrameState.Unavailable -> PreviewUnavailable(extraColors.onMedia)
                 FrameState.Loading -> Unit
             }
         }
@@ -231,15 +231,15 @@ private fun ViewerControls(
                 modifier = Modifier.semantics { contentDescription = "Rotate right" },
             ) { Icon(OspreyIcons.rotateRight, contentDescription = null) }
             Spacer(Modifier.width(12.dp))
-            Text("${(zoom * PERCENT).roundToInt()}%", color = Color.White)
+            Text("${(zoom * PERCENT).roundToInt()}%", color = extraColors.onMedia)
             Spacer(Modifier.weight(1f))
             OspreyButton(onClick = onClose) { Text("Close") }
         }
-        save.note?.let { Text(it, color = Color.White) }
+        save.note?.let { Text(it, color = extraColors.onMedia) }
         FlowRow(modifier = Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OspreyCheckbox(checked = checked, onCheckedChange = onCheckedChange)
-                Text(checkLabel, color = Color.White)
+                Text(checkLabel, color = extraColors.onMedia)
             }
             Spacer(Modifier.weight(1f))
             if (save.saving) {
@@ -253,7 +253,7 @@ private fun ViewerControls(
                 modifier = Modifier.semantics { contentDescription = "Save turn" },
             ) { Text("Save turn") }
         }
-        Text(name, color = Color.Gray, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(name, color = extraColors.mutedOnMedia, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -264,10 +264,10 @@ private fun SavingIndicator() {
         CircularProgressIndicator(
             modifier = Modifier.size(SAVING_SPINNER_SIZE),
             strokeWidth = SAVING_SPINNER_STROKE,
-            color = Color.White,
+            color = extraColors.onMedia,
         )
         Spacer(Modifier.width(6.dp))
-        Text(ViewTurns.SAVING, color = Color.White)
+        Text(ViewTurns.SAVING, color = extraColors.onMedia)
     }
 }
 

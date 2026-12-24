@@ -92,7 +92,7 @@ fun MediaCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .background(Color.Black)
+                .background(extraColors.media)
                 .focusRing(OspreyShapes.thumbnail)
                 .clickable(enabled = isImage, onClick = onOpen),
             contentAlignment = Alignment.Center,
@@ -112,7 +112,7 @@ fun MediaCard(
                     Icon(
                         OspreyIcons.play,
                         contentDescription = "Play",
-                        tint = Color.White,
+                        tint = extraColors.onMedia,
                         modifier = Modifier.size(PLAY_ICON_SIZE),
                     )
                 }
@@ -123,7 +123,11 @@ fun MediaCard(
         if (showCaption) {
             Column(Modifier.padding(6.dp, 6.dp, 6.dp, 8.dp)) {
                 Text(name, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(formatSize(sizeBytes), style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                Text(
+                    formatSize(sizeBytes),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
@@ -154,7 +158,7 @@ private fun BoxScope.CheckToggle(checked: Boolean, onToggle: () -> Unit) {
             .padding(8.dp)
             .size(24.dp)
             .clip(CircleShape)
-            .background(if (checked) extraColors.success else Color.Black.copy(alpha = UNCHECKED_TOGGLE_ALPHA))
+            .background(if (checked) extraColors.success else extraColors.media.copy(alpha = UNCHECKED_TOGGLE_ALPHA))
             .focusRing(CircleShape)
             .clickable(onClick = onToggle)
             .semantics {
