@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import app.osprey.settings.ThemeChoice
 
 private val LocalOspreyExtraColors = staticCompositionLocalOf { OspreyExtraColors.dark }
 
@@ -14,6 +15,11 @@ val extraColors: OspreyExtraColors
     @Composable
     @ReadOnlyComposable
     get() = LocalOspreyExtraColors.current
+
+/** Both apps' theme as the user chose it in Settings: the device's own setting, or light or dark fixed. */
+@Composable
+fun OspreyTheme(choice: ThemeChoice, content: @Composable () -> Unit) =
+    OspreyTheme(dark = choice.isDark(isSystemInDarkTheme()), content = content)
 
 /** Both apps' theme: light or dark, following the system unless a mode is given. */
 @Composable

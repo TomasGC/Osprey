@@ -7,6 +7,17 @@ import org.junit.Test
 
 class SettingsSessionTest {
 
+    @Test
+    fun `choosing a theme changes the settings and clears the message`() {
+        val refused = configured().addInput(library)
+
+        val session = refused.withTheme(ThemeChoice.LIGHT)
+
+        assertEquals(ThemeChoice.LIGHT, session.settings.theme)
+        assertNull(session.message)
+        assertTrue(session.changedSince(refused))
+    }
+
     private fun folder(path: String) = FolderSetting(
         "ref:$path",
         FolderLocation.of("primary", path),

@@ -43,6 +43,7 @@ import app.osprey.theme.OspreyIcons
 import app.osprey.theme.OspreyOutlinedButton
 import app.osprey.theme.OspreySwitch
 import app.osprey.theme.OspreyTextButton
+import app.osprey.theme.OspreyThemePicker
 
 private const val MODE_HELP =
     "Copy keeps the original in the input folder. Move removes it once the copy is verified. " +
@@ -74,6 +75,10 @@ fun SettingsScreen(appState: AndroidAppState) {
             HorizontalDivider()
             Spacer(Modifier.height(16.dp))
             InputsBlock(state, locked, pickInput) { showHelp = true }
+            Spacer(Modifier.height(16.dp))
+            HorizontalDivider()
+            Spacer(Modifier.height(16.dp))
+            OspreyThemePicker(state.settings.theme, state::setTheme)
             state.message?.let {
                 Spacer(Modifier.height(12.dp))
                 Text(it, color = MaterialTheme.colorScheme.error)

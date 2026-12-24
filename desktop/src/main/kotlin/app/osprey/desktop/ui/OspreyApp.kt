@@ -26,7 +26,7 @@ import app.osprey.theme.OspreyTheme
 /** App shell: collapsible sidebar + a content area switching between the five simple-action tabs. */
 @Composable
 fun OspreyApp(state: AppState) {
-    OspreyTheme {
+    OspreyTheme(state.settingsState.settings.theme) {
         Surface(modifier = Modifier.fillMaxSize()) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val stripMaxHeight = maxHeight * JOB_STRIP_MAX_SHARE

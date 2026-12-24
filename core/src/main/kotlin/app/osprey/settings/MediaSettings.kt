@@ -8,6 +8,7 @@ package app.osprey.settings
 data class MediaSettings(
     val output: FolderSetting? = null,
     val inputs: List<InputFolderSetting> = emptyList(),
+    val theme: ThemeChoice = ThemeChoice.SYSTEM,
 ) {
     /** True once an output folder is chosen: the app can open a library. */
     val isConfigured: Boolean get() = output != null
@@ -26,6 +27,9 @@ data class MediaSettings(
         rejection(folder)?.let { return it }
         return SettingsResult.Accepted(copy(inputs = inputs + InputFolderSetting(folder)))
     }
+
+    /** Fixes the colours the apps wear, or lets them follow the device again. */
+    fun withTheme(choice: ThemeChoice): MediaSettings = copy(theme = choice)
 
     fun removeInput(reference: String): MediaSettings =
         copy(inputs = inputs.filterNot { it.folder.reference == reference })

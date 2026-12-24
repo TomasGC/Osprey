@@ -10,7 +10,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.osprey.MainActivity
+import app.osprey.OspreyApplication
 import app.osprey.navigation.MENU_LABEL
+import app.osprey.settings.ThemeChoice
 import app.osprey.theme.OspreyColorSchemes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -59,6 +61,23 @@ class SystemBarsInstrumentedTest {
         runCatching { composeRule.waitUntil(BARS_SETTLE_MS) { systemBarPixels().also { bars = it } == expected } }
 
         assertEquals("status bar, navigation bar", expected, bars)
+    }
+
+    // The chosen theme wins over the device's: the bars are painted for the opposite of what the device shows.
+    @Test
+    fun bothSystemBarsFollowTheChosenThemeNotTheDevicesOne() {
+        val settings = (composeRule.activity.application as OspreyApplication).appState.settingsState
+        val choice = if (systemIsDark()) ThemeChoice.LIGHT else ThemeChoice.DARK
+        val expected = List(2) { OspreyColorSchemes.systemBarColor(dark = choice == ThemeChoice.DARK) }
+        try {
+            composeRule.runOnUiThread { settings.setTheme(choice) }
+            var bars = systemBarPixels()
+            runCatching { composeRule.waitUntil(BARS_SETTLE_MS) { systemBarPixels().also { bars = it } == expected } }
+
+            assertEquals("status bar, navigation bar", expected, bars)
+        } finally {
+            composeRule.runOnUiThread { settings.setTheme(ThemeChoice.SYSTEM) }
+        }
     }
 
     private fun systemBarPixels(): List<Int> {

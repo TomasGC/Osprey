@@ -4,6 +4,7 @@ import app.osprey.desktop.testing.TimedTest
 import app.osprey.settings.InputMode
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsResult
+import app.osprey.settings.ThemeChoice
 import java.nio.file.Files
 import java.nio.file.Path
 import org.json.JSONObject
@@ -42,6 +43,23 @@ class DesktopSettingsStoreTest : TimedTest() {
                 .withMode(folderSetting(path).reference, mode)
         }
         return settings
+    }
+
+    @Test
+    fun `the chosen theme survives a save and a load`() {
+        store.save(settingsOf(dir("lib")).withTheme(ThemeChoice.DARK))
+
+        assertEquals(ThemeChoice.DARK, store.load().theme)
+    }
+
+    @Test
+    fun `a config saved before the theme existed follows the system`() {
+        store.save(settingsOf(dir("lib")))
+        val json = JSONObject(configFile().readText())
+        json.remove("theme")
+        configFile().writeText(json.toString())
+
+        assertEquals(ThemeChoice.SYSTEM, store.load().theme)
     }
 
     @Test

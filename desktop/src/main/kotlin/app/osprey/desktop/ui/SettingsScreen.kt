@@ -36,6 +36,7 @@ import app.osprey.theme.OspreyIconButton
 import app.osprey.theme.OspreyIcons
 import app.osprey.theme.OspreyOutlinedButton
 import app.osprey.theme.OspreySwitch
+import app.osprey.theme.OspreyThemePicker
 import java.nio.file.Path
 
 private const val OUTPUT_TITLE = "Choose the output media folder"
@@ -62,6 +63,10 @@ fun SettingsScreen(appState: AppState) {
         HorizontalDivider()
         Spacer(Modifier.height(16.dp))
         InputsBlock(state, locked, appState.folderPicker)
+        Spacer(Modifier.height(16.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(16.dp))
+        OspreyThemePicker(state.settings.theme, state::setTheme)
         state.message?.let {
             Spacer(Modifier.height(12.dp))
             Text(it, color = MaterialTheme.colorScheme.error)

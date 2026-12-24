@@ -53,7 +53,7 @@ fun OspreyApp(state: AndroidAppState) {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
-    OspreyTheme {
+    OspreyTheme(state.settingsState.settings.theme) {
         ModalNavigationDrawer(
             drawerState = drawerState,
             drawerContent = {

@@ -7,6 +7,21 @@ import org.junit.Test
 
 class MediaSettingsTest {
 
+    @Test
+    fun `the theme follows the system until one is chosen`() {
+        assertEquals(ThemeChoice.SYSTEM, MediaSettings().theme)
+    }
+
+    @Test
+    fun `choosing a theme keeps the folders`() {
+        val settings = MediaSettings(output = pictures)
+
+        val chosen = settings.withTheme(ThemeChoice.DARK)
+
+        assertEquals(ThemeChoice.DARK, chosen.theme)
+        assertEquals(settings.output, chosen.output)
+    }
+
     private fun folder(path: String, volume: String = "primary") =
         FolderSetting("ref:$volume:$path", FolderLocation.of(volume, path), path.substringAfterLast('/'))
 
