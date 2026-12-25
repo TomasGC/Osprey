@@ -20,9 +20,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -50,6 +49,10 @@ import androidx.compose.ui.unit.dp
 import app.osprey.filesystem.FileHandle
 import app.osprey.media.MediaMetadataReader
 import app.osprey.media.PhotoSize
+import app.osprey.theme.OspreyButton
+import app.osprey.theme.OspreyCheckbox
+import app.osprey.theme.OspreyIcons
+import app.osprey.theme.extraColors
 import app.osprey.viewer.DetailTile
 import app.osprey.viewer.FIT_ZOOM
 import app.osprey.viewer.ViewTransform
@@ -59,8 +62,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-@Suppress("MagicNumber") // Hex color literal, not a measurement.
-private val SCRIM = Color(0xE6000000)
+private const val SCRIM_ALPHA = 0.9f
 
 /**
  * A phone heap cannot hold a 40 MP photo twice (pixels, then bitmap): the lightbox decodes the whole photo at screen
@@ -137,7 +139,7 @@ fun MediaPreview(
         ) {
             when (frame) {
                 is FrameState.Ready -> photo?.let { Photo(frame.bitmap, it, name, transform, tiles) }
-                FrameState.Unavailable -> PreviewUnavailable(Color.White)
+                FrameState.Unavailable -> PreviewUnavailable(extraColors.onMedia)
                 FrameState.Loading -> Unit
             }
         }
@@ -165,7 +167,8 @@ fun MediaPreview(
 /** [viewer] with [controls] below it, or beside it when there is more width than height, clear of the system bars. */
 @Composable
 private fun PreviewLayout(viewer: @Composable (Modifier) -> Unit, controls: @Composable (Modifier) -> Unit) {
-    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(SCRIM).safeDrawingPadding()) {
+    val scrim = MaterialTheme.colorScheme.scrim.copy(alpha = SCRIM_ALPHA)
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(scrim).safeDrawingPadding()) {
         if (maxWidth > maxHeight) {
             Row {
                 viewer(Modifier.weight(1f).fillMaxHeight())
@@ -216,41 +219,41 @@ private fun ViewerControls(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         FlowRow(modifier = Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically) {
-            Button(
+            OspreyButton(
                 onClick = { onTurn(-1) },
                 contentPadding = PaddingValues(horizontal = 14.dp),
                 modifier = Modifier.semantics { contentDescription = "Rotate left" },
-            ) { Text("↺") }
+            ) { Icon(OspreyIcons.rotateLeft, contentDescription = null) }
             Spacer(Modifier.width(8.dp))
-            Button(
+            OspreyButton(
                 onClick = { onTurn(1) },
                 contentPadding = PaddingValues(horizontal = 14.dp),
                 modifier = Modifier.semantics { contentDescription = "Rotate right" },
-            ) { Text("↻") }
+            ) { Icon(OspreyIcons.rotateRight, contentDescription = null) }
             Spacer(Modifier.width(12.dp))
-            Text("${(zoom * PERCENT).roundToInt()}%", color = Color.White)
+            Text("${(zoom * PERCENT).roundToInt()}%", color = extraColors.onMedia)
             Spacer(Modifier.weight(1f))
-            Button(onClick = onClose) { Text("Close") }
+            OspreyButton(onClick = onClose) { Text("Close") }
         }
-        save.note?.let { Text(it, color = Color.White) }
+        save.note?.let { Text(it, color = extraColors.onMedia) }
         FlowRow(modifier = Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = checked, onCheckedChange = onCheckedChange)
-                Text(checkLabel, color = Color.White)
+                OspreyCheckbox(checked = checked, onCheckedChange = onCheckedChange)
+                Text(checkLabel, color = extraColors.onMedia)
             }
             Spacer(Modifier.weight(1f))
             if (save.saving) {
                 SavingIndicator()
                 Spacer(Modifier.width(8.dp))
             }
-            Button(
+            OspreyButton(
                 onClick = save.onSave,
                 enabled = save.canSave,
                 contentPadding = PaddingValues(horizontal = 14.dp),
                 modifier = Modifier.semantics { contentDescription = "Save turn" },
             ) { Text("Save turn") }
         }
-        Text(name, color = Color.Gray, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(name, color = extraColors.mutedOnMedia, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -261,10 +264,10 @@ private fun SavingIndicator() {
         CircularProgressIndicator(
             modifier = Modifier.size(SAVING_SPINNER_SIZE),
             strokeWidth = SAVING_SPINNER_STROKE,
-            color = Color.White,
+            color = extraColors.onMedia,
         )
         Spacer(Modifier.width(6.dp))
-        Text(ViewTurns.SAVING, color = Color.White)
+        Text(ViewTurns.SAVING, color = extraColors.onMedia)
     }
 }
 

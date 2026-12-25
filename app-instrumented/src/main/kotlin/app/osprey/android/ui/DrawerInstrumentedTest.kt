@@ -20,11 +20,8 @@ import app.osprey.controllers.ActionTab
 import app.osprey.filesystem.FakeFileSystemRepository
 import app.osprey.jobs.JobQueue
 import app.osprey.media.FakeMediaMetadataReader
-import app.osprey.navigation.HISTORY_ICON
 import app.osprey.navigation.HISTORY_LABEL
-import app.osprey.navigation.SETTINGS_ICON
 import app.osprey.navigation.SETTINGS_LABEL
-import app.osprey.navigation.TRASH_ICON
 import app.osprey.navigation.TRASH_LABEL
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
@@ -123,14 +120,10 @@ class DrawerInstrumentedTest {
     fun aScreenReaderHearsOnlyTheNameOfHistorySettingsAndTrashNeverTheIconOrAVisibleWord() {
         showDrawer()
 
-        listOf(HISTORY_ICON to HISTORY_LABEL, SETTINGS_ICON to SETTINGS_LABEL, TRASH_ICON to TRASH_LABEL)
-            .forEach { (icon, label) ->
-                composeRule.onNodeWithContentDescription(label)
-                    .assert(hasContentDescriptionExactly(label))
-                    .assert(hasText(icon, substring = true).not())
-                composeRule.onNodeWithText(icon, substring = true).assertDoesNotExist()
-                composeRule.onNodeWithText(label, substring = true).assertDoesNotExist()
-            }
+        listOf(HISTORY_LABEL, SETTINGS_LABEL, TRASH_LABEL).forEach { label ->
+            composeRule.onNodeWithContentDescription(label).assert(hasContentDescriptionExactly(label))
+            composeRule.onNodeWithText(label, substring = true).assertDoesNotExist()
+        }
     }
 
     @Test

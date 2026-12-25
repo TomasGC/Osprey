@@ -4,6 +4,7 @@ import app.osprey.settings.FolderSetting
 import app.osprey.settings.InputFolderSetting
 import app.osprey.settings.InputMode
 import app.osprey.settings.MediaSettings
+import app.osprey.settings.ThemeChoice
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -12,6 +13,7 @@ private const val OUTPUT = "output"
 private const val INPUTS = "inputs"
 private const val REFERENCE = "ref"
 private const val MODE = "mode"
+private const val THEME = "theme"
 
 /**
  * The saved shape of [MediaSettings], with no Android type in it so the rules can be tested on the JVM.
@@ -28,7 +30,8 @@ internal class SettingsCodec(private val resolve: (String) -> FolderSetting?) {
         for (input in settings.inputs) {
             inputs.put(JSONObject().put(REFERENCE, input.folder.reference).put(MODE, input.mode.name))
         }
-        return JSONObject().put(OUTPUT, settings.output?.reference.orEmpty()).put(INPUTS, inputs).toString()
+        return JSONObject().put(OUTPUT, settings.output?.reference.orEmpty()).put(INPUTS, inputs)
+            .put(THEME, settings.theme.name).toString()
     }
 
     /**
@@ -40,7 +43,11 @@ internal class SettingsCodec(private val resolve: (String) -> FolderSetting?) {
         val inputs = json.optJSONArray(INPUTS)?.let { array ->
             (0 until array.length()).mapNotNull { index -> array.optJSONObject(index)?.let(::inputOf) }
         }.orEmpty()
-        return MediaSettings(output = folderOf(json.optString(OUTPUT)), inputs = inputs)
+        return MediaSettings(
+            output = folderOf(json.optString(OUTPUT)),
+            inputs = inputs,
+            theme = ThemeChoice.fromName(json.optString(THEME)),
+        )
     }
 
     @Suppress("SwallowedException") // Unreadable saved settings mean "nothing saved yet", never a crash.

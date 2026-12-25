@@ -7,6 +7,7 @@ import app.osprey.settings.InputMode
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsResult
 import app.osprey.settings.SettingsStore
+import app.osprey.settings.ThemeChoice
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.After
@@ -50,6 +51,30 @@ class AppStateSettingsTest : TimedTest() {
 
     private fun settingsOf(output: Path): MediaSettings =
         (MediaSettings().withOutput(folderSetting(output)) as SettingsResult.Accepted).settings
+
+    @Test
+    fun `choosing a theme is saved at once and shown`() {
+        val store = FakeSettingsStore(settingsOf(dir("lib")), saved = true)
+        val state = stateWith(store)
+        state.start()
+
+        state.settingsState.setTheme(ThemeChoice.DARK)
+
+        assertEquals(ThemeChoice.DARK, state.settingsState.settings.theme)
+        assertEquals(ThemeChoice.DARK, store.stored.theme)
+    }
+
+    @Test
+    fun `choosing a theme keeps the library and its folders`() {
+        val store = FakeSettingsStore(settingsOf(dir("lib")), saved = true)
+        val state = stateWith(store)
+        state.start()
+
+        state.settingsState.setTheme(ThemeChoice.LIGHT)
+
+        assertEquals(store.stored.output, state.settingsState.settings.output)
+        assertNotNull(state.libraryPath)
+    }
 
     @Test
     fun `start with nothing saved shows Settings and opens no library`() {

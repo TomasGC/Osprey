@@ -10,9 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -22,6 +20,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.osprey.controllers.ActionUiState
+import app.osprey.theme.OspreyButton
+import app.osprey.theme.OspreyShapes
 
 /**
  * The scan/apply layout shared by every simple-action screen, single-column for phone width:
@@ -39,10 +39,10 @@ fun ActionPane(
 ) {
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = onScan, enabled = !state.busy) {
+            OspreyButton(onClick = onScan, enabled = !state.busy) {
                 Text(scanLabel)
             }
-            Button(
+            OspreyButton(
                 onClick = onApply,
                 enabled = state.applyEnabled && !state.busy && applyBlockedReason == null,
             ) {
@@ -50,14 +50,14 @@ fun ActionPane(
             }
         }
         Spacer(Modifier.height(8.dp))
-        Text(state.summary + state.appliedSuffix, fontSize = 14.sp)
+        Text(state.summary + state.appliedSuffix, style = MaterialTheme.typography.bodyMedium)
         if (applyBlockedReason != null) {
             Spacer(Modifier.height(8.dp))
-            Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(8.dp)) {
+            Surface(color = MaterialTheme.colorScheme.errorContainer, shape = OspreyShapes.chip) {
                 Text(
                     applyBlockedReason,
                     modifier = Modifier.padding(10.dp),
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onErrorContainer,
                 )
             }
@@ -69,7 +69,11 @@ fun ActionPane(
             color = MaterialTheme.colorScheme.surfaceVariant,
         ) {
             Box(modifier = Modifier.verticalScroll(rememberScrollState()).padding(10.dp)) {
-                Text(state.lines.joinToString("\n"), fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                Text(
+                    state.lines.joinToString("\n"),
+                    fontFamily = FontFamily.Monospace,
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         }
     }

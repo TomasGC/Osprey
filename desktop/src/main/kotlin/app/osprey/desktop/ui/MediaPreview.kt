@@ -15,9 +15,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -35,7 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -56,6 +55,10 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.osprey.filesystem.FileHandle
 import app.osprey.media.MediaMetadataReader
+import app.osprey.theme.OspreyButton
+import app.osprey.theme.OspreyCheckbox
+import app.osprey.theme.OspreyIcons
+import app.osprey.theme.extraColors
 import app.osprey.viewer.FIT_ZOOM
 import app.osprey.viewer.ViewTransform
 import app.osprey.viewer.ViewTurns
@@ -65,8 +68,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-@Suppress("MagicNumber") // Hex color literal, not a measurement.
-private val SCRIM = Color(0xE6000000)
+private const val SCRIM_ALPHA = 0.9f
 
 internal const val ROTATION_UNREADABLE = "Rotation could not be read: the photo may be shown sideways"
 
@@ -110,7 +112,7 @@ fun MediaPreview(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(SCRIM)
+            .background(MaterialTheme.colorScheme.scrim.copy(alpha = SCRIM_ALPHA))
             .focusRequester(focusRequester)
             .focusable()
             .onKeyEvent {
@@ -132,7 +134,7 @@ fun MediaPreview(
         ) {
             when (frame) {
                 is FrameState.Ready -> Photo(frame.bitmap, name, transform)
-                FrameState.Unavailable -> PreviewUnavailable(Color.White)
+                FrameState.Unavailable -> PreviewUnavailable(extraColors.onMedia)
                 FrameState.Loading -> Unit
             }
         }
@@ -159,7 +161,7 @@ private fun RotationNote(mediaMetadataReader: MediaMetadataReader, handle: FileH
     val unreadable by produceState(false, handle, revision) {
         value = withContext(Dispatchers.IO) { mediaMetadataReader.rotationUnreadable(handle) }
     }
-    if (unreadable) Text(ROTATION_UNREADABLE, color = Color.Gray)
+    if (unreadable) Text(ROTATION_UNREADABLE, color = extraColors.mutedOnMedia)
 }
 
 /**
@@ -215,17 +217,17 @@ private fun ViewerControls(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Button(
+            OspreyButton(
                 onClick = { onTurn(-1) },
                 modifier = Modifier.semantics { contentDescription = "Rotate left" },
-            ) { Text("↺") }
+            ) { Icon(OspreyIcons.rotateLeft, contentDescription = null) }
             Spacer(Modifier.width(8.dp))
-            Button(
+            OspreyButton(
                 onClick = { onTurn(1) },
                 modifier = Modifier.semantics { contentDescription = "Rotate right" },
-            ) { Text("↻") }
+            ) { Icon(OspreyIcons.rotateRight, contentDescription = null) }
             Spacer(Modifier.width(8.dp))
-            Button(
+            OspreyButton(
                 onClick = save.onSave,
                 enabled = save.canSave,
                 modifier = Modifier.semantics { contentDescription = "Save turn" },
@@ -234,22 +236,22 @@ private fun ViewerControls(
             // A slot of its own width, empty when idle: the buttons must not move when a save starts or ends.
             Box(modifier = Modifier.width(SAVING_SLOT_WIDTH)) { if (save.saving) SavingIndicator() }
             Spacer(Modifier.width(14.dp))
-            Text("${(zoom * PERCENT).roundToInt()}%", color = Color.White)
+            Text("${(zoom * PERCENT).roundToInt()}%", color = extraColors.onMedia)
             Spacer(Modifier.width(14.dp))
-            Checkbox(checked = checked, onCheckedChange = onCheckedChange)
-            Text(checkLabel, color = Color.White)
+            OspreyCheckbox(checked = checked, onCheckedChange = onCheckedChange)
+            Text(checkLabel, color = extraColors.onMedia)
             Spacer(Modifier.width(14.dp))
             Text(
                 name,
-                color = Color.Gray,
+                color = extraColors.mutedOnMedia,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
             Spacer(Modifier.width(14.dp))
-            Button(onClick = onClose) { Text("Close") }
+            OspreyButton(onClick = onClose) { Text("Close") }
         }
-        save.note?.let { Text(it, color = Color.Gray) }
+        save.note?.let { Text(it, color = extraColors.mutedOnMedia) }
     }
 }
 
@@ -260,10 +262,10 @@ private fun SavingIndicator() {
         CircularProgressIndicator(
             modifier = Modifier.size(SAVING_SPINNER_SIZE),
             strokeWidth = SAVING_SPINNER_STROKE,
-            color = Color.White,
+            color = extraColors.onMedia,
         )
         Spacer(Modifier.width(6.dp))
-        Text(ViewTurns.SAVING, color = Color.White)
+        Text(ViewTurns.SAVING, color = extraColors.onMedia)
     }
 }
 

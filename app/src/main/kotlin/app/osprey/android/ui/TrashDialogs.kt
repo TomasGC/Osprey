@@ -7,12 +7,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +24,11 @@ import app.osprey.actions.trash.RestoreConflict
 import app.osprey.android.AndroidAppState
 import app.osprey.controllers.TrashController
 import app.osprey.filesystem.FileHandle
+import app.osprey.theme.OspreyButton
+import app.osprey.theme.OspreyButtonColors
+import app.osprey.theme.OspreyCheckbox
+import app.osprey.theme.OspreyOutlinedButton
+import app.osprey.theme.OspreyTextButton
 
 /** The two questions the Trash can ask: delete for good, and which copy to keep when a restore finds a clash. */
 @Composable
@@ -37,14 +39,14 @@ fun TrashDialogs(state: AndroidAppState, root: FileHandle, controller: TrashCont
             title = { Text("Delete for good?") },
             text = { Text(question) },
             confirmButton = {
-                Button(
+                OspreyButton(
                     onClick = { controller.confirmDelete(root) },
-                    colors = ButtonDefaults.buttonColors(containerColor = DANGER),
+                    colors = OspreyButtonColors.permanent(),
                 ) {
                     Text("Delete")
                 }
             },
-            dismissButton = { TextButton(onClick = { controller.confirmation = null }) { Text("Cancel") } },
+            dismissButton = { OspreyTextButton(onClick = { controller.confirmation = null }) { Text("Cancel") } },
         )
     }
     controller.conflicts.firstOrNull()?.let { conflict ->
@@ -83,8 +85,8 @@ private fun RestoreConflictDialog(
                 }
                 if (remaining > 1) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
-                        Checkbox(checked = applyToAll, onCheckedChange = { applyToAll = it })
-                        Text("Do this for the $remaining conflicts", fontSize = 13.sp)
+                        OspreyCheckbox(checked = applyToAll, onCheckedChange = { applyToAll = it })
+                        Text("Do this for the $remaining conflicts", style = MaterialTheme.typography.bodyMedium)
                     }
                 }
                 Spacer(Modifier.height(4.dp))
@@ -92,9 +94,13 @@ private fun RestoreConflictDialog(
         },
         confirmButton = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Button(onClick = { onChoose(ConflictChoice.TRASH_COPY, applyToAll) }) { Text("Keep Trash copy") }
-                Button(onClick = { onChoose(ConflictChoice.LIBRARY_COPY, applyToAll) }) { Text("Keep library copy") }
-                OutlinedButton(onClick = { onChoose(ConflictChoice.BOTH, applyToAll) }) { Text("Keep both") }
+                OspreyButton(onClick = { onChoose(ConflictChoice.TRASH_COPY, applyToAll) }) { Text("Keep Trash copy") }
+                OspreyButton(
+                    onClick = { onChoose(ConflictChoice.LIBRARY_COPY, applyToAll) },
+                ) {
+                    Text("Keep library copy")
+                }
+                OspreyOutlinedButton(onClick = { onChoose(ConflictChoice.BOTH, applyToAll) }) { Text("Keep both") }
             }
         },
     )
@@ -103,7 +109,7 @@ private fun RestoreConflictDialog(
 @Composable
 private fun SideLabelled(label: String, content: @Composable () -> Unit) {
     Column {
-        Text(label, fontSize = 12.sp)
+        Text(label, style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(4.dp))
         content()
     }

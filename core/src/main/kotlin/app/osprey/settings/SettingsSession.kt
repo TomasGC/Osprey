@@ -19,6 +19,8 @@ class SettingsSession(val settings: MediaSettings = MediaSettings(), val message
     fun withMode(reference: String, mode: InputMode): SettingsSession =
         SettingsSession(settings.withMode(reference, mode))
 
+    fun withTheme(choice: ThemeChoice): SettingsSession = SettingsSession(settings.withTheme(choice))
+
     /** True if this session's settings differ from [other]'s: the moment to save. */
     fun changedSince(other: SettingsSession): Boolean = settings != other.settings
 

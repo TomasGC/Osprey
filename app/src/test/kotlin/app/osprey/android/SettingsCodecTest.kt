@@ -5,12 +5,27 @@ import app.osprey.settings.FolderSetting
 import app.osprey.settings.InputFolderSetting
 import app.osprey.settings.InputMode
 import app.osprey.settings.MediaSettings
+import app.osprey.settings.ThemeChoice
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SettingsCodecTest {
+
+    @Test
+    fun `the chosen theme survives a save and a load`() {
+        val saved = MediaSettings(output = pictures, theme = ThemeChoice.DARK)
+
+        assertEquals(ThemeChoice.DARK, codec.decode(codec.encode(saved), legacyLibrary = null).theme)
+    }
+
+    @Test
+    fun `settings saved before the theme existed follow the system`() {
+        val old = """{"output":"${pictures.reference}","inputs":[]}"""
+
+        assertEquals(ThemeChoice.SYSTEM, codec.decode(old, legacyLibrary = null).theme)
+    }
 
     private fun folder(path: String) = FolderSetting("tree:$path", FolderLocation.of("primary", path), path)
 

@@ -26,6 +26,7 @@ import app.osprey.jobs.JobQueue
 import app.osprey.jobs.JobState
 import app.osprey.media.FakeMediaMetadataReader
 import app.osprey.navigation.HISTORY_LABEL
+import app.osprey.navigation.MENU_LABEL
 import app.osprey.navigation.SETTINGS_LABEL
 import app.osprey.navigation.TRASH_LABEL
 import app.osprey.settings.MediaSettings
@@ -103,7 +104,7 @@ class JobStripInstrumentedTest {
         val strip = height(composeRule.onNodeWithTag(JOB_STRIP_TAG).getBoundsInRoot())
         assertTrue("strip $strip of a $screen screen", strip <= screen * JOB_STRIP_MAX_SHARE)
         composeRule.onNodeWithText("Scan").assertIsDisplayed()
-        composeRule.onNodeWithText("☰").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(MENU_LABEL).assertIsDisplayed()
     }
 
     @Test
@@ -153,7 +154,7 @@ class JobStripInstrumentedTest {
         )
 
         screens.forEach { (label, isOpen) ->
-            composeRule.onNodeWithText("☰").performClick()
+            composeRule.onNodeWithContentDescription(MENU_LABEL).performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithContentDescription(label).performScrollTo().assertIsDisplayed().performClick()
             composeRule.waitForIdle()

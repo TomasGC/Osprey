@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -22,6 +21,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.osprey.controllers.ActionUiState
+import app.osprey.theme.OspreyButton
 
 /**
  * The scan/apply layout shared by all five simple-action tabs: a Scan button, an Apply button
@@ -37,13 +37,13 @@ fun ActionPane(
 ) {
     Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = onScan, enabled = !state.busy) {
+            OspreyButton(onClick = onScan, enabled = !state.busy) {
                 Text(scanLabel)
             }
-            Button(onClick = onApply, enabled = state.applyEnabled && !state.busy) {
+            OspreyButton(onClick = onApply, enabled = state.applyEnabled && !state.busy) {
                 Text(if (state.busy) "Working..." else "Apply")
             }
-            Text(state.summary + state.appliedSuffix, fontSize = 14.sp)
+            Text(state.summary + state.appliedSuffix, style = MaterialTheme.typography.bodyMedium)
         }
         Spacer(modifier = Modifier.height(14.dp))
         Surface(
@@ -52,7 +52,11 @@ fun ActionPane(
             color = MaterialTheme.colorScheme.surfaceVariant,
         ) {
             Box(modifier = Modifier.verticalScroll(rememberScrollState()).padding(10.dp)) {
-                Text(state.lines.joinToString("\n"), fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                Text(
+                    state.lines.joinToString("\n"),
+                    fontFamily = FontFamily.Monospace,
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         }
     }

@@ -8,6 +8,7 @@ import app.osprey.settings.InputMode
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsSession
 import app.osprey.settings.SettingsStore
+import app.osprey.settings.ThemeChoice
 
 /**
  * The Settings screen's state over a [SettingsSession]: every accepted change is saved at once, a
@@ -35,6 +36,14 @@ class SettingsState(
      * Loads the saved settings and opens their output as the library. The screen shows when there is
      * no output yet, and once for a library chosen before Settings existed.
      */
+    /**
+     * Takes only the saved theme, before the first frame: [start] runs once the screen is up, too late to paint the
+     * first frame, the window and the system bars in the colours the user chose.
+     */
+    fun preloadTheme() {
+        session = session.withTheme(store.load().theme)
+    }
+
     fun start() {
         session = SettingsSession(store.load())
         settings.output?.let(onOutputChosen)
@@ -68,6 +77,15 @@ class SettingsState(
         update(session.withMode(reference, mode))
     }
 
+    /**
+     * Fixes the colours, or lets them follow the device. Saved at once, and allowed while [locked]: it touches no
+     * folder, so nothing scanned goes stale and [onChanged] has nothing to drop.
+     */
+    fun setTheme(choice: ThemeChoice) {
+        session = session.withTheme(choice)
+        store.save(settings)
+    }
+
     /** Keeps [next], saving its settings if they changed. Returns whether they did. Nothing while [locked]. */
     private fun update(next: SettingsSession): Boolean {
         if (locked()) return false
@@ -80,10 +98,12 @@ class SettingsState(
 
     private fun releaseUnused(vararg references: String?) {
         for (reference in references.filterNotNull().distinct()) {
-            if (!isUsed(reference)) releaseGrant(reference)
+            if (!settings.uses(reference)) releaseGrant(reference)
         }
     }
 
-    private fun isUsed(reference: String): Boolean =
-        settings.output?.reference == reference || settings.inputs.any { it.folder.reference == reference }
 }
+
+/** Whether [reference] is the output folder or one of the input folders. */
+private fun MediaSettings.uses(reference: String): Boolean =
+    output?.reference == reference || inputs.any { it.folder.reference == reference }

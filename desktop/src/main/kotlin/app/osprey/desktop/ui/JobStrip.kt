@@ -9,10 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -30,6 +29,8 @@ import app.osprey.jobs.JobQueue
 import app.osprey.jobs.JobState
 import app.osprey.jobs.jobBody
 import app.osprey.jobs.jobTitle
+import app.osprey.theme.OspreyOutlinedButton
+import app.osprey.theme.OspreyTextButton
 
 /** The job strip's scrollbar, shown when its rows do not fit its share of the window (#175). */
 internal const val JOB_STRIP_SCROLLBAR_TAG = "job-strip-scrollbar"
@@ -68,8 +69,8 @@ private fun JobRow(entry: JobEntry, onStop: () -> Unit, onDismiss: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(jobTitle(entry, waiting = 0), fontSize = 13.sp)
-            Text(jobBody(state), fontSize = 12.sp)
+            Text(jobTitle(entry, waiting = 0), style = MaterialTheme.typography.bodyMedium)
+            Text(jobBody(state), style = MaterialTheme.typography.bodySmall)
             if (state is JobState.Running) {
                 val progress = state.progress
                 if (progress == null) {
@@ -80,9 +81,13 @@ private fun JobRow(entry: JobEntry, onStop: () -> Unit, onDismiss: () -> Unit) {
             }
         }
         if (state is JobState.Finished) {
-            TextButton(onClick = onDismiss) { Text("Dismiss") }
+            OspreyTextButton(onClick = onDismiss) { Text("Dismiss") }
         } else {
-            OutlinedButton(onClick = onStop, enabled = !(state is JobState.Running && state.stopping)) { Text("Stop") }
+            OspreyOutlinedButton(
+                onClick = onStop, enabled = !(state is JobState.Running && state.stopping),
+            ) {
+                Text("Stop")
+            }
         }
     }
 }

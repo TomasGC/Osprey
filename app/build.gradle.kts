@@ -32,6 +32,13 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
 
+    // The theme both apps share is one source folder, compiled into each (no module, no second Compose runtime).
+    sourceSets {
+        getByName("main") {
+            kotlin.directories.add("$rootDir/theme/src/main/kotlin")
+        }
+    }
+
     buildFeatures {
         compose = true
     }
@@ -72,7 +79,7 @@ detekt {
     buildUponDefaultConfig = true
     allRules = false
     config.setFrom(files("$rootDir/config/detekt/detekt.yml"))
-    source.setFrom("$projectDir/src", "$projectDir/build.gradle.kts")
+    source.setFrom("$projectDir/src", "$rootDir/theme/src", "$projectDir/build.gradle.kts")
 }
 
 dependencies {

@@ -7,6 +7,7 @@ import app.osprey.settings.InputMode
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsSession
 import app.osprey.settings.SettingsStore
+import app.osprey.settings.ThemeChoice
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -47,13 +48,11 @@ class SettingsState(
     }
 
     /** Where "Change" opens the picker: the output folder, while it is there. */
-    fun outputStart(): Path? = firstFolder(settings.output?.reference)
+    fun outputStart(): Path? = firstExistingFolder(settings.output?.reference)
 
     /** Where "Add folder" opens the picker: the last added input, else the output folder, while they are there. */
-    fun inputStart(): Path? = firstFolder(settings.inputs.lastOrNull()?.folder?.reference, settings.output?.reference)
-
-    private fun firstFolder(vararg references: String?): Path? =
-        references.filterNotNull().map { Paths.get(it) }.firstOrNull { Files.isDirectory(it) }
+    fun inputStart(): Path? =
+        firstExistingFolder(settings.inputs.lastOrNull()?.folder?.reference, settings.output?.reference)
 
     /** Makes [path] the output folder and opens it as the library, unless it overlaps an input. */
     fun chooseOutput(path: Path) {
@@ -72,6 +71,15 @@ class SettingsState(
         update(session.withMode(reference, mode))
     }
 
+    /**
+     * Fixes the colours, or lets them follow the device. Saved at once, and allowed while [locked]: it touches no
+     * folder, so nothing scanned goes stale and [onChanged] has nothing to drop.
+     */
+    fun setTheme(choice: ThemeChoice) {
+        session = session.withTheme(choice)
+        store.save(settings)
+    }
+
     /** Keeps [next], saving its settings if they changed. Returns whether they did. Nothing while [locked]. */
     private fun update(next: SettingsSession): Boolean {
         if (locked()) return false
@@ -82,3 +90,7 @@ class SettingsState(
         return changed
     }
 }
+
+/** The first of [references] that is a folder now, or null: where a picker should open. */
+private fun firstExistingFolder(vararg references: String?): Path? =
+    references.filterNotNull().map { Paths.get(it) }.firstOrNull { Files.isDirectory(it) }

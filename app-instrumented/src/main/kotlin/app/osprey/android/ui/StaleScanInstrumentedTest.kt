@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -15,6 +16,7 @@ import app.osprey.jobs.JobOutcome
 import app.osprey.jobs.JobQueue
 import app.osprey.jobs.JobState
 import app.osprey.media.FakeMediaMetadataReader
+import app.osprey.navigation.MENU_LABEL
 import app.osprey.settings.FolderLocation
 import app.osprey.settings.FolderSetting
 import app.osprey.settings.MediaSettings
@@ -70,13 +72,18 @@ class StaleScanInstrumentedTest {
         composeRule.waitForIdle()
     }
 
+    private fun openMenu() {
+        composeRule.onNodeWithContentDescription(MENU_LABEL).performClick()
+        composeRule.waitForIdle()
+    }
+
     private fun click(text: String) {
         composeRule.onNodeWithText(text).performClick()
         composeRule.waitForIdle()
     }
 
     private fun scanFlattenOn2019() {
-        click("☰")
+        openMenu()
         click("Flatten")
         composeRule.runOnUiThread { state.selectedYear = "2019" }
         click("Scan")
@@ -91,7 +98,7 @@ class StaleScanInstrumentedTest {
         scanFlattenOn2019()
         composeRule.onNodeWithText("Apply").assertIsEnabled()
 
-        click("☰")
+        openMenu()
         click("2019")
         click("2020")
 
@@ -103,7 +110,7 @@ class StaleScanInstrumentedTest {
     @Test
     fun theItemsUnderTheYearPickerDoNotMoveWhenAJobStartsOrEnds() {
         show()
-        click("☰")
+        openMenu()
         val free = composeRule.onNodeWithText("Dedupe").fetchSemanticsNode().positionInRoot
 
         jobs.enqueue("Probe") {
@@ -120,7 +127,7 @@ class StaleScanInstrumentedTest {
     @Test
     fun theYearCannotBePickedWhileAJobRunsAndThePickerSaysWhy() {
         show()
-        click("☰")
+        openMenu()
         composeRule.onNodeWithText("2020").assertIsEnabled()
         composeRule.onNodeWithText(YEAR_LOCKED_MESSAGE).assertDoesNotExist()
 

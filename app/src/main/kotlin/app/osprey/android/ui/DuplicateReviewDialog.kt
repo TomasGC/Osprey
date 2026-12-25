@@ -11,10 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +30,9 @@ import app.osprey.actions.reorg.DuplicateSide
 import app.osprey.actions.reorg.DuplicateViewMode
 import app.osprey.android.AndroidAppState
 import app.osprey.media.MediaMetadataReader
+import app.osprey.theme.OspreyButton
+import app.osprey.theme.OspreyCheckbox
+import app.osprey.theme.OspreyOutlinedButton
 import app.osprey.viewer.ViewTurns
 
 /**
@@ -83,13 +83,13 @@ fun DuplicateReviewDialog(
 @Composable
 private fun ReviewTitle(view: DuplicateReviewView, review: DuplicateReview) {
     Column {
-        Text("Which files do you want to keep?", fontSize = 18.sp)
+        Text("Which files do you want to keep?", style = MaterialTheme.typography.titleMedium)
         Row(
             modifier = Modifier.padding(top = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("View:", fontSize = 13.sp)
+            Text("View:", style = MaterialTheme.typography.bodyMedium)
             ModeButton("Miniatures", view.mode == DuplicateViewMode.MINIATURES) {
                 review.setMode(DuplicateViewMode.MINIATURES)
             }
@@ -103,9 +103,9 @@ private fun ReviewTitle(view: DuplicateReviewView, review: DuplicateReview) {
 @Composable
 private fun ModeButton(label: String, selected: Boolean, onClick: () -> Unit) {
     if (selected) {
-        Button(onClick = onClick) { Text(label) }
+        OspreyButton(onClick = onClick) { Text(label) }
     } else {
-        OutlinedButton(onClick = onClick) { Text(label) }
+        OspreyOutlinedButton(onClick = onClick) { Text(label) }
     }
 }
 
@@ -120,25 +120,25 @@ private fun ColumnHeaders(view: DuplicateReviewView, review: DuplicateReview) {
 @Composable
 private fun RowScope.HeaderCell(text: String, description: String, kept: Boolean, onToggle: () -> Unit) {
     Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(
+        OspreyCheckbox(
             checked = kept,
             onCheckedChange = { onToggle() },
             modifier = Modifier.semantics { contentDescription = description },
         )
-        Text(text, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(text, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
 private fun ReviewFooter(text: String, onContinue: () -> Unit, onCancel: () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        Text(text, fontSize = 13.sp)
+        Text(text, style = MaterialTheme.typography.bodyMedium)
         Row(
             modifier = Modifier.padding(top = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Button(onClick = onContinue) { Text("Continue") }
-            OutlinedButton(onClick = onCancel) { Text("Cancel") }
+            OspreyButton(onClick = onContinue) { Text("Continue") }
+            OspreyOutlinedButton(onClick = onCancel) { Text("Cancel") }
         }
     }
 }

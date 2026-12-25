@@ -5,11 +5,11 @@ package app.osprey.navigation
  * row (#175); the name is what a screen reader says and what the desktop tooltip shows.
  */
 
-const val HISTORY_ICON = "🕘"
+/** The name of the button that opens the menu: the sidebar's on desktop, the top bar's on Android. */
+const val MENU_LABEL = "Menu"
+
 const val HISTORY_LABEL = "History"
 
-const val SETTINGS_ICON = "⚙"
 const val SETTINGS_LABEL = "Settings"
 
-const val TRASH_ICON = "🗑"
 const val TRASH_LABEL = "Trash"

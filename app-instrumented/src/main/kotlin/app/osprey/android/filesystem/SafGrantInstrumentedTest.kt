@@ -5,6 +5,7 @@ import android.provider.DocumentsContract
 import androidx.documentfile.provider.DocumentFile
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -125,11 +126,12 @@ class SafGrantInstrumentedTest {
 
     @Test
     fun aButtonThatOpensNoPickerFailsAtThatStepAndSaysWhatIsOnScreen() {
-        // ⓘ opens the help dialog: no picker follows, as when a tap is lost.
-        val failure = assertThrows(IllegalStateException::class.java) { SafGrant.openPicker(context, "ⓘ") }
+        // Help opens a dialog: no picker follows, as when a tap is lost.
+        val failure = assertThrows(IllegalStateException::class.java) {
+            SafGrant.openPicker(context, "Help", By.desc("Help"))
+        }
 
-        assertTrue(failure.message, failure.message!!.startsWith("the picker did not open after ⓘ; on screen: "))
-        assertTrue(failure.message, "Move or Copy" in failure.message!!)
+        assertTrue(failure.message, failure.message!!.startsWith("the picker did not open after Help; on screen: "))
     }
 
     /** The provider is not told, so the grant stays held with nothing under it. */

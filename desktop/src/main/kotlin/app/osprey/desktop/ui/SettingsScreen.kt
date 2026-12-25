@@ -12,13 +12,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -34,6 +31,12 @@ import app.osprey.settings.InputFolderSetting
 import app.osprey.settings.InputMode
 import app.osprey.settings.SETTINGS_LOCKED_MESSAGE
 import app.osprey.settings.settingsLocked
+import app.osprey.theme.OspreyButton
+import app.osprey.theme.OspreyIconButton
+import app.osprey.theme.OspreyIcons
+import app.osprey.theme.OspreyOutlinedButton
+import app.osprey.theme.OspreySwitch
+import app.osprey.theme.OspreyThemePicker
 import java.nio.file.Path
 
 private const val OUTPUT_TITLE = "Choose the output media folder"
@@ -49,7 +52,7 @@ fun SettingsScreen(appState: AppState) {
     val entries by appState.jobs.entries.collectAsState()
     val locked = settingsLocked(entries)
     Column(modifier = Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState())) {
-        Text("Settings", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("Settings", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(16.dp))
         if (locked) {
             Text(SETTINGS_LOCKED_MESSAGE, color = MaterialTheme.colorScheme.error)
@@ -60,13 +63,17 @@ fun SettingsScreen(appState: AppState) {
         HorizontalDivider()
         Spacer(Modifier.height(16.dp))
         InputsBlock(state, locked, appState.folderPicker)
+        Spacer(Modifier.height(16.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(16.dp))
+        OspreyThemePicker(state.settings.theme, state::setTheme)
         state.message?.let {
             Spacer(Modifier.height(12.dp))
             Text(it, color = MaterialTheme.colorScheme.error)
         }
         if (state.settings.isConfigured) {
             Spacer(Modifier.height(24.dp))
-            Button(onClick = { state.close() }) { Text("Done") }
+            OspreyButton(onClick = { state.close() }) { Text("Done") }
         }
     }
 }
@@ -74,12 +81,15 @@ fun SettingsScreen(appState: AppState) {
 @Composable
 private fun OutputBlock(state: SettingsState, locked: Boolean, pickFolder: (String, Path?) -> Path?) {
     Text("Output media folder", fontWeight = FontWeight.SemiBold)
-    Text("Where the year folders and the Trash live. Every action works here.", fontSize = 12.sp)
+    Text(
+        "Where the year folders and the Trash live. Every action works here.",
+        style = MaterialTheme.typography.bodySmall,
+    )
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(state.settings.output?.reference ?: "Not set yet", modifier = Modifier.weight(1f))
         val change = { pickFolder(OUTPUT_TITLE, state.outputStart())?.let { state.chooseOutput(it) } }
-        Button(onClick = { change() }, enabled = !locked) {
+        OspreyButton(onClick = { change() }, enabled = !locked) {
             Text(if (state.settings.isConfigured) "Change" else "Choose folder")
         }
     }
@@ -88,15 +98,15 @@ private fun OutputBlock(state: SettingsState, locked: Boolean, pickFolder: (Stri
 @Composable
 private fun InputsBlock(state: SettingsState, locked: Boolean, pickFolder: (String, Path?) -> Path?) {
     Text("Input media folders", fontWeight = FontWeight.SemiBold)
-    Text("Folders with photos and videos to gather into the output.", fontSize = 12.sp)
+    Text("Folders with photos and videos to gather into the output.", style = MaterialTheme.typography.bodySmall)
     Spacer(Modifier.height(8.dp))
     if (state.settings.inputs.isEmpty()) {
-        Text("None yet.", fontSize = 12.sp)
+        Text("None yet.", style = MaterialTheme.typography.bodySmall)
     }
     state.settings.inputs.forEach { InputRow(state, it, locked) }
     Spacer(Modifier.height(8.dp))
     val add = { pickFolder(INPUT_TITLE, state.inputStart())?.let { state.addInput(it) } }
-    OutlinedButton(onClick = { add() }, enabled = !locked) {
+    OspreyOutlinedButton(onClick = { add() }, enabled = !locked) {
         Text("Add folder")
     }
 }
@@ -113,13 +123,13 @@ private fun InputRow(state: SettingsState, input: InputFolderSetting, locked: Bo
         TooltipArea(
             tooltip = {
                 Surface(shape = MaterialTheme.shapes.small, tonalElevation = 4.dp) {
-                    Text(MODE_TOOLTIP, modifier = Modifier.padding(8.dp), fontSize = 12.sp)
+                    Text(MODE_TOOLTIP, modifier = Modifier.padding(8.dp), style = MaterialTheme.typography.bodySmall)
                 }
             },
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(if (input.mode == InputMode.MOVE) "Move" else "Copy")
-                Switch(
+                OspreySwitch(
                     checked = input.mode == InputMode.MOVE,
                     enabled = !locked,
                     onCheckedChange = { move ->
@@ -129,6 +139,8 @@ private fun InputRow(state: SettingsState, input: InputFolderSetting, locked: Bo
                 )
             }
         }
-        IconButton(onClick = { state.removeInput(input.folder.reference) }, enabled = !locked) { Text("✕") }
+        OspreyIconButton(onClick = { state.removeInput(input.folder.reference) }, enabled = !locked) {
+            Icon(OspreyIcons.close, contentDescription = "Remove folder")
+        }
     }
 }

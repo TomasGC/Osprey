@@ -9,13 +9,11 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
@@ -29,6 +27,9 @@ import app.osprey.actions.reorg.DuplicateSide
 import app.osprey.actions.reorg.DuplicateViewMode
 import app.osprey.filesystem.formatSize
 import app.osprey.media.MediaMetadataReader
+import app.osprey.theme.OspreyCheckbox
+import app.osprey.theme.OspreyShapes
+import app.osprey.theme.focusRing
 import app.osprey.viewer.ViewTurns
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -64,7 +65,12 @@ private fun MiniatureRow(
     viewTurns: ViewTurns,
 ) {
     Column {
-        Text(row.duplicate.input.name, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            row.duplicate.input.name,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         Row(modifier = Modifier.fillMaxWidth()) {
             val input = row.duplicate.input
             val library = row.duplicate.library
@@ -95,7 +101,11 @@ private fun RowScope.MiniatureCell(
                     showToggle = false, showCaption = false,
                 )
             }
-            Text(describe(side), fontSize = 11.sp, color = Color.Gray)
+            Text(
+                describe(side),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -120,23 +130,28 @@ private fun RowScope.DetailsCell(
         Column {
             Text(
                 side.name,
-                fontSize = 13.sp,
+                style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textDecoration = TextDecoration.Underline,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
+                    .focusRing(OspreyShapes.chip)
                     .clickable { review.preview(side) }
                     .semantics { contentDescription = "Open ${side.label}" },
             )
-            Text(describe(side), fontSize = 11.sp, color = Color.Gray)
+            Text(
+                describe(side),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
 
 @Composable
 private fun KeepBox(side: DuplicateSide, kept: Boolean, onToggle: () -> Unit) {
-    Checkbox(
+    OspreyCheckbox(
         checked = kept,
         onCheckedChange = { onToggle() },
         modifier = Modifier.semantics { contentDescription = "Keep ${side.label}" },

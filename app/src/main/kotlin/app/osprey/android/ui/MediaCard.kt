@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +28,9 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,16 +42,22 @@ import app.osprey.filesystem.FileHandle
 import app.osprey.filesystem.formatSize
 import app.osprey.media.CARD_DECODE_MAX_SIDE
 import app.osprey.media.MediaMetadataReader
+import app.osprey.theme.OspreyIconButton
+import app.osprey.theme.OspreyIcons
+import app.osprey.theme.OspreyShapes
+import app.osprey.theme.extraColors
+import app.osprey.theme.focusRing
 import app.osprey.viewer.ViewTurns
 
 private const val THUMBNAIL_WIDTH_DP = 120
 private const val DEGREES_PER_TURN = 90f
 
-@Suppress("MagicNumber") // Hex color literals, not measurements.
-val CHECKED_COLOR = Color(0xFF22AA66)
-
-@Suppress("MagicNumber")
-private val UNCHECKED_TOGGLE_BG = Color(0x80141414)
+private const val UNCHECKED_TOGGLE_ALPHA = 0.5f
+private const val SELECT_LABEL = "Select"
+private const val SELECTED_STATE = "Selected"
+private const val NOT_SELECTED_STATE = "Not selected"
+private val PLAY_ICON_SIZE = 32.dp
+private val CHECK_ICON_SIZE = 16.dp
 
 /**
  * One file as a card: thumbnail (a video opens in the system player), an optional [badge] chip while
@@ -79,14 +88,15 @@ fun MediaCard(
     Column(
         modifier = Modifier
             .width(THUMBNAIL_WIDTH_DP.dp)
-            .border(2.dp, if (checked) CHECKED_COLOR else Color.Transparent, RoundedCornerShape(8.dp))
-            .clip(RoundedCornerShape(8.dp)),
+            .border(2.dp, if (checked) extraColors.success else Color.Transparent, OspreyShapes.thumbnail)
+            .clip(OspreyShapes.thumbnail),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .background(Color.Black)
+                .background(extraColors.media)
+                .focusRing(OspreyShapes.thumbnail)
                 .clickable(enabled = isImage, onClick = onOpen),
             contentAlignment = Alignment.Center,
         ) {
@@ -101,8 +111,13 @@ fun MediaCard(
                 FrameState.Loading -> Unit
             }
             if (!isImage) {
-                IconButton(onClick = { openInSystemPlayer(context, handle) }) {
-                    Text("▶", color = Color.White, fontSize = 28.sp)
+                OspreyIconButton(onClick = { openInSystemPlayer(context, handle) }) {
+                    Icon(
+                        OspreyIcons.play,
+                        contentDescription = "Play",
+                        tint = extraColors.onMedia,
+                        modifier = Modifier.size(PLAY_ICON_SIZE),
+                    )
                 }
             }
             if (checked && badge != null) BadgeChip(badge)
@@ -110,8 +125,12 @@ fun MediaCard(
         }
         if (showCaption) {
             Column(Modifier.padding(6.dp, 6.dp, 6.dp, 8.dp)) {
-                Text(name, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(formatSize(sizeBytes), fontSize = 10.sp, color = Color.Gray)
+                Text(name, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    formatSize(sizeBytes),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
@@ -120,15 +139,15 @@ fun MediaCard(
 @Composable
 private fun BoxScope.BadgeChip(text: String) {
     Surface(
-        color = CHECKED_COLOR,
-        shape = RoundedCornerShape(20.dp),
+        color = extraColors.success,
+        shape = OspreyShapes.chip,
         modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
     ) {
         Text(
             text,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-            fontSize = 10.sp,
-            color = Color.White,
+            style = MaterialTheme.typography.labelSmall,
+            color = extraColors.onSuccess,
             fontWeight = FontWeight.Bold,
         )
     }
@@ -142,11 +161,23 @@ private fun BoxScope.CheckToggle(checked: Boolean, onToggle: () -> Unit) {
             .padding(8.dp)
             .size(24.dp)
             .clip(CircleShape)
-            .background(if (checked) CHECKED_COLOR else UNCHECKED_TOGGLE_BG)
-            .clickable(onClick = onToggle),
+            .background(if (checked) extraColors.success else extraColors.media.copy(alpha = UNCHECKED_TOGGLE_ALPHA))
+            .focusRing(CircleShape)
+            .clickable(onClick = onToggle)
+            .semantics {
+                contentDescription = SELECT_LABEL
+                stateDescription = if (checked) SELECTED_STATE else NOT_SELECTED_STATE
+            },
         contentAlignment = Alignment.Center,
     ) {
-        if (checked) Text("✓", color = Color.White, fontSize = 13.sp)
+        if (checked) {
+            Icon(
+                OspreyIcons.check,
+                contentDescription = null,
+                tint = extraColors.onSuccess,
+                modifier = Modifier.size(CHECK_ICON_SIZE),
+            )
+        }
     }
 }
 

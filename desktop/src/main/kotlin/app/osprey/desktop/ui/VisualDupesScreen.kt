@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,6 +21,7 @@ import app.osprey.actions.visual.VisualDupeMember
 import app.osprey.controllers.VisualDupeGroupUi
 import app.osprey.desktop.AppState
 import app.osprey.filesystem.FileHandle
+import app.osprey.theme.OspreyButton
 
 /**
  * The POC's Visual Dupes tab: scan, stats chips, a card grid per
@@ -36,7 +36,7 @@ fun VisualDupesScreen(state: AppState, yearDir: FileHandle) {
 
     Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
         Row {
-            Button(onClick = { controller.onScan(yearDir, state.selectedYear) }, enabled = !controller.scanning) {
+            OspreyButton(onClick = { controller.onScan(yearDir, state.selectedYear) }, enabled = !controller.scanning) {
                 Text(if (controller.scanning) "Scanning..." else "Scan")
             }
         }

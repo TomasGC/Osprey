@@ -11,6 +11,7 @@ import app.osprey.history.RunRecorder
 import app.osprey.jobs.JobOutcome
 import app.osprey.jobs.JobQueue
 import app.osprey.settings.InputMode
+import app.osprey.settings.ThemeChoice
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -96,6 +97,23 @@ class AppStateSettingsLockTest : TimedTest() {
     @Test
     fun `the mode of an input cannot be changed`() =
         assertRefused { state.settingsState.setInputMode(input.toString(), InputMode.MOVE) }
+
+    @Test
+    fun `the theme can be chosen while a job waits and while one runs, and nothing else changes`() {
+        configured()
+        val folders = state.settingsState.settings
+
+        queueJob()
+        state.settingsState.setTheme(ThemeChoice.DARK)
+        assertEquals("while a job waits", folders.withTheme(ThemeChoice.DARK), state.settingsState.settings)
+        assertEquals("saved while a job waits", ThemeChoice.DARK, store.stored.theme)
+        dispatcher.runAll()
+
+        queueJob { state.settingsState.setTheme(ThemeChoice.LIGHT) }
+        dispatcher.runAll()
+        assertEquals("while a job runs", folders.withTheme(ThemeChoice.LIGHT), state.settingsState.settings)
+        assertEquals(a, state.libraryPath)
+    }
 
     @Test
     fun `the settings open again once the job is over`() {
