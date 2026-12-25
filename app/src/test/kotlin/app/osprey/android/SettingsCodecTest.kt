@@ -6,6 +6,7 @@ import app.osprey.settings.InputFolderSetting
 import app.osprey.settings.InputMode
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.ThemeChoice
+import app.osprey.text.Language
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -25,6 +26,27 @@ class SettingsCodecTest {
         val old = """{"output":"${pictures.reference}","inputs":[]}"""
 
         assertEquals(ThemeChoice.SYSTEM, codec.decode(old, legacyLibrary = null).theme)
+    }
+
+    @Test
+    fun `the chosen language survives a save and a load`() {
+        val saved = MediaSettings(output = pictures, language = Language.FRENCH)
+
+        assertEquals(Language.FRENCH, codec.decode(codec.encode(saved), legacyLibrary = null).language)
+    }
+
+    @Test
+    fun `settings saved before the language existed have none chosen`() {
+        val old = """{"output":"${pictures.reference}","inputs":[]}"""
+
+        assertNull(codec.decode(old, legacyLibrary = null).language)
+    }
+
+    @Test
+    fun `an unknown saved language is none chosen`() {
+        val saved = """{"output":"${pictures.reference}","inputs":[],"language":"de"}"""
+
+        assertNull(codec.decode(saved, legacyLibrary = null).language)
     }
 
     private fun folder(path: String) = FolderSetting("tree:$path", FolderLocation.of("primary", path), path)

@@ -1,5 +1,7 @@
 package app.osprey.settings
 
+import app.osprey.text.Language
+
 /**
  * The folders Osprey works with: one [output] (the library root holding the year folders and the
  * Trash) and any number of [inputs] to gather media from. Immutable; every change that could break
@@ -9,6 +11,8 @@ data class MediaSettings(
     val output: FolderSetting? = null,
     val inputs: List<InputFolderSetting> = emptyList(),
     val theme: ThemeChoice = ThemeChoice.SYSTEM,
+    /** The language of the apps; null until the first run has taken the system's and saved it. */
+    val language: Language? = null,
 ) {
     /** True once an output folder is chosen: the app can open a library. */
     val isConfigured: Boolean get() = output != null
@@ -30,6 +34,9 @@ data class MediaSettings(
 
     /** Fixes the colours the apps wear, or lets them follow the device again. */
     fun withTheme(choice: ThemeChoice): MediaSettings = copy(theme = choice)
+
+    /** Sets the language of the apps. */
+    fun withLanguage(choice: Language): MediaSettings = copy(language = choice)
 
     fun removeInput(reference: String): MediaSettings =
         copy(inputs = inputs.filterNot { it.folder.reference == reference })

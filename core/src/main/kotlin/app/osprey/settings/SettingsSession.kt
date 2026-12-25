@@ -1,5 +1,7 @@
 package app.osprey.settings
 
+import app.osprey.text.Language
+
 /**
  * The [MediaSettings] a Settings screen is editing, plus the [message] explaining the last refused
  * change. Immutable: every change returns the next session, so the screen only has to hold one value
@@ -20,6 +22,8 @@ class SettingsSession(val settings: MediaSettings = MediaSettings(), val message
         SettingsSession(settings.withMode(reference, mode))
 
     fun withTheme(choice: ThemeChoice): SettingsSession = SettingsSession(settings.withTheme(choice))
+
+    fun withLanguage(choice: Language): SettingsSession = SettingsSession(settings.withLanguage(choice))
 
     /** True if this session's settings differ from [other]'s: the moment to save. */
     fun changedSince(other: SettingsSession): Boolean = settings != other.settings

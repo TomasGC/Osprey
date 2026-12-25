@@ -12,6 +12,7 @@ import app.osprey.jobs.JobOutcome
 import app.osprey.jobs.JobQueue
 import app.osprey.settings.InputMode
 import app.osprey.settings.ThemeChoice
+import app.osprey.text.Language
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -112,6 +113,23 @@ class AppStateSettingsLockTest : TimedTest() {
         queueJob { state.settingsState.setTheme(ThemeChoice.LIGHT) }
         dispatcher.runAll()
         assertEquals("while a job runs", folders.withTheme(ThemeChoice.LIGHT), state.settingsState.settings)
+        assertEquals(a, state.libraryPath)
+    }
+
+    @Test
+    fun `the language can be chosen while a job waits and while one runs, and nothing else changes`() {
+        configured()
+        val folders = state.settingsState.settings
+
+        queueJob()
+        state.settingsState.setLanguage(Language.FRENCH)
+        assertEquals("while a job waits", folders.withLanguage(Language.FRENCH), state.settingsState.settings)
+        assertEquals("saved while a job waits", Language.FRENCH, store.stored.language)
+        dispatcher.runAll()
+
+        queueJob { state.settingsState.setLanguage(Language.ENGLISH) }
+        dispatcher.runAll()
+        assertEquals("while a job runs", folders.withLanguage(Language.ENGLISH), state.settingsState.settings)
         assertEquals(a, state.libraryPath)
     }
 

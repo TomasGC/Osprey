@@ -8,6 +8,7 @@ import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsResult
 import app.osprey.settings.SettingsStore
 import app.osprey.settings.ThemeChoice
+import app.osprey.text.Language
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.After
@@ -46,11 +47,72 @@ class AppStateSettingsTest : TimedTest() {
 
     private fun dir(name: String): Path = Files.createDirectories(tempDir.resolve(name))
 
-    private fun stateWith(store: FakeSettingsStore) =
-        AppState(DesktopFileSystemRepository(), DesktopMediaMetadataReader(), store)
+    private fun stateWith(store: FakeSettingsStore, system: Language = Language.ENGLISH) =
+        AppState(DesktopFileSystemRepository(), DesktopMediaMetadataReader(), store, systemLanguage = system)
 
     private fun settingsOf(output: Path): MediaSettings =
         (MediaSettings().withOutput(folderSetting(output)) as SettingsResult.Accepted).settings
+
+    @Test
+    fun `a first run takes the system language and saves it at once`() {
+        val store = FakeSettingsStore()
+        val state = stateWith(store, system = Language.FRENCH)
+
+        state.start()
+
+        assertEquals(Language.FRENCH, state.settingsState.language)
+        assertEquals(Language.FRENCH, store.stored.language)
+    }
+
+    @Test
+    fun `a first run on an unsupported system language saves English`() {
+        val store = FakeSettingsStore()
+        val state = stateWith(store, system = Language.fromSystem(java.util.Locale.GERMANY))
+
+        state.start()
+
+        assertEquals(Language.ENGLISH, store.stored.language)
+    }
+
+    @Test
+    fun `the saved language wins over the system's`() {
+        val store = FakeSettingsStore(settingsOf(dir("lib")).withLanguage(Language.ENGLISH), saved = true)
+        val state = stateWith(store, system = Language.FRENCH)
+
+        state.start()
+
+        assertEquals(Language.ENGLISH, state.settingsState.language)
+        assertEquals(Language.ENGLISH, store.stored.language)
+    }
+
+    @Test
+    fun `before start the language is the system's`() {
+        val state = stateWith(FakeSettingsStore(), system = Language.FRENCH)
+
+        assertEquals(Language.FRENCH, state.settingsState.language)
+    }
+
+    @Test
+    fun `saving the language at the first run does not hide Settings from a fresh install`() {
+        val state = stateWith(FakeSettingsStore(), system = Language.FRENCH)
+
+        state.start()
+
+        assertTrue(state.settingsState.showing)
+    }
+
+    @Test
+    fun `choosing a language is saved at once and keeps the folders`() {
+        val store = FakeSettingsStore(settingsOf(dir("lib")), saved = true)
+        val state = stateWith(store)
+        state.start()
+
+        state.settingsState.setLanguage(Language.FRENCH)
+
+        assertEquals(Language.FRENCH, state.settingsState.language)
+        assertEquals(Language.FRENCH, store.stored.language)
+        assertEquals(store.stored.output, state.settingsState.settings.output)
+    }
 
     @Test
     fun `choosing a theme is saved at once and shown`() {

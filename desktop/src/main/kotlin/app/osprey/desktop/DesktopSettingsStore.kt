@@ -7,6 +7,7 @@ import app.osprey.settings.InputMode
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
 import app.osprey.settings.ThemeChoice
+import app.osprey.text.Language
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -17,6 +18,7 @@ private const val INPUTS_KEY = "input_folders"
 private const val PATH_KEY = "path"
 private const val MODE_KEY = "mode"
 private const val THEME_KEY = "theme"
+private const val LANGUAGE_KEY = "language"
 
 /**
  * [SettingsStore] over the same JSON file as [OspreyConfig]. A library saved before settings existed
@@ -35,6 +37,7 @@ class DesktopSettingsStore : SettingsStore {
             output = folderOf(outputPath),
             inputs = inputs,
             theme = ThemeChoice.fromName(json.optString(THEME_KEY)),
+            language = Language.fromTag(json.optString(LANGUAGE_KEY)),
         )
     }
 
@@ -55,6 +58,7 @@ class DesktopSettingsStore : SettingsStore {
         }
         json.put(INPUTS_KEY, inputs)
         json.put(THEME_KEY, settings.theme.name)
+        settings.language?.let { json.put(LANGUAGE_KEY, it.tag) } ?: json.remove(LANGUAGE_KEY)
         OspreyConfig.saveConfig(json)
     }
 

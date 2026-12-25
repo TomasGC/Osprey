@@ -1,5 +1,6 @@
 package app.osprey.settings
 
+import app.osprey.text.Language
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -14,6 +15,17 @@ class SettingsSessionTest {
         val session = refused.withTheme(ThemeChoice.LIGHT)
 
         assertEquals(ThemeChoice.LIGHT, session.settings.theme)
+        assertNull(session.message)
+        assertTrue(session.changedSince(refused))
+    }
+
+    @Test
+    fun `choosing a language changes the settings and clears the message`() {
+        val refused = configured().addInput(library)
+
+        val session = refused.withLanguage(Language.FRENCH)
+
+        assertEquals(Language.FRENCH, session.settings.language)
         assertNull(session.message)
         assertTrue(session.changedSince(refused))
     }

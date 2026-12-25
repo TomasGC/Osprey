@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.osprey.desktop.AppState
 import app.osprey.desktop.SettingsState
+import app.osprey.desktop.inputStart
+import app.osprey.desktop.outputStart
 import app.osprey.settings.InputFolderSetting
 import app.osprey.settings.InputMode
 import app.osprey.settings.SETTINGS_LOCKED_MESSAGE

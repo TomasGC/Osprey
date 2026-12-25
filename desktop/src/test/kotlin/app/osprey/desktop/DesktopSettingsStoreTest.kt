@@ -5,6 +5,7 @@ import app.osprey.settings.InputMode
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsResult
 import app.osprey.settings.ThemeChoice
+import app.osprey.text.Language
 import java.nio.file.Files
 import java.nio.file.Path
 import org.json.JSONObject
@@ -60,6 +61,30 @@ class DesktopSettingsStoreTest : TimedTest() {
         configFile().writeText(json.toString())
 
         assertEquals(ThemeChoice.SYSTEM, store.load().theme)
+    }
+
+    @Test
+    fun `the chosen language survives a save and a load`() {
+        store.save(settingsOf(dir("lib")).withLanguage(Language.FRENCH))
+
+        assertEquals(Language.FRENCH, store.load().language)
+    }
+
+    @Test
+    fun `a config saved before the language existed has none chosen`() {
+        store.save(settingsOf(dir("lib")))
+
+        assertNull(store.load().language)
+    }
+
+    @Test
+    fun `an unknown saved language is none chosen`() {
+        store.save(settingsOf(dir("lib")))
+        val json = JSONObject(configFile().readText())
+        json.put("language", "de")
+        configFile().writeText(json.toString())
+
+        assertNull(store.load().language)
     }
 
     @Test
