@@ -1,6 +1,7 @@
 package app.osprey.settings
 
 import app.osprey.text.Language
+import app.osprey.text.Message
 
 /**
  * The [MediaSettings] a Settings screen is editing, plus the [message] explaining the last refused
@@ -8,7 +9,7 @@ import app.osprey.text.Language
  * and save [settings] whenever [changedSince] says they differ. A refused change keeps the settings and
  * sets the message; the next accepted change clears it.
  */
-class SettingsSession(val settings: MediaSettings = MediaSettings(), val message: String? = null) {
+class SettingsSession(val settings: MediaSettings = MediaSettings(), val message: Message? = null) {
 
     /** Sets the output folder, unless it overlaps an input. */
     fun withOutput(folder: FolderSetting): SettingsSession = after(settings.withOutput(folder))

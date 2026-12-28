@@ -1,17 +1,12 @@
 package app.osprey.history
 
+import app.osprey.text.Message
+
 /** The runs of one [state], as the History screen groups them. */
 data class RunSection(val state: RunState, val runs: List<RunRecord>) {
 
-    val title: String
-        get() = when (state) {
-            RunState.Running -> "Running"
-            RunState.Queued -> "Waiting"
-            RunState.Failed -> "Failed"
-            RunState.Stopped -> "Stopped"
-            RunState.Interrupted -> "Interrupted"
-            RunState.Done -> "Done"
-        }
+    val title: Message
+        get() = Message.of("run.section.${state.name.lowercase()}")
 }
 
 /**

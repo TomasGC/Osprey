@@ -14,6 +14,7 @@ import app.osprey.jobs.forEachUntilStopped
 import app.osprey.jobs.recordResult
 import app.osprey.media.MediaMetadataReader
 import app.osprey.settings.InputMode
+import app.osprey.text.Message
 import java.time.LocalDateTime
 
 /**
@@ -183,13 +184,13 @@ class ReorgPlanner(
         )
     }
 
-    private fun ReorgItem.doneMessage(): String {
-        val verb = when (operation) {
-            ReorgOperation.COPY -> "copied"
-            ReorgOperation.MOVE -> "moved"
-            ReorgOperation.REFILE -> "refiled"
+    private fun ReorgItem.doneMessage(): Message {
+        val key = when (operation) {
+            ReorgOperation.COPY -> "reorg.copied"
+            ReorgOperation.MOVE -> "reorg.moved"
+            ReorgOperation.REFILE -> "reorg.refiled"
         }
-        return "$verb to $year/$destName"
+        return Message.of(key, year.toString(), destName)
     }
 
     private fun perform(item: ReorgItem, dest: FileHandle) {

@@ -5,6 +5,7 @@ import app.osprey.history.FileRecord
 import app.osprey.history.FileResult
 import app.osprey.jobs.JobProgress
 import app.osprey.jobs.RecordingJobControl
+import app.osprey.text.assertEquals
 import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

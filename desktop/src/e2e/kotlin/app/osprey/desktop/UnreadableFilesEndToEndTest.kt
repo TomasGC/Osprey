@@ -19,6 +19,7 @@ import app.osprey.jobs.JobState
 import app.osprey.media.CaptureRead
 import app.osprey.media.MediaMetadataReader
 import app.osprey.navigation.HISTORY_LABEL
+import app.osprey.text.english
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
@@ -160,8 +161,8 @@ class UnreadableFilesEndToEndTest : TimedTest() {
         val run = openHistory(historyDir).runs().single()
         assertEquals(
             "Visual Dupes 2021 scan: 0 groups, 1 file could not be read (ffmpeg or ffprobe not found)",
-            run.summary,
+            run.summary.english(),
         )
-        assertEquals(listOf("ffmpeg or ffprobe not found"), run.files.map { it.message })
+        assertEquals(listOf("ffmpeg or ffprobe not found"), run.files.map { it.message.english() })
     }
 }

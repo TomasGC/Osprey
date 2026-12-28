@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.osprey.controllers.ActionUiState
+import app.osprey.controllers.t
 import app.osprey.theme.OspreyButton
 
 /**
@@ -33,7 +34,7 @@ fun ActionPane(
     state: ActionUiState,
     onScan: () -> Unit,
     onApply: () -> Unit,
-    scanLabel: String = "Scan",
+    scanLabel: String = t("ui.scan"),
 ) {
     Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -41,9 +42,9 @@ fun ActionPane(
                 Text(scanLabel)
             }
             OspreyButton(onClick = onApply, enabled = state.applyEnabled && !state.busy) {
-                Text(if (state.busy) "Working..." else "Apply")
+                Text(if (state.busy) t("ui.working") else t("ui.apply"))
             }
-            Text(state.summary + state.appliedSuffix, style = MaterialTheme.typography.bodyMedium)
+            Text(t(state.summary) + t(state.appliedSuffix), style = MaterialTheme.typography.bodyMedium)
         }
         Spacer(modifier = Modifier.height(14.dp))
         Surface(

@@ -19,6 +19,7 @@ import app.osprey.jobs.JobQueue
 import app.osprey.media.FakeMediaMetadataReader
 import app.osprey.settings.FolderLocation
 import app.osprey.settings.FolderSetting
+import app.osprey.text.Message
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import org.junit.Assert.assertEquals
@@ -72,7 +73,7 @@ class SettingsLockEveryJobTest {
 
     private fun run(kind: String) = RunRecord(
         id = 1,
-        action = kind,
+        action = Message.Text(kind),
         state = RunState.Failed,
         queuedAt = Instant.EPOCH,
         files = listOf(FileRecord("gone.jpg", FileResult.Failed, "locked")),

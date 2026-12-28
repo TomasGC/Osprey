@@ -23,6 +23,8 @@ import app.osprey.history.HistoryController
 import app.osprey.history.InMemoryJobHistoryStore
 import app.osprey.history.RunState
 import app.osprey.history.UNDO_WINDOW_MS
+import app.osprey.text.Message
+import app.osprey.text.english
 import java.time.Instant
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
@@ -38,11 +40,11 @@ class HistoryScreenTest : TimedTest() {
     private val controller = HistoryController(store)
 
     private fun ended(action: String, state: RunState, summary: String, vararg files: FileRecord) {
-        val id = store.begin(action, T0)
+        val id = store.begin(Message.Text(action), T0)
         store.start(id, T0)
         files.forEach { store.appendFile(id, it) }
         store.appendLog(id, "$action log line")
-        store.finish(id, state, summary, T0.plusSeconds(4))
+        store.finish(id, state, Message.Text(summary), T0.plusSeconds(4))
     }
 
     private fun threeRuns() {
@@ -86,7 +88,7 @@ class HistoryScreenTest : TimedTest() {
         onNodeWithText("Dates").assertExists()
         onNodeWithText("Dates apply: 1 done, 1 failed").assertExists()
         onNodeWithText("2 files: 1 done, 1 failed").assertExists()
-        onAllNodesWithText("2019-05-04 12:00:00").assertCountEquals(3)
+        onAllNodesWithText("4 May 2019 12:00:00").assertCountEquals(3)
     }
 
     @Test
@@ -99,7 +101,7 @@ class HistoryScreenTest : TimedTest() {
 
     @Test
     fun `a waiting run alone leaves Clear successful disabled`() = runComposeUiTest {
-        store.begin("Dates", T0)
+        store.begin(Message.Text("Dates"), T0)
 
         screen()
 
@@ -118,12 +120,12 @@ class HistoryScreenTest : TimedTest() {
         onNodeWithText("Back").assertExists()
         onNodeWithText("Failed").assertExists()
         onNodeWithText("Dates apply: 1 done, 1 failed").assertExists()
-        onNodeWithText("2019-05-04 12:00:00 · took 4 s").assertExists()
+        onNodeWithText("4 May 2019 12:00:00 · took 4 s").assertExists()
         onNodeWithText("2 files: 1 done, 1 failed").assertExists()
         onNodeWithText("Dates log line").assertExists()
         onNodeWithText("/a.jpg").assertExists()
-        onNodeWithText("before: a.jpg, 1 KB, modified 2019-05-04 12:00:00").assertExists()
-        onNodeWithText("after: a.jpg, 1 KB, modified 2019-05-04 12:01:00").assertExists()
+        onNodeWithText("before: a.jpg, 1 KB, modified 4 May 2019 12:00:00").assertExists()
+        onNodeWithText("after: a.jpg, 1 KB, modified 4 May 2019 12:01:00").assertExists()
         onNodeWithText("/b.jpg: FAILED: boom").assertExists()
         onNodeWithText("Failed (1)").assertExists()
         onNodeWithText("Done (1)").assertExists()
@@ -194,7 +196,7 @@ class HistoryScreenTest : TimedTest() {
         mainClock.advanceTimeBy(2000)
         waitForIdle()
 
-        assertEquals(listOf("Dates"), store.runs().map { it.action })
+        assertEquals(listOf("Dates"), store.runs().map { it.action.english() })
         onNodeWithText("Undo").assertDoesNotExist()
     }
 
@@ -210,10 +212,10 @@ class HistoryScreenTest : TimedTest() {
         click("Clear selected (1)")
         mainClock.advanceTimeBy(UNDO_WINDOW_MS - 1000)
 
-        assertEquals(listOf("Dates", "Rename"), store.runs().map { it.action }.sorted())
+        assertEquals(listOf("Dates", "Rename"), store.runs().map { it.action.english() }.sorted())
         mainClock.advanceTimeBy(2000)
         waitForIdle()
-        assertEquals(listOf("Dates"), store.runs().map { it.action })
+        assertEquals(listOf("Dates"), store.runs().map { it.action.english() })
     }
 
     @Test
@@ -225,7 +227,7 @@ class HistoryScreenTest : TimedTest() {
         onNodeWithContentDescription("Close notice").performClick()
         waitForIdle()
 
-        assertEquals(listOf("Dates"), store.runs().map { it.action })
+        assertEquals(listOf("Dates"), store.runs().map { it.action.english() })
         onNodeWithText("Undo").assertDoesNotExist()
     }
 
@@ -269,7 +271,7 @@ class HistoryScreenTest : TimedTest() {
         onNodeWithText("Failed (1)").assertDoesNotExist()
         onNodeWithText("Done (2)").assertExists()
         mainClock.advanceTimeBy(UNDO_WINDOW_MS + 1)
-        assertEquals(listOf("Rename", "Reorg"), store.runs().map { it.action }.sorted())
+        assertEquals(listOf("Rename", "Reorg"), store.runs().map { it.action.english() }.sorted())
     }
 
     @Test
@@ -299,7 +301,7 @@ class HistoryScreenTest : TimedTest() {
 
     @Test
     fun `a waiting or running run has no checkbox`() = runComposeUiTest {
-        store.begin("Waiting job", T0)
+        store.begin(Message.Text("Waiting job"), T0)
         ended("Old", RunState.Done, "Old apply: 1 done")
         screen()
 
@@ -319,7 +321,7 @@ class HistoryScreenTest : TimedTest() {
         shown.value = false
         waitForIdle()
 
-        assertEquals(listOf("Dates"), store.runs().map { it.action })
+        assertEquals(listOf("Dates"), store.runs().map { it.action.english() })
     }
 
     private val retried = mutableListOf<String>()
@@ -327,8 +329,8 @@ class HistoryScreenTest : TimedTest() {
     private fun retryOffer(question: String? = null) =
         RunRetry(
             canRetry = { it.state == RunState.Failed },
-            question = { question },
-            onRetry = { retried += it.action },
+            question = { question?.let(Message::Text) },
+            onRetry = { retried += it.action.english() },
         )
 
     private fun ComposeUiTest.screenWith(retry: RunRetry?) {

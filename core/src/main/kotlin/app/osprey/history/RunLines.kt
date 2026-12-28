@@ -1,5 +1,7 @@
 package app.osprey.history
 
+import app.osprey.text.Message
+
 /** Writes and reads the lines of a run file (#79). Times are epoch milliseconds. */
 object RunLines {
     /** The one-line JSON text of [line]. */
@@ -10,14 +12,15 @@ object RunLines {
             is RunLine.Logged -> linkedMapOf("t" to "log", "line" to line.line)
             is RunLine.Filed -> fileFields(line.record)
             is RunLine.Ended -> linkedMapOf(
-                "t" to "end", "state" to line.state.name, "summary" to line.summary, "at" to line.at.toEpochMilli(),
+                "t" to "end", "state" to line.state.name, "summary" to MessageJson.encode(line.summary),
+                "at" to line.at.toEpochMilli(),
             )
         },
     )
 
     private fun headerFields(line: RunLine.Header): Map<String, Any?> {
         val fields = linkedMapOf<String, Any?>(
-            "t" to "run", "id" to line.id, "action" to line.action, "at" to line.at.toEpochMilli(),
+            "t" to "run", "id" to line.id, "action" to MessageJson.encode(line.action), "at" to line.at.toEpochMilli(),
         )
         line.origin?.let { origin ->
             fields["kind"] = origin.kind
@@ -30,7 +33,8 @@ object RunLines {
 
     private fun fileFields(record: FileRecord): Map<String, Any?> {
         val fields = linkedMapOf<String, Any?>(
-            "t" to "file", "path" to record.path, "result" to record.result.name, "message" to record.message,
+            "t" to "file", "path" to record.path, "result" to record.result.name,
+            "message" to MessageJson.encode(record.message),
         )
         record.before?.let { fields["before"] = stateFields(it) }
         record.after?.let { fields["after"] = stateFields(it) }

@@ -1,6 +1,7 @@
 package app.osprey.desktop.ui
 
 import app.osprey.history.RunRecord
+import app.osprey.text.Message
 
 /**
  * What the History screen needs to offer Retry failed on a run's page (#83): whether [canRetry] the run, the
@@ -8,6 +9,6 @@ import app.osprey.history.RunRecord
  */
 class RunRetry(
     val canRetry: (RunRecord) -> Boolean,
-    val question: (RunRecord) -> String?,
+    val question: (RunRecord) -> Message?,
     val onRetry: (RunRecord) -> Unit,
 )

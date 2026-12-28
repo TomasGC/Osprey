@@ -17,18 +17,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.osprey.controllers.t
 import app.osprey.settings.ThemeChoice
-
-private const val APPEARANCE = "Appearance"
-private const val APPEARANCE_HELP = "System follows the light or dark setting of your device."
 
 /** The Appearance block of Settings on both platforms: one radio per [ThemeChoice], [selected] marked. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OspreyThemePicker(selected: ThemeChoice, onSelect: (ThemeChoice) -> Unit) {
     Column {
-        Text(APPEARANCE, fontWeight = FontWeight.SemiBold)
-        Text(APPEARANCE_HELP, style = MaterialTheme.typography.bodySmall)
+        Text(t("theme.appearance"), fontWeight = FontWeight.SemiBold)
+        Text(t("theme.help"), style = MaterialTheme.typography.bodySmall)
         FlowRow(
             modifier = Modifier.selectableGroup().padding(top = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -42,7 +40,7 @@ fun OspreyThemePicker(selected: ThemeChoice, onSelect: (ThemeChoice) -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     RadioButton(selected = choice == selected, onClick = null, modifier = Modifier.padding(8.dp))
-                    Text(choice.label)
+                    Text(t(choice.title))
                 }
             }
         }

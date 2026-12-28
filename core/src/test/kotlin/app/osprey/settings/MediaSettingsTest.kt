@@ -1,6 +1,7 @@
 package app.osprey.settings
 
 import app.osprey.text.Language
+import app.osprey.text.english
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -187,7 +188,7 @@ class MediaSettingsTest {
     fun `a rejection explains itself and names the conflicting folder`() {
         val base = accepted(MediaSettings().withOutput(pictures))
 
-        val message = rejected(base.addInput(folder("Pictures/Trips"))).message
+        val message = rejected(base.addInput(folder("Pictures/Trips"))).message.english()
 
         assertTrue(message.contains("Pictures"))
         assertTrue(message.isNotBlank())

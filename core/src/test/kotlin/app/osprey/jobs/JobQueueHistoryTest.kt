@@ -8,6 +8,9 @@ import app.osprey.history.RunOrigin
 import app.osprey.history.RunRecord
 import app.osprey.history.RunRecorder
 import app.osprey.history.RunState
+import app.osprey.text.Message
+import app.osprey.text.assertEquals
+import app.osprey.text.english
 import java.time.Instant
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -45,7 +48,7 @@ class JobQueueHistoryTest {
 
     @Test
     fun `a job is recorded queued, started and ended with its summary`() {
-        await(queue.enqueue("Reorg") { JobOutcome("Reorg: 1 done") })
+        await(queue.enqueue(Message.Text("Reorg")) { JobOutcome("Reorg: 1 done") })
 
         val run = only()
         assertEquals("Reorg", run.action)
@@ -60,14 +63,14 @@ class JobQueueHistoryTest {
     fun `a job queued with an origin is recorded with it`() {
         val origin = RunOrigin("standardize", "D:/Photos", "2021")
 
-        await(queue.enqueue("Standardize apply", origin = origin) { JobOutcome("done") })
+        await(queue.enqueue(Message.Text("Standardize apply"), origin = origin) { JobOutcome("done") })
 
         assertEquals(origin, only().origin)
     }
 
     @Test
     fun `a job queued without an origin is recorded with none`() {
-        await(queue.enqueue("Reorg") { JobOutcome("done") })
+        await(queue.enqueue(Message.Text("Reorg")) { JobOutcome("done") })
 
         assertNull(only().origin)
     }
@@ -77,35 +80,35 @@ class JobQueueHistoryTest {
         lateinit var watched: JobQueue
         var shownAtEnd: JobState? = null
         val watching = object : JobHistoryStore by history {
-            override fun finish(id: Long, state: RunState, summary: String, at: Instant) {
+            override fun finish(id: Long, state: RunState, summary: Message, at: Instant) {
                 shownAtEnd = watched.entries.value.single().state
                 history.finish(id, state, summary, at)
             }
         }
         watched = JobQueue(scope, RunRecorder(watching) { T0 })
 
-        await(watched.enqueue("Reorg") { JobOutcome("Reorg: done") })
+        await(watched.enqueue(Message.Text("Reorg")) { JobOutcome("Reorg: done") })
 
         assertTrue(shownAtEnd is JobState.Running)
     }
 
     @Test
     fun `a job with failed files is a failed run`() {
-        await(queue.enqueue("Dates") { JobOutcome("Dates: 1 done, 1 failed", failures = 1) })
+        await(queue.enqueue(Message.Text("Dates")) { JobOutcome("Dates: 1 done, 1 failed", failures = 1) })
 
         assertEquals(RunState.Failed, only().state)
     }
 
     @Test
     fun `a stopped job is a stopped run`() {
-        await(queue.enqueue("Dates") { JobOutcome("Dates: stopped", stopped = true) })
+        await(queue.enqueue(Message.Text("Dates")) { JobOutcome("Dates: stopped", stopped = true) })
 
         assertEquals(RunState.Stopped, only().state)
     }
 
     @Test
     fun `a job that throws is a failed run with its message`() {
-        await(queue.enqueue("Rename") { error("boom") })
+        await(queue.enqueue(Message.Text("Rename")) { error("boom") })
 
         val run = only()
         assertEquals(RunState.Failed, run.state)
@@ -114,35 +117,35 @@ class JobQueueHistoryTest {
 
     @Test
     fun `a job that throws does not stop the next one, and each has its own run in the order they were queued`() {
-        val failing = queue.enqueue("Rename") { error("boom") }
-        val next = queue.enqueue("Flatten") { JobOutcome("Flatten done") }
+        val failing = queue.enqueue(Message.Text("Rename")) { error("boom") }
+        val next = queue.enqueue(Message.Text("Flatten")) { JobOutcome("Flatten done") }
 
         await(failing)
         await(next)
 
         assertEquals(
             listOf("Rename" to RunState.Failed, "Flatten" to RunState.Done),
-            history.runs().sortedBy { it.id }.map { it.action to it.state },
+            history.runs().sortedBy { it.id }.map { it.action.english() to it.state },
         )
     }
 
     @Test
     fun `a job removed before it started is a stopped run that never started`() {
         val gate = CountDownLatch(1)
-        val first = queue.enqueue("Long") {
+        val first = queue.enqueue(Message.Text("Long")) {
             gate.await(WAIT_MS, TimeUnit.MILLISECONDS)
             JobOutcome("Long: done")
         }
-        val second = queue.enqueue("Waiting") { JobOutcome("never") }
+        val second = queue.enqueue(Message.Text("Waiting")) { JobOutcome("never") }
 
         second.stop()
         gate.countDown()
         await(second)
         await(first)
 
-        val run = history.runs().first { it.action == "Waiting" }
+        val run = history.runs().first { it.action.english() == "Waiting" }
         assertEquals(RunState.Stopped, run.state)
-        assertEquals("Waiting: stopped before it started", run.summary)
+        assertEquals("Waiting: stopped before it started", run.summary.english())
         assertNull(run.startedAt)
         assertNotNull(run.endedAt)
     }
@@ -153,7 +156,7 @@ class JobQueueHistoryTest {
         val b = FileRecord("b.jpg", FileResult.Failed, "locked")
 
         await(
-            queue.enqueue("Rename") { control ->
+            queue.enqueue(Message.Text("Rename")) { control ->
                 control.record(a)
                 control.record(b)
                 JobOutcome("Rename: 1")
@@ -165,7 +168,8 @@ class JobQueueHistoryTest {
 
     @Test
     fun `the lines of the outcome become the log of the run`() {
-        await(queue.enqueue("Dates scan") { JobOutcome("Dates scan: 2", lines = listOf("SET a", "SET b")) })
+        await(queue.enqueue(Message.Text("Dates scan")) { JobOutcome("Dates scan: 2", lines = listOf("SET a",
+            "SET b")) })
 
         assertEquals(listOf("SET a", "SET b"), only().log)
     }
@@ -173,25 +177,25 @@ class JobQueueHistoryTest {
     @Test
     fun `a history that cannot write never ends the queue`() {
         val broken = object : JobHistoryStore by InMemoryJobHistoryStore() {
-            override fun begin(action: String, at: Instant, origin: RunOrigin?): Long = error("disk full")
+            override fun begin(action: Message, at: Instant, origin: RunOrigin?): Long = error("disk full")
 
             override fun start(id: Long, at: Instant) = error("disk full")
 
             override fun appendFile(id: Long, record: FileRecord) = error("disk full")
 
-            override fun finish(id: Long, state: RunState, summary: String, at: Instant) = error("disk full")
+            override fun finish(id: Long, state: RunState, summary: Message, at: Instant) = error("disk full")
         }
         val brokenQueue = JobQueue(scope, RunRecorder(broken))
 
         val outcome = await(
-            brokenQueue.enqueue("Reorg") { control ->
+            brokenQueue.enqueue(Message.Text("Reorg")) { control ->
                 control.record(FileRecord("a", FileResult.Done))
                 JobOutcome("Reorg: 1 done")
             },
         )
 
         assertEquals("Reorg: 1 done", outcome.summary)
-        assertEquals("Next: ok", await(brokenQueue.enqueue("Next") { JobOutcome("Next: ok") }).summary)
+        assertEquals("Next: ok", await(brokenQueue.enqueue(Message.Text("Next")) { JobOutcome("Next: ok") }).summary)
     }
 
     @Test
@@ -201,7 +205,7 @@ class JobQueueHistoryTest {
         }
         val failingQueue = JobQueue(scope, RunRecorder(failing))
 
-        val outcome = await(failingQueue.enqueue("Scan") { JobOutcome("Scan: 1", lines = listOf("x")) })
+        val outcome = await(failingQueue.enqueue(Message.Text("Scan")) { JobOutcome("Scan: 1", lines = listOf("x")) })
 
         assertEquals("Scan: 1", outcome.summary)
         assertEquals(RunState.Done, failing.runs().single().state)
@@ -211,7 +215,7 @@ class JobQueueHistoryTest {
     fun `a job sees how many of the files it recorded failed`() {
         var seen = -1
         await(
-            queue.enqueue("Rename") { control ->
+            queue.enqueue(Message.Text("Rename")) { control ->
                 control.record(FileRecord("a", FileResult.Done))
                 control.record(FileRecord("b", FileResult.Failed, "locked"))
                 seen = control.failedFiles

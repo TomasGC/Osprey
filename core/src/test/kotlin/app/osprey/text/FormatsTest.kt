@@ -56,6 +56,13 @@ class FormatsTest {
     }
 
     @Test
+    fun `a moment with seconds uses the language and the zone it is given, on a 24-hour clock`() {
+        val at = Instant.parse("2019-04-12T13:05:09Z")
+        assertEquals("12 Apr 2019 13:05:09", english.dateTimeSeconds(at, ZoneId.of("UTC")))
+        assertEquals("12 avr. 2019 15:05:09", french.dateTimeSeconds(at, ZoneId.of("Europe/Paris")))
+    }
+
+    @Test
     fun `a duration under a second says so`() {
         assertEquals("under 1 s", english.duration(0))
         assertEquals("moins d'1 s", french.duration(0))

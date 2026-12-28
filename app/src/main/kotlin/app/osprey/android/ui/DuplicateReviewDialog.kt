@@ -29,6 +29,8 @@ import app.osprey.actions.reorg.DuplicateReviewView
 import app.osprey.actions.reorg.DuplicateSide
 import app.osprey.actions.reorg.DuplicateViewMode
 import app.osprey.android.AndroidAppState
+import app.osprey.controllers.t
+import app.osprey.text.Message
 import app.osprey.media.MediaMetadataReader
 import app.osprey.theme.OspreyButton
 import app.osprey.theme.OspreyCheckbox
@@ -51,7 +53,7 @@ fun ReorgReviewHost(state: AndroidAppState) {
 }
 
 /**
- * "Which files do you want to keep?" (#91): the pairs of [review], a Move input file next to its identical library
+ * Which files do you want to keep? (#91): the pairs of [review], a Move input file next to its identical library
  * file, each side ticked to keep. Draws nothing while the review is closed. It fills the screen; Back closes the
  * preview if one is open, else cancels. The list is lazy, and the Details view decodes nothing until a file name is
  * clicked.
@@ -83,17 +85,17 @@ fun DuplicateReviewDialog(
 @Composable
 private fun ReviewTitle(view: DuplicateReviewView, review: DuplicateReview) {
     Column {
-        Text("Which files do you want to keep?", style = MaterialTheme.typography.titleMedium)
+        Text(t("review.title"), style = MaterialTheme.typography.titleMedium)
         Row(
             modifier = Modifier.padding(top = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("View:", style = MaterialTheme.typography.bodyMedium)
-            ModeButton("Miniatures", view.mode == DuplicateViewMode.MINIATURES) {
+            Text(t("review.view"), style = MaterialTheme.typography.bodyMedium)
+            ModeButton(t("review.miniatures"), view.mode == DuplicateViewMode.MINIATURES) {
                 review.setMode(DuplicateViewMode.MINIATURES)
             }
-            ModeButton("Details", view.mode == DuplicateViewMode.DETAILS) {
+            ModeButton(t("review.details"), view.mode == DuplicateViewMode.DETAILS) {
                 review.setMode(DuplicateViewMode.DETAILS)
             }
         }
@@ -112,33 +114,33 @@ private fun ModeButton(label: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 private fun ColumnHeaders(view: DuplicateReviewView, review: DuplicateReview) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        HeaderCell(view.inputHeader, "Keep all from the input", view.inputColumnKept, review::toggleInputColumn)
-        HeaderCell(view.libraryHeader, "Keep all in the library", view.libraryColumnKept, review::toggleLibraryColumn)
+        HeaderCell(view.inputHeader, t("review.keepAllInput"), view.inputColumnKept, review::toggleInputColumn)
+        HeaderCell(view.libraryHeader, t("review.keepAllLibrary"), view.libraryColumnKept, review::toggleLibraryColumn)
     }
 }
 
 @Composable
-private fun RowScope.HeaderCell(text: String, description: String, kept: Boolean, onToggle: () -> Unit) {
+private fun RowScope.HeaderCell(text: Message, description: String, kept: Boolean, onToggle: () -> Unit) {
     Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
         OspreyCheckbox(
             checked = kept,
             onCheckedChange = { onToggle() },
             modifier = Modifier.semantics { contentDescription = description },
         )
-        Text(text, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(t(text), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
-private fun ReviewFooter(text: String, onContinue: () -> Unit, onCancel: () -> Unit) {
+private fun ReviewFooter(text: Message, onContinue: () -> Unit, onCancel: () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        Text(text, style = MaterialTheme.typography.bodyMedium)
+        Text(t(text), style = MaterialTheme.typography.bodyMedium)
         Row(
             modifier = Modifier.padding(top = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            OspreyButton(onClick = onContinue) { Text("Continue") }
-            OspreyOutlinedButton(onClick = onCancel) { Text("Cancel") }
+            OspreyButton(onClick = onContinue) { Text(t("ui.continue")) }
+            OspreyOutlinedButton(onClick = onCancel) { Text(t("ui.cancel")) }
         }
     }
 }
@@ -161,7 +163,7 @@ private fun ReviewPreview(
         handle = side.handle,
         name = side.name,
         checked = if (isInput) row.keepInput else row.keepLibrary,
-        checkLabel = "Keep",
+        checkLabel = t("ui.keep"),
         onCheckedChange = { if (isInput) review.toggleInput(index) else review.toggleLibrary(index) },
         onClose = { review.preview(null) },
     )

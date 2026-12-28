@@ -9,6 +9,7 @@ import app.osprey.settings.SettingsResult
 import app.osprey.settings.SettingsStore
 import app.osprey.settings.ThemeChoice
 import app.osprey.text.Language
+import app.osprey.text.english
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.After
@@ -206,7 +207,7 @@ class AppStateSettingsTest : TimedTest() {
 
         state.settingsState.chooseOutput(tempDir.resolve("camera"))
 
-        assertTrue(state.settingsState.message.orEmpty().contains("camera"))
+        assertTrue(state.settingsState.message?.english().orEmpty().contains("camera"))
         assertEquals(tempDir.resolve("library").toAbsolutePath().normalize().toString(), store.stored.output?.reference)
     }
 
@@ -232,7 +233,7 @@ class AppStateSettingsTest : TimedTest() {
 
         state.settingsState.addInput(dir("library/Trips"))
 
-        assertTrue(state.settingsState.message.orEmpty().isNotBlank())
+        assertTrue(state.settingsState.message?.english().orEmpty().isNotBlank())
         assertTrue(store.stored.inputs.isEmpty())
     }
 

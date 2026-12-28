@@ -28,6 +28,8 @@ import app.osprey.media.HeicSamples
 import app.osprey.media.MediaMetadataReader
 import app.osprey.media.PixelBuffer
 import app.osprey.media.HeicTurn
+import app.osprey.text.ENGLISH
+import app.osprey.text.english
 import app.osprey.viewer.TurnSaveResult
 import app.osprey.viewer.TurnSaver
 import app.osprey.viewer.ViewTurns
@@ -210,7 +212,7 @@ class SaveTurnInstrumentedTest {
 
         rotateRight()
 
-        waitForText(TurnSaver.UNSUPPORTED_FORMAT)
+        waitForText(TurnSaver.UNSUPPORTED_FORMAT.english())
         composeRule.onNodeWithContentDescription(SAVE).assertIsNotEnabled()
     }
 
@@ -256,14 +258,14 @@ class SaveTurnInstrumentedTest {
         rotateRight()
         composeRule.onNodeWithContentDescription(SAVE).performClick()
 
-        waitForText(HeicTurn.EXIF_NOTE)
+        waitForText(HeicTurn.EXIF_NOTE.english())
         composeRule.waitForIdle()
         assertEquals(0, turns.turnsOf(handle))
-        assertTrue(composeRule.onAllNodesWithText(HeicTurn.EXIF_NOTE).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(composeRule.onAllNodesWithText(HeicTurn.EXIF_NOTE.english()).fetchSemanticsNodes().isNotEmpty())
 
         rotateRight()
 
-        waitFor { composeRule.onAllNodesWithText(HeicTurn.EXIF_NOTE).fetchSemanticsNodes().isEmpty() }
+        waitFor { composeRule.onAllNodesWithText(HeicTurn.EXIF_NOTE.english()).fetchSemanticsNodes().isEmpty() }
     }
 
     @Test
@@ -294,7 +296,7 @@ class SaveTurnInstrumentedTest {
         rotateRight()
         composeRule.onNodeWithContentDescription(SAVE).performClick()
 
-        waitForText(TurnSaver.NO_ORIENTATION_TAG)
+        waitForText(TurnSaver.NO_ORIENTATION_TAG.english())
         composeRule.onNodeWithContentDescription(SAVE).assertIsEnabled()
         assertTrue(turns.turnsOf(handle) == 1)
     }
@@ -310,7 +312,8 @@ class SaveTurnInstrumentedTest {
         )
     }
 
-    private fun indicatorShown() = composeRule.onAllNodesWithText(ViewTurns.SAVING).fetchSemanticsNodes().isNotEmpty()
+    private fun indicatorShown() =
+        composeRule.onAllNodesWithText(ENGLISH.get("turn.saving")).fetchSemanticsNodes().isNotEmpty()
 
     @Test
     fun aSaveInProgressShowsItsProgressAndGivesItUpWhenDone() {

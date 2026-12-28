@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import app.osprey.controllers.t
 import app.osprey.filesystem.FileHandle
 import app.osprey.media.MediaMetadataReader
 import app.osprey.theme.OspreyButton
@@ -69,8 +70,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private const val SCRIM_ALPHA = 0.9f
-
-internal const val ROTATION_UNREADABLE = "Rotation could not be read: the photo may be shown sideways"
 
 private const val DEGREES_PER_TURN = 90f
 private const val PERCENT = 100
@@ -161,7 +160,7 @@ private fun RotationNote(mediaMetadataReader: MediaMetadataReader, handle: FileH
     val unreadable by produceState(false, handle, revision) {
         value = withContext(Dispatchers.IO) { mediaMetadataReader.rotationUnreadable(handle) }
     }
-    if (unreadable) Text(ROTATION_UNREADABLE, color = extraColors.mutedOnMedia)
+    if (unreadable) Text(t("preview.rotationUnread"), color = extraColors.mutedOnMedia)
 }
 
 /**
@@ -208,6 +207,9 @@ private fun ViewerControls(
     name: String,
     onClose: () -> Unit,
 ) {
+    val rotateLeftLabel = t("preview.rotateLeft")
+    val rotateRightLabel = t("preview.rotateRight")
+    val saveTurnLabel = t("preview.saveTurn")
     Column(
         modifier = Modifier.fillMaxWidth().padding(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -219,19 +221,19 @@ private fun ViewerControls(
         ) {
             OspreyButton(
                 onClick = { onTurn(-1) },
-                modifier = Modifier.semantics { contentDescription = "Rotate left" },
+                modifier = Modifier.semantics { contentDescription = rotateLeftLabel },
             ) { Icon(OspreyIcons.rotateLeft, contentDescription = null) }
             Spacer(Modifier.width(8.dp))
             OspreyButton(
                 onClick = { onTurn(1) },
-                modifier = Modifier.semantics { contentDescription = "Rotate right" },
+                modifier = Modifier.semantics { contentDescription = rotateRightLabel },
             ) { Icon(OspreyIcons.rotateRight, contentDescription = null) }
             Spacer(Modifier.width(8.dp))
             OspreyButton(
                 onClick = save.onSave,
                 enabled = save.canSave,
-                modifier = Modifier.semantics { contentDescription = "Save turn" },
-            ) { Text("Save turn") }
+                modifier = Modifier.semantics { contentDescription = saveTurnLabel },
+            ) { Text(t("preview.saveTurn")) }
             Spacer(Modifier.width(8.dp))
             // A slot of its own width, empty when idle: the buttons must not move when a save starts or ends.
             Box(modifier = Modifier.width(SAVING_SLOT_WIDTH)) { if (save.saving) SavingIndicator() }
@@ -249,9 +251,9 @@ private fun ViewerControls(
                 modifier = Modifier.weight(1f, fill = false),
             )
             Spacer(Modifier.width(14.dp))
-            OspreyButton(onClick = onClose) { Text("Close") }
+            OspreyButton(onClick = onClose) { Text(t("ui.close")) }
         }
-        save.note?.let { Text(it, color = extraColors.mutedOnMedia) }
+        save.note?.let { Text(t(it), color = extraColors.mutedOnMedia) }
     }
 }
 
@@ -265,7 +267,7 @@ private fun SavingIndicator() {
             color = extraColors.onMedia,
         )
         Spacer(Modifier.width(6.dp))
-        Text(ViewTurns.SAVING, color = extraColors.onMedia)
+        Text(t("turn.saving"), color = extraColors.onMedia)
     }
 }
 

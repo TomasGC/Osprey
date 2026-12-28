@@ -9,6 +9,8 @@ import androidx.core.app.ServiceCompat
 import app.osprey.OspreyApplication
 import app.osprey.jobs.JobEntry
 import app.osprey.jobs.JobNotification
+import app.osprey.text.Message
+import app.osprey.text.Texts
 import app.osprey.jobs.JobState
 import app.osprey.jobs.backgroundLimitNotification
 import app.osprey.jobs.newlyFinished
@@ -44,7 +46,7 @@ class JobService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        notifications = JobNotifications(this)
+        notifications = JobNotifications(this, texts = { Texts.load(app.appState.settingsState.language) })
         notifications.createChannels()
         enterForeground()
         scope.launch { watch() }
@@ -62,7 +64,7 @@ class JobService : Service() {
     /** Android wants the service in the foreground within seconds of each start command, on any instance (#111). */
     private fun enterForeground() {
         val first = ongoingNotification(app.jobs.entries.value)
-            ?: JobNotification("Osprey", "Working...", indeterminate = true)
+            ?: JobNotification(Message.Text("Osprey"), Message.of("ui.working"), indeterminate = true)
         val type = ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
         ServiceCompat.startForeground(this, ONGOING_ID, notifications.ongoing(first), type)
         foreground = true

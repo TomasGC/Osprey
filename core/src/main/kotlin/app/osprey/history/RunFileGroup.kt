@@ -1,8 +1,10 @@
 package app.osprey.history
 
+import app.osprey.text.Message
+
 /** The files of one run that ended the same way: a run page lists failures first, so they are easy to find. */
 data class RunFileGroup(val result: FileResult, val files: List<FileRecord>) {
-    val title: String get() = "${result.name} (${files.size})"
+    val title: Message get() = Message.of("run.group.${result.name.lowercase()}", files.size)
 }
 
 private val GROUP_ORDER = listOf(FileResult.Failed, FileResult.Skipped, FileResult.Done)

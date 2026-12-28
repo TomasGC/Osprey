@@ -24,6 +24,8 @@ import app.osprey.settings.FolderSetting
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SETTINGS_LOCKED_MESSAGE
 import app.osprey.settings.SettingsStore
+import app.osprey.text.Message
+import app.osprey.text.english
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
@@ -109,22 +111,22 @@ class SettingsLockInstrumentedTest {
         show()
         openFromMenu(SETTINGS_LABEL)
         settingsControls().forEach { it.assertIsEnabled() }
-        composeRule.onNodeWithText(SETTINGS_LOCKED_MESSAGE).assertDoesNotExist()
+        composeRule.onNodeWithText(SETTINGS_LOCKED_MESSAGE.english()).assertDoesNotExist()
 
-        jobs.enqueue("Probe") {
+        jobs.enqueue(Message.Text("Probe")) {
             release.await(WAIT_MS, TimeUnit.MILLISECONDS)
             JobOutcome("done")
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText(SETTINGS_LOCKED_MESSAGE).assertExists()
+        composeRule.onNodeWithText(SETTINGS_LOCKED_MESSAGE.english()).assertExists()
         settingsControls().forEach { it.assertIsNotEnabled() }
 
         release.countDown()
         composeRule.waitUntil(WAIT_MS) { jobs.entries.value.all { it.state is JobState.Finished } }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText(SETTINGS_LOCKED_MESSAGE).assertDoesNotExist()
+        composeRule.onNodeWithText(SETTINGS_LOCKED_MESSAGE.english()).assertDoesNotExist()
         settingsControls().forEach { it.assertIsEnabled() }
     }
 

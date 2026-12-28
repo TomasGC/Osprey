@@ -16,19 +16,40 @@ private val PLACEHOLDER = Regex("""\{(\d+)}""")
  */
 class Texts(val language: Language, val entries: Map<String, String>) {
 
+    /** Sizes, dates and durations written for this language. */
+    val formats: Formats by lazy { Formats(this) }
+
     /** The text under [key] with [values] in its placeholders; a missing key is a bug, so it fails. */
-    fun get(key: String, vararg values: Any): String {
+    fun get(key: String, vararg values: Any): String = fill(key, values.asList())
+
+    /** The text of the count [key] for [n], written with the language's own digit grouping as `{0}`. */
+    fun count(key: String, n: Long, vararg values: Any): String = fillCount(key, n, values.asList())
+
+    /** [message] written in this language. */
+    fun render(message: Message): String = when (message) {
+        is Message.Text -> message.text
+        is Message.Size -> formats.size(message.bytes)
+        is Message.Key -> {
+            val values = message.args.map(::value)
+            if (message.count == null) fill(message.key, values) else fillCount(message.key, message.count, values)
+        }
+    }
+
+    private fun fill(key: String, values: List<Any>): String {
         val text = checkNotNull(entries[key]) { "No text for key \"$key\" in ${language.tag}" }
         return PLACEHOLDER.replace(text) { values[it.groupValues[1].toInt()].toString() }
     }
 
-    /** The text of the count [key] for [n], written with the language's own digit grouping as `{0}`. */
-    fun count(key: String, n: Long, vararg values: Any): String {
+    private fun fillCount(key: String, n: Long, values: List<Any>): String {
         val form = if (language.isOne(n)) ONE_SUFFIX else MANY_SUFFIX
-        return get(key + form, NumberFormat.getIntegerInstance(language.locale).format(n), *values)
+        return fill(key + form, listOf(NumberFormat.getIntegerInstance(language.locale).format(n)) + values)
     }
 
-    fun count(key: String, n: Int, vararg values: Any): String = count(key, n.toLong(), *values)
+    private fun value(arg: Any): Any = when (arg) {
+        is Message -> render(arg)
+        is Long -> NumberFormat.getIntegerInstance(language.locale).format(arg)
+        else -> arg
+    }
 
     companion object {
         /** The bundled text file of [language], read as UTF-8 whatever the platform's default charset is. */

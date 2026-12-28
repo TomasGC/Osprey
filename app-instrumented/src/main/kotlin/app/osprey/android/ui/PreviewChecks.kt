@@ -15,6 +15,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import app.osprey.jobs.JobOutcome
 import app.osprey.jobs.JobQueue
+import app.osprey.text.Message
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 
@@ -31,7 +32,7 @@ private const val FOCUS_MS = 5_000L
 
 /** Two finished jobs, so the job strip takes its room under the screen. */
 fun addFinishedJobs(jobs: JobQueue) {
-    repeat(2) { jobs.enqueue("Job $it", writes = false) { _ -> JobOutcome("done") } }
+    repeat(2) { jobs.enqueue(Message.Text("Job $it"), writes = false) { _ -> JobOutcome("done") } }
 }
 
 private fun ActivityComposeRule.viewerShare(): Float {

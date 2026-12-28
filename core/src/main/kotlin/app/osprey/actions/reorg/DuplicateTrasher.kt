@@ -10,6 +10,7 @@ import app.osprey.filesystem.failureReason
 import app.osprey.jobs.JobControl
 import app.osprey.jobs.forEachUntilStopped
 import app.osprey.jobs.recordResult
+import app.osprey.text.Message
 
 /** What [DuplicateTrasher.trash] did: files [trashed], the [failures], and whether it ran to the end. */
 internal class TrashOutcome(val trashed: Int, val failures: List<ReorgFailure>, val finished: Boolean)
@@ -45,8 +46,9 @@ internal class DuplicateTrasher(private val fs: FileSystemRepository, private va
         val finished = control.forEachUntilStopped(jobs, { it.side.label }) { job ->
             var destination = ""
             val failure = failureReason { destination = setAside(job) }
-            val note = if (job.side.handle in droppedRefiles) " (its refile was dropped)" else ""
-            control.recordResult(job.side.label, failure, "moved to $destination$note")
+            val dropped = job.side.handle in droppedRefiles
+            val done = Message.of(if (dropped) "reorg.trashed.dropped" else "reorg.trashed", destination)
+            control.recordResult(job.side.label, failure, done)
             if (failure == null) trashed++ else failures += ReorgFailure(job.side.label, failure)
         }
         return TrashOutcome(trashed, failures, finished)

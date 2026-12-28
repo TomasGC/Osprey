@@ -36,10 +36,9 @@ import androidx.compose.ui.unit.dp
 import app.osprey.android.AndroidAppState
 import app.osprey.android.filesystem.AndroidFileHandle
 import app.osprey.controllers.ActionTab
+import app.osprey.controllers.t
+import app.osprey.text.Message
 import app.osprey.filesystem.FileHandle
-import app.osprey.navigation.HISTORY_LABEL
-import app.osprey.navigation.SETTINGS_LABEL
-import app.osprey.navigation.TRASH_LABEL
 import app.osprey.settings.YEAR_LOCKED_MESSAGE
 import app.osprey.settings.settingsLocked
 import app.osprey.theme.OspreyIcons
@@ -61,7 +60,7 @@ fun DrawerContent(
     Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text("Osprey", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(16.dp))
-        Text(libraryLabel(state.libraryRoot), style = MaterialTheme.typography.bodySmall)
+        Text(t(libraryLabel(state.libraryRoot)), style = MaterialTheme.typography.bodySmall)
         if (state.years.isNotEmpty()) {
             Spacer(Modifier.height(16.dp))
             YearPicker(state)
@@ -72,7 +71,7 @@ fun DrawerContent(
         if (hasLibrary) {
             ActionTab.entries.forEach { tab ->
                 NavigationDrawerItem(
-                    label = { Text(tab.label) },
+                    label = { Text(t(tab.title)) },
                     selected = state.selectedTab == tab && !state.showsSettings && !state.showsTrash &&
                         !state.showsHistory,
                     onClick = { onTabSelected(tab) },
@@ -84,11 +83,11 @@ fun DrawerContent(
         Row {
             if (hasLibrary) {
                 val selected = state.showsHistory && !state.showsSettings
-                ScreenItem(OspreyIcons.history, HISTORY_LABEL, selected, onOpenHistory)
+                ScreenItem(OspreyIcons.history, t("ui.history"), selected, onOpenHistory)
             }
-            ScreenItem(OspreyIcons.settings, SETTINGS_LABEL, state.showsSettings, onOpenSettings)
+            ScreenItem(OspreyIcons.settings, t("ui.settings"), state.showsSettings, onOpenSettings)
             if (hasLibrary) {
-                ScreenItem(OspreyIcons.trash, TRASH_LABEL, state.showsTrash && !state.showsSettings, onOpenTrash)
+                ScreenItem(OspreyIcons.trash, t("ui.trash"), state.showsTrash && !state.showsSettings, onOpenTrash)
             }
         }
     }
@@ -119,7 +118,7 @@ private fun YearPicker(state: AndroidAppState) {
     val locked = settingsLocked(entries)
     Column {
         Text(
-            if (locked) YEAR_LOCKED_MESSAGE else "Year",
+            if (locked) t(YEAR_LOCKED_MESSAGE) else t("ui.year"),
             style = MaterialTheme.typography.bodySmall,
             color = if (locked) MaterialTheme.colorScheme.error else Color.Unspecified,
         )
@@ -143,5 +142,6 @@ private fun YearPicker(state: AndroidAppState) {
     }
 }
 
-private fun libraryLabel(root: FileHandle?): String =
-    (root as? AndroidFileHandle)?.documentFile?.name?.let { "Library: $it" } ?: "No library selected"
+private fun libraryLabel(root: FileHandle?): Message =
+    (root as? AndroidFileHandle)?.documentFile?.name?.let { Message.of("drawer.library", it) }
+        ?: Message.of("drawer.noLibrary")

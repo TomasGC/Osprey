@@ -1,5 +1,7 @@
 package app.osprey.jobs
 
+import app.osprey.text.Message
+import app.osprey.text.assertEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -8,7 +10,7 @@ import org.junit.Test
 
 class JobNotificationTest {
 
-    private fun entry(id: Long, state: JobState, name: String = "Reorg apply") = JobEntry(id, name, state)
+    private fun entry(id: Long, state: JobState, name: String = "Reorg apply") = JobEntry(id, Message.Text(name), state)
 
     @Test
     fun `no active job has no ongoing notification`() {

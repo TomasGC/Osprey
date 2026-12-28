@@ -4,6 +4,7 @@ import app.osprey.filesystem.failureReason
 import app.osprey.history.FileRecord
 import app.osprey.history.FileResult
 import app.osprey.history.FileState
+import app.osprey.text.Message
 
 /** The two states of one file around a change: what it looked like [before] and [after] (#79). */
 class FileChange {
@@ -22,7 +23,7 @@ fun JobControl.applyToFile(name: String, change: FileChange.() -> Unit): Boolean
         FileRecord(
             name,
             if (failure == null) FileResult.Done else FileResult.Failed,
-            failure.orEmpty(),
+            Message.Text(failure.orEmpty()),
             file.before,
             file.after,
         ),
@@ -35,12 +36,12 @@ fun JobControl.applyToFile(name: String, change: FileChange.() -> Unit): Boolean
  * null when it worked, in which case [doneMessage] says what was done (#79). A failed file keeps [before], what it
  * looked like, so a retry can tell it is still the same file (#181).
  */
-fun JobControl.recordResult(path: String, failure: String?, doneMessage: String, before: FileState? = null) {
+fun JobControl.recordResult(path: String, failure: String?, doneMessage: Message, before: FileState? = null) {
     record(
         FileRecord(
             path,
             if (failure == null) FileResult.Done else FileResult.Failed,
-            failure ?: doneMessage,
+            failure?.let { Message.Text(it) } ?: doneMessage,
             before.takeIf { failure != null },
         ),
     )
@@ -52,7 +53,7 @@ fun JobControl.recordResult(path: String, failure: String?, doneMessage: String,
  * worked and what did not. Returns true when it worked. Only what a file system can throw at a file counts as a
  * failure (see [failureReason]); a bug still propagates. A failed file is recorded with [before] when it is given.
  */
-fun JobControl.tryFile(path: String, doneMessage: String, before: FileState? = null, change: () -> Unit): Boolean {
+fun JobControl.tryFile(path: String, doneMessage: Message, before: FileState? = null, change: () -> Unit): Boolean {
     val failure = failureReason(change)
     recordResult(path, failure, doneMessage, before)
     return failure == null

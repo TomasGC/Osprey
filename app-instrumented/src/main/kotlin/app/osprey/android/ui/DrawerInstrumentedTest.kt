@@ -25,6 +25,7 @@ import app.osprey.navigation.SETTINGS_LABEL
 import app.osprey.navigation.TRASH_LABEL
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
+import app.osprey.text.english
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -142,7 +143,7 @@ class DrawerInstrumentedTest {
         showDrawer(withLibrary = false)
 
         composeRule.onNodeWithContentDescription(SETTINGS_LABEL).assertExists()
-        ActionTab.entries.forEach { composeRule.onNodeWithText(it.label).assertDoesNotExist() }
+        ActionTab.entries.forEach { composeRule.onNodeWithText(it.title.english()).assertDoesNotExist() }
         composeRule.onNodeWithContentDescription(TRASH_LABEL).assertDoesNotExist()
         composeRule.onNodeWithContentDescription(HISTORY_LABEL).assertDoesNotExist()
     }
@@ -154,6 +155,6 @@ class DrawerInstrumentedTest {
         composeRule.onNodeWithContentDescription(SETTINGS_LABEL).assertExists()
         composeRule.onNodeWithContentDescription(TRASH_LABEL).assertExists()
         composeRule.onNodeWithContentDescription(HISTORY_LABEL).assertExists()
-        ActionTab.entries.forEach { composeRule.onNodeWithText(it.label).assertExists() }
+        ActionTab.entries.forEach { composeRule.onNodeWithText(it.title.english()).assertExists() }
     }
 }

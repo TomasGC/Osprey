@@ -12,6 +12,8 @@ import app.osprey.media.FakeMediaMetadataReader
 import app.osprey.settings.FolderLocation
 import app.osprey.settings.FolderSetting
 import app.osprey.settings.InputMode
+import app.osprey.text.Message
+import app.osprey.text.english
 import kotlinx.coroutines.CoroutineScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -71,15 +73,15 @@ class StaleScanTest {
         simpleActions().forEach { it.onScan(state.yearHandle()!!, state.selectedYear) }
         state.reorg.onScan(state.libraryRoot!!)
         dispatcher.runAll()
-        assertTrue("every scan ran", simpleActions().all { it.state.summary.isNotEmpty() })
-        assertTrue("the Reorg scan ran", state.reorg.state.summary.isNotEmpty())
+        assertTrue("every scan ran", simpleActions().all { it.state.summary.english().isNotEmpty() })
+        assertTrue("the Reorg scan ran", state.reorg.state.summary.english().isNotEmpty())
     }
 
     private fun assertForgotten(name: String, ui: ActionUiState) {
-        assertEquals("$name summary", "", ui.summary)
+        assertEquals("$name summary", "", ui.summary.english())
         assertEquals("$name lines", emptyList<String>(), ui.lines)
         assertFalse("$name Apply", ui.applyEnabled)
-        assertEquals("$name suffix", "", ui.appliedSuffix)
+        assertEquals("$name suffix", "", ui.appliedSuffix.english())
     }
 
     private fun assertSimpleActionsForgotten() {
@@ -103,7 +105,7 @@ class StaleScanTest {
         state.selectedYear = "2020"
 
         assertSimpleActionsForgotten()
-        assertTrue("Reorg is not tied to a year", state.reorg.state.summary.isNotEmpty())
+        assertTrue("Reorg is not tied to a year", state.reorg.state.summary.english().isNotEmpty())
     }
 
     @Test
@@ -150,20 +152,20 @@ class StaleScanTest {
         state.selectedYear = "2019"
         state.settingsState.chooseOutput(folder("a"))
 
-        assertTrue(simpleActions().all { it.state.summary.isNotEmpty() })
-        assertTrue(state.reorg.state.summary.isNotEmpty())
+        assertTrue(simpleActions().all { it.state.summary.english().isNotEmpty() })
+        assertTrue(state.reorg.state.summary.english().isNotEmpty())
     }
 
     @Test
     fun `a change the settings refuse does not drop the scans`() {
         scanned()
-        jobs.enqueue("Probe") { JobOutcome("done") }
+        jobs.enqueue(Message.Text("Probe")) { JobOutcome("done") }
 
         state.settingsState.chooseOutput(folder("b"))
         state.settingsState.addInput(folder("other"))
 
-        assertTrue(simpleActions().all { it.state.summary.isNotEmpty() })
-        assertTrue(state.reorg.state.summary.isNotEmpty())
+        assertTrue(simpleActions().all { it.state.summary.english().isNotEmpty() })
+        assertTrue(state.reorg.state.summary.english().isNotEmpty())
         dispatcher.runAll()
     }
 
@@ -174,7 +176,7 @@ class StaleScanTest {
 
         state.settingsState.setInputMode("input", mode)
 
-        assertTrue(state.reorg.state.summary.isNotEmpty())
+        assertTrue(state.reorg.state.summary.english().isNotEmpty())
     }
 
     @Test
@@ -186,7 +188,8 @@ class StaleScanTest {
 
         assertEquals("the file stays in 2019", listOf("IMG_1.jpg"), names(trip))
         assertEquals("nothing arrives in 2020", emptyList<String>(), names(year2020))
-        val applies = jobs.entries.value.map { it.name }.filter { it.endsWith("apply") && !it.startsWith("Reorg") }
+        val applies = jobs.entries.value.map { it.name.english() }
+            .filter { it.endsWith("apply") && !it.startsWith("Reorg") }
         assertEquals("no apply was queued", emptyList<String>(), applies)
     }
 
@@ -232,7 +235,7 @@ class StaleScanTest {
     @Test
     fun `the year cannot be picked while a job is waiting`() {
         scanned()
-        jobs.enqueue("Probe") { JobOutcome("done") }
+        jobs.enqueue(Message.Text("Probe")) { JobOutcome("done") }
 
         state.selectedYear = "2020"
 
@@ -243,7 +246,7 @@ class StaleScanTest {
     @Test
     fun `the year cannot be picked while a job runs`() {
         scanned()
-        jobs.enqueue("Probe") {
+        jobs.enqueue(Message.Text("Probe")) {
             state.selectedYear = "2020"
             JobOutcome("done")
         }
@@ -275,7 +278,7 @@ class StaleScanTest {
 
         assertEquals("2020", state.selectedYear)
         assertSimpleActionsForgotten()
-        assertTrue("Reorg is not tied to a year", state.reorg.state.summary.isNotEmpty())
+        assertTrue("Reorg is not tied to a year", state.reorg.state.summary.english().isNotEmpty())
     }
 
     @Test

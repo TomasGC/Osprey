@@ -7,6 +7,7 @@ import app.osprey.history.FileRecord
 import app.osprey.history.FileResult
 import app.osprey.history.FileState
 import app.osprey.jobs.RecordingJobControl
+import app.osprey.text.assertEquals
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

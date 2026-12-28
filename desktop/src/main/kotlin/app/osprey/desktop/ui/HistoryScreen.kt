@@ -43,6 +43,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.osprey.controllers.LocalTexts
+import app.osprey.controllers.t
 import app.osprey.history.FileRecord
 import app.osprey.history.HistoryController
 import app.osprey.history.HistoryView
@@ -57,6 +59,7 @@ import app.osprey.history.runDurationText
 import app.osprey.history.runFileGroups
 import app.osprey.history.runSubtitle
 import app.osprey.history.runWhenText
+import app.osprey.text.Message
 import app.osprey.theme.OspreyButton
 import app.osprey.theme.OspreyButtonColors
 import app.osprey.theme.OspreyCheckbox
@@ -113,19 +116,19 @@ fun HistoryScreen(
 private fun HistoryList(view: HistoryView, zone: ZoneId, controller: HistoryController) {
     Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("History", style = MaterialTheme.typography.headlineSmall)
+            Text(t("ui.history"), style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.weight(1f))
-            OspreyButton(onClick = controller::clear, enabled = view.clearEnabled) { Text(view.clearLabel) }
+            OspreyButton(onClick = controller::clear, enabled = view.clearEnabled) { Text(t(view.clearLabel)) }
         }
         Spacer(Modifier.height(12.dp))
         if (view.isEmpty) {
-            Text("No runs yet.")
+            Text(t("history.empty"))
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 view.sections.forEach { section ->
                     item(key = "title-${section.state}") {
                         Text(
-                            "${section.title} (${section.runs.size})",
+                            "${t(section.title)} (${section.runs.size})",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -141,13 +144,14 @@ private fun HistoryList(view: HistoryView, zone: ZoneId, controller: HistoryCont
 /** A run: a checkbox column (empty for a run that cannot be checked) and its card. */
 @Composable
 private fun RunRow(run: RunRecord, checked: Boolean, zone: ZoneId, controller: HistoryController) {
+    val selectLabel = t("history.select", t(run.action))
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(modifier = Modifier.width(40.dp)) {
             if (!run.state.isActive) {
                 OspreyCheckbox(
                     checked = checked,
                     onCheckedChange = { controller.longPress(run.id) },
-                    modifier = Modifier.semantics { contentDescription = "Select ${run.action}" },
+                    modifier = Modifier.semantics { contentDescription = selectLabel },
                 )
             }
         }
@@ -157,23 +161,25 @@ private fun RunRow(run: RunRecord, checked: Boolean, zone: ZoneId, controller: H
 
 @Composable
 private fun RunCard(run: RunRecord, zone: ZoneId, modifier: Modifier, onPress: () -> Unit) {
+    val texts = LocalTexts.current
     Card(modifier = modifier.fillMaxWidth().focusRing(OspreyShapes.card).clickable(onClick = onPress)) {
         val muted = MaterialTheme.colorScheme.onSurfaceVariant
         Column(modifier = Modifier.padding(12.dp)) {
             Row {
-                Text(run.action, fontWeight = FontWeight.Bold)
+                Text(t(run.action), fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
-                Text(runWhenText(run, zone), style = MaterialTheme.typography.bodySmall, color = muted)
+                Text(runWhenText(run, zone, texts), style = MaterialTheme.typography.bodySmall, color = muted)
             }
-            Text(runSubtitle(run), style = MaterialTheme.typography.bodyMedium, color = muted)
-            Text(runCounts(run), style = MaterialTheme.typography.bodySmall, color = muted)
+            Text(runSubtitle(run, texts), style = MaterialTheme.typography.bodyMedium, color = muted)
+            Text(runCounts(run, texts), style = MaterialTheme.typography.bodySmall, color = muted)
         }
     }
 }
 
 /** What a removal says, with the way back (Undo) and a way to make it final at once (the close button). */
 @Composable
-private fun RemovalNotice(text: String, onUndo: () -> Unit, onClose: () -> Unit, modifier: Modifier) {
+private fun RemovalNotice(text: Message, onUndo: () -> Unit, onClose: () -> Unit, modifier: Modifier) {
+    val closeLabel = t("history.closeNotice")
     val onNotice = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary)
     Surface(
         modifier = modifier,
@@ -182,12 +188,12 @@ private fun RemovalNotice(text: String, onUndo: () -> Unit, onClose: () -> Unit,
         contentColor = MaterialTheme.colorScheme.inverseOnSurface,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp, end = 4.dp)) {
-            Text(text)
-            OspreyTextButton(onClick = onUndo, colors = onNotice) { Text("Undo") }
+            Text(t(text))
+            OspreyTextButton(onClick = onUndo, colors = onNotice) { Text(t("ui.undo")) }
             OspreyTextButton(
                 onClick = onClose,
                 colors = onNotice,
-                modifier = Modifier.semantics { contentDescription = "Close notice" },
+                modifier = Modifier.semantics { contentDescription = closeLabel },
             ) { Icon(OspreyIcons.close, contentDescription = null) }
         }
     }
@@ -196,22 +202,25 @@ private fun RemovalNotice(text: String, onUndo: () -> Unit, onClose: () -> Unit,
 /** A run's page: what it did, its log, and every file with what changed. A long run scrolls, it never truncates. */
 @Composable
 private fun RunPage(run: RunRecord, zone: ZoneId, retry: RunRetry?, onBack: () -> Unit) {
-    val whenLine = listOfNotNull(runWhenText(run, zone), runDurationText(run)?.let { "took $it" })
-        .joinToString(" · ")
+    val texts = LocalTexts.current
+    val whenLine = listOfNotNull(
+        runWhenText(run, zone, texts),
+        runDurationText(run, texts)?.let { t("history.took", it) },
+    ).joinToString(" · ")
     LazyColumn(modifier = Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        item { OspreyTextButton(onClick = onBack) { Text("Back") } }
-        item { Text(run.action, style = MaterialTheme.typography.headlineSmall) }
-        item { Text(RunSection(run.state, listOf(run)).title, style = MaterialTheme.typography.bodyMedium) }
-        item { Text(runSubtitle(run)) }
+        item { OspreyTextButton(onClick = onBack) { Text(t("ui.back")) } }
+        item { Text(t(run.action), style = MaterialTheme.typography.headlineSmall) }
+        item { Text(t(RunSection(run.state, listOf(run)).title), style = MaterialTheme.typography.bodyMedium) }
+        item { Text(runSubtitle(run, texts)) }
         item { Text(whenLine, style = MaterialTheme.typography.bodySmall) }
-        item { Text(runCounts(run), style = MaterialTheme.typography.bodySmall) }
+        item { Text(runCounts(run, texts), style = MaterialTheme.typography.bodySmall) }
         if (retry?.canRetry(run) == true) item { RetryButton(run, retry, onBack) }
         if (run.log.isNotEmpty()) {
-            item { Text("Log", fontWeight = FontWeight.Bold) }
+            item { Text(t("ui.log"), fontWeight = FontWeight.Bold) }
             items(run.log) { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
         runFileGroups(run).forEach { group ->
-            item(key = "group-${group.result}") { Text(group.title, fontWeight = FontWeight.Bold) }
+            item(key = "group-${group.result}") { Text(t(group.title), fontWeight = FontWeight.Bold) }
             items(group.files) { FileEntry(it, zone) }
         }
     }
@@ -223,7 +232,7 @@ private fun RunPage(run: RunRecord, zone: ZoneId, retry: RunRetry?, onBack: () -
  */
 @Composable
 private fun RetryButton(run: RunRecord, retry: RunRetry, onDone: () -> Unit) {
-    var asking by remember { mutableStateOf<String?>(null) }
+    var asking by remember { mutableStateOf<Message?>(null) }
     val start = {
         retry.onRetry(run)
         onDone()
@@ -231,13 +240,13 @@ private fun RetryButton(run: RunRecord, retry: RunRetry, onDone: () -> Unit) {
     OspreyButton(
         onClick = { retry.question(run)?.let { asking = it } ?: start() },
     ) {
-        Text(RetryPlanner.retryLabel(run))
+        Text(t(RetryPlanner.retryLabel(run)))
     }
     asking?.let { question ->
         AlertDialog(
             onDismissRequest = { asking = null },
-            title = { Text("Delete for good?") },
-            text = { Text(question) },
+            title = { Text(t("ui.deleteForGood")) },
+            text = { Text(t(question)) },
             confirmButton = {
                 OspreyButton(
                     onClick = {
@@ -245,18 +254,19 @@ private fun RetryButton(run: RunRecord, retry: RunRetry, onDone: () -> Unit) {
                         start()
                     },
                     colors = OspreyButtonColors.permanent(),
-                ) { Text("Delete") }
+                ) { Text(t("ui.delete")) }
             },
-            dismissButton = { OspreyTextButton(onClick = { asking = null }) { Text("Cancel") } },
+            dismissButton = { OspreyTextButton(onClick = { asking = null }) { Text(t("ui.cancel")) } },
         )
     }
 }
 
 @Composable
 private fun FileEntry(record: FileRecord, zone: ZoneId) {
+    val texts = LocalTexts.current
     Column(modifier = Modifier.padding(bottom = 4.dp)) {
-        Text(fileLine(record), style = MaterialTheme.typography.bodyMedium)
-        fileChangeLines(record, zone).forEach {
+        Text(fileLine(record, texts), style = MaterialTheme.typography.bodyMedium)
+        fileChangeLines(record, zone, texts).forEach {
             Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 16.dp))
         }
     }

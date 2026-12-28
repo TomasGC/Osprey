@@ -19,6 +19,7 @@ import app.osprey.actions.standardize.StandardizeRename
 import app.osprey.filesystem.FileEntry
 import app.osprey.filesystem.FileHandle
 import app.osprey.media.MediaDateSource
+import app.osprey.text.Message
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -131,7 +132,7 @@ class RetryFiltersTest {
     }
 
     private fun failedRun(scope: String?, vararg files: FileRecord) = RunRecord(
-        1, "Dedupe apply", RunState.Failed, queuedAt = java.time.Instant.EPOCH, files = files.toList(),
+        1, Message.Text("Dedupe apply"), RunState.Failed, queuedAt = java.time.Instant.EPOCH, files = files.toList(),
         origin = RunOrigin("dedupe", "D:/Photos", scope),
     )
 

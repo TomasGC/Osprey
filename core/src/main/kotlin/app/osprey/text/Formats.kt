@@ -13,6 +13,7 @@ private const val SECONDS_IN_MINUTE = 60L
 private const val SECONDS_IN_HOUR = 3600L
 private const val DATE_PATTERN = "d MMM yyyy"
 private const val DATE_TIME_PATTERN = "d MMM yyyy HH:mm"
+private const val DATE_TIME_SECONDS_PATTERN = "d MMM yyyy HH:mm:ss"
 private const val PART_SEPARATOR = " "
 
 /**
@@ -24,6 +25,7 @@ class Formats(private val texts: Texts) {
     private val locale = texts.language.locale
     private val date = DateTimeFormatter.ofPattern(DATE_PATTERN, locale)
     private val dateTime = DateTimeFormatter.ofPattern(DATE_TIME_PATTERN, locale)
+    private val dateTimeSeconds = DateTimeFormatter.ofPattern(DATE_TIME_SECONDS_PATTERN, locale)
     private val decimal = NumberFormat.getNumberInstance(locale).apply {
         minimumFractionDigits = 1
         maximumFractionDigits = 1
@@ -44,6 +46,9 @@ class Formats(private val texts: Texts) {
 
     /** [moment] as it reads on the wall clock of [zone]. */
     fun dateTime(moment: Instant, zone: ZoneId): String = dateTime.format(moment.atZone(zone))
+
+    /** [moment] as it reads on the wall clock of [zone], down to the second: when a run began. */
+    fun dateTimeSeconds(moment: Instant, zone: ZoneId): String = dateTimeSeconds.format(moment.atZone(zone))
 
     /** How long something took: seconds, minutes with seconds, or hours with minutes. */
     fun duration(seconds: Long): String = when {

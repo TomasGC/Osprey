@@ -9,6 +9,7 @@ import app.osprey.jobs.JobControl
 import app.osprey.jobs.NoJobControl
 import app.osprey.jobs.forEachUntilStopped
 import app.osprey.jobs.tryFile
+import app.osprey.text.Message
 
 /**
  * Collapses nested `<year>/<month>/[<day>]/files` folders into [FlattenPlanner.plan]'s `root`:
@@ -68,7 +69,7 @@ class FlattenPlanner(private val fs: FileSystemRepository) {
     fun apply(plan: FlattenPlan, root: FileHandle, control: JobControl = NoJobControl, log: (String) -> Unit): Int {
         var moved = 0
         val finished = control.forEachUntilStopped(plan.moves, FlattenMove::sourcePath) { move ->
-            val worked = control.tryFile(move.sourcePath, "moved up as ${move.destName} ${move.note}".trim()) {
+            val worked = control.tryFile(move.sourcePath, movedUp(move)) {
                 fs.move(move.source, root, move.destName)
             }
             if (worked) moved++
@@ -112,3 +113,7 @@ class FlattenPlanner(private val fs: FileSystemRepository) {
         return "${stem}__flat$n$suffix"
     }
 }
+
+private fun movedUp(move: FlattenMove): Message =
+    if (move.note.isEmpty()) Message.of("flatten.movedUp", move.destName) else Message.of("flatten.movedUp.renamed",
+        move.destName)

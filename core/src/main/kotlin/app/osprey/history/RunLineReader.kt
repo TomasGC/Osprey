@@ -1,5 +1,6 @@
 package app.osprey.history
 
+import app.osprey.text.Message
 import java.time.Instant
 
 private fun Map<*, *>.long(key: String): Long? = this[key] as? Long
@@ -38,7 +39,7 @@ internal object RunLineReader {
 
     private fun header(fields: Map<*, *>): RunLine? {
         val id = fields.long("id")
-        val action = fields.text("action")
+        val action = MessageJson.decode(fields["action"])
         val at = fields.time("at")
         val origin = fields.text("kind")?.let { kind ->
             fields.text("library")?.let { RunOrigin(kind, it, fields.text("scope"), fields.long("retryOf")) }
@@ -50,7 +51,7 @@ internal object RunLineReader {
         val path = fields.text("path")
         val result = fields.named<FileResult>("result")
         if (path == null || result == null) return null
-        val message = fields.text("message").orEmpty()
+        val message = MessageJson.decode(fields["message"]) ?: Message.Text("")
         return RunLine.Filed(FileRecord(path, result, message, state(fields["before"]), state(fields["after"])))
     }
 
@@ -66,6 +67,7 @@ internal object RunLineReader {
     private fun ended(fields: Map<*, *>): RunLine? {
         val state = fields.named<RunState>("state")
         val at = fields.time("at")
-        return if (state != null && at != null) RunLine.Ended(state, fields.text("summary").orEmpty(), at) else null
+        return if (state != null && at != null) RunLine.Ended(state,
+            MessageJson.decode(fields["summary"]) ?: Message.Text(""), at) else null
     }
 }

@@ -5,6 +5,7 @@ import app.osprey.history.FileResult
 import app.osprey.history.FileState
 import app.osprey.history.RunRecorder
 import app.osprey.jobs.JobOutcome
+import app.osprey.text.Message
 
 private const val DEGREES_IN_QUARTER = 90
 
@@ -26,9 +27,15 @@ internal fun RunRecorder.Run.endSave(
         else -> null
     }
     val note = (result as? TurnSaveResult.SavedWithNote)?.note
-    val turned = "saved a ${quarterTurns * DEGREES_IN_QUARTER}\u00b0 clockwise turn" + note?.let { " ($it)" }.orEmpty()
+    val degrees = quarterTurns * DEGREES_IN_QUARTER
+    val turned = if (note == null) Message.of("turn.saved", degrees) else Message.of("turn.saved.note", degrees, note)
     val outcome = if (failure == null) FileResult.Done else FileResult.Failed
     file(FileRecord(name, outcome, failure ?: turned, before, after))
-    val summary = "${ViewTurns.SAVE_TURN}: $name" + result.userMessage?.let { ": $it" }.orEmpty()
+    val message = result.userMessage
+    val summary = if (message == null) {
+        Message.of("turn.summary", ViewTurns.SAVE_TURN, name)
+    } else {
+        Message.of("turn.summary.message", ViewTurns.SAVE_TURN, name, message)
+    }
     end(JobOutcome(summary, failures = if (failure == null) 0 else 1))
 }

@@ -29,6 +29,8 @@ import app.osprey.history.HistoryController
 import app.osprey.history.InMemoryJobHistoryStore
 import app.osprey.history.RunState
 import app.osprey.history.UNDO_WINDOW_MS
+import app.osprey.text.Message
+import app.osprey.text.english
 import java.time.Instant
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
@@ -60,11 +62,11 @@ class HistoryScreenInstrumentedTest {
     private val controller = HistoryController(store)
 
     private fun ended(action: String, state: RunState, summary: String, vararg files: FileRecord) {
-        val id = store.begin(action, T0)
+        val id = store.begin(Message.Text(action), T0)
         store.start(id, T0)
         files.forEach { store.appendFile(id, it) }
         store.appendLog(id, "$action log line")
-        store.finish(id, state, summary, T0.plusSeconds(4))
+        store.finish(id, state, Message.Text(summary), T0.plusSeconds(4))
     }
 
     private fun threeRuns() {
@@ -160,7 +162,7 @@ class HistoryScreenInstrumentedTest {
 
     @Test
     fun aWaitingRunAloneLeavesClearSuccessfulDisabled() {
-        store.begin("Dates", T0)
+        store.begin(Message.Text("Dates"), T0)
 
         screen()
 
@@ -329,7 +331,7 @@ class HistoryScreenInstrumentedTest {
         composeRule.onNodeWithText("Failed (1)").assertDoesNotExist()
         composeRule.onNodeWithText("Done (2)").assertExists()
         composeRule.mainClock.advanceTimeBy(UNDO_WINDOW_MS + 1000)
-        assertEquals(listOf("Rename", "Reorg"), store.runs().map { it.action }.sorted())
+        assertEquals(listOf("Rename", "Reorg"), store.runs().map { it.action.english() }.sorted())
     }
 
     @Test
@@ -361,7 +363,7 @@ class HistoryScreenInstrumentedTest {
 
     @Test
     fun aWaitingRunDoesNotSwipeAwayAndHasNoCheckbox() {
-        store.begin("Waiting job", T0)
+        store.begin(Message.Text("Waiting job"), T0)
         screen()
 
         composeRule.onNodeWithText("Waiting job").performTouchInput { swipeRight() }
@@ -390,8 +392,8 @@ class HistoryScreenInstrumentedTest {
     private fun retryOffer(question: String? = null) =
         RunRetry(
             canRetry = { it.state == RunState.Failed },
-            question = { question },
-            onRetry = { retried += it.action },
+            question = { question?.let(Message::Text) },
+            onRetry = { retried += it.action.english() },
         )
 
     private fun screenWith(retry: RunRetry?) {

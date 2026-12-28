@@ -13,6 +13,7 @@ import app.osprey.jobs.JobQueue
 import app.osprey.settings.InputMode
 import app.osprey.settings.ThemeChoice
 import app.osprey.text.Language
+import app.osprey.text.Message
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -60,7 +61,7 @@ class AppStateSettingsLockTest : TimedTest() {
     }
 
     private fun queueJob(work: () -> Unit = {}) {
-        jobs.enqueue("Probe") {
+        jobs.enqueue(Message.Text("Probe")) {
             work()
             JobOutcome("done")
         }

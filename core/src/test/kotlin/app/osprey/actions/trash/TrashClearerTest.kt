@@ -5,6 +5,7 @@ import app.osprey.history.FileResult
 import app.osprey.jobs.JobControl
 import app.osprey.jobs.NoJobControl
 import app.osprey.jobs.RecordingJobControl
+import app.osprey.text.assertEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

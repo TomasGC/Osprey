@@ -1,5 +1,7 @@
 package app.osprey.jobs
 
+import app.osprey.text.Message
+
 private const val FULL_PERCENT = 100
 
 /**
@@ -11,8 +13,8 @@ private const val FULL_PERCENT = 100
  * @property failed True for a result with files that could not be handled.
  */
 data class JobNotification(
-    val title: String,
-    val text: String,
+    val title: Message,
+    val text: Message,
     val percent: Int? = null,
     val indeterminate: Boolean = false,
     val stoppableJobId: Long? = null,
@@ -45,6 +47,6 @@ fun resultNotification(entry: JobEntry): JobNotification? {
 }
 /** What to tell the user when Android ended the background service because of its time limit. */
 fun backgroundLimitNotification(): JobNotification = JobNotification(
-    title = "Osprey stopped",
-    text = "Android limits how long a job can run in the background. Open Osprey and scan again to continue.",
+    title = Message.of("notification.limit.title"),
+    text = Message.of("notification.limit.text"),
 )

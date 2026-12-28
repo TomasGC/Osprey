@@ -35,6 +35,7 @@ import app.osprey.navigation.MENU_LABEL
 import app.osprey.navigation.TRASH_LABEL
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
+import app.osprey.text.english
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -299,7 +300,7 @@ class HistoryEndToEndInstrumentedTest {
 
         state.viewTurns.save(photo, "p.jpg")
 
-        val record = state.history.runs().first { it.action == "Save turn" }.files.single()
+        val record = state.history.runs().first { it.action.english() == "Save turn" }.files.single()
         val sha256 = MessageDigest.getInstance("SHA-256").digest(content).joinToString("") { "%02x".format(it) }
         assertEquals(FileResult.Failed, record.result)
         assertEquals(sha256, record.before?.hash)
@@ -345,8 +346,8 @@ class HistoryEndToEndInstrumentedTest {
         waitForJobs(state)
         composeRule.waitForIdle()
 
-        val first = state.history.runs().first { it.action == "Flatten 2021 apply" }
-        val retry = state.history.runs().first { it.action == "Flatten 2021 retry" }
+        val first = state.history.runs().first { it.action.english() == "Flatten 2021 apply" }
+        val retry = state.history.runs().first { it.action.english() == "Flatten 2021 retry" }
         assertEquals(first.id, retry.origin?.retryOf)
         val names = failing.fs.list(state.yearHandle()!!).map { it.name }
         assertEquals(listOf("a.jpg", "b.jpg", "c.jpg"), names.filter { it.endsWith(".jpg") }.sorted())

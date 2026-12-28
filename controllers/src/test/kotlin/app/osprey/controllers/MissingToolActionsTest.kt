@@ -11,6 +11,8 @@ import app.osprey.history.RunState
 import app.osprey.media.CaptureRead
 import app.osprey.media.FakeMediaMetadataReader
 import app.osprey.settings.InputMode
+import app.osprey.text.assertEquals
+import app.osprey.text.english
 import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -41,7 +43,7 @@ class MissingToolActionsTest {
         { LIBRARY },
     )
 
-    private fun run(action: String) = history.runs().single { it.action == action }
+    private fun run(action: String) = history.runs().single { it.action.english() == action }
 
     private fun skipped(name: String) = FileRecord(name, FileResult.Failed, "ffprobe not found")
 
@@ -80,6 +82,6 @@ class MissingToolActionsTest {
         val retry = run("Reorg retry")
         assertEquals(RunState.Failed, retry.state)
         assertEquals(listOf(skipped("Camera/$VIDEO")), retry.files)
-        assertTrue(retry.summary, retry.summary.endsWith("Reorg: 0 done, 1 failed"))
+        assertTrue(retry.summary.english(), retry.summary.english().endsWith("Reorg: 0 done, 1 failed"))
     }
 }

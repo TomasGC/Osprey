@@ -11,16 +11,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
+import app.osprey.controllers.t
 import app.osprey.jobs.JobQueue
 import app.osprey.jobs.closeRisk
 import app.osprey.theme.OspreyButton
 import app.osprey.theme.OspreyOutlinedButton
 import app.osprey.theme.OspreyTextButton
 import kotlinx.coroutines.flow.first
-
-private const val RISK_TEXT = "Quitting now cuts it. Files stay safe: a stopped run leaves the rest untouched, " +
-    "and the next scan finds what is left."
-private const val STOPPING_TEXT = "Stopping after the file it is on..."
 
 /** Asked when the window is closed while a job that changes files is queued or running. */
 @Composable
@@ -39,14 +36,14 @@ fun CloseGuard(jobs: JobQueue, onKeep: () -> Unit, onQuit: () -> Unit) {
     }
     AlertDialog(
         onDismissRequest = { if (!stopping) onKeep() },
-        title = { Text("A job is still running") },
-        text = { Text(if (stopping) STOPPING_TEXT else RISK_TEXT) },
+        title = { Text(t("close.title")) },
+        text = { Text(t(if (stopping) "close.stopping" else "close.risk")) },
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OspreyButton(onClick = { stopping = true }, enabled = !stopping) { Text("Stop and quit") }
-                OspreyOutlinedButton(onClick = onQuit) { Text("Quit now") }
+                OspreyButton(onClick = { stopping = true }, enabled = !stopping) { Text(t("close.stopAndQuit")) }
+                OspreyOutlinedButton(onClick = onQuit) { Text(t("close.quitNow")) }
             }
         },
-        dismissButton = { OspreyTextButton(onClick = onKeep, enabled = !stopping) { Text("Keep running") } },
+        dismissButton = { OspreyTextButton(onClick = onKeep, enabled = !stopping) { Text(t("close.keepRunning")) } },
     )
 }

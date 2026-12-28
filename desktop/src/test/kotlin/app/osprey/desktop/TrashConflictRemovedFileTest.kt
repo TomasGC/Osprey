@@ -10,6 +10,7 @@ import app.osprey.history.InMemoryJobHistoryStore
 import app.osprey.history.RunRecorder
 import app.osprey.history.RunState
 import app.osprey.jobs.JobQueue
+import app.osprey.text.english
 import java.nio.file.Files
 import kotlinx.coroutines.CoroutineScope
 import org.junit.After
@@ -53,9 +54,9 @@ class TrashConflictRemovedFileTest : TimedTest() {
         controller.resolveAll(root, ConflictChoice.TRASH_COPY)
         dispatcher.runAll()
 
-        val run = history.runs().single { it.action == "Trash restore conflicts" }
+        val run = history.runs().single { it.action.english() == "Trash restore conflicts" }
         assertEquals(RunState.Failed, run.state)
-        assertEquals("Trash: 1 settled, 1 failed", run.summary)
+        assertEquals("Trash: 1 settled, 1 failed", run.summary.english())
         assertTrue(Files.exists(folder.resolve("Trash/2019/Dedupe/a.jpg")))
         assertEquals("trash", Files.readString(folder.resolve("2019/b.jpg")))
     }

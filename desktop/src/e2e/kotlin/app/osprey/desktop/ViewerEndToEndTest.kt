@@ -31,6 +31,7 @@ import app.osprey.media.ExifOrientation
 import app.osprey.media.JpegOrientation
 import app.osprey.navigation.HISTORY_LABEL
 import app.osprey.navigation.TRASH_LABEL
+import app.osprey.text.english
 import java.awt.image.BufferedImage
 import java.nio.file.Files
 import java.nio.file.Path
@@ -122,7 +123,7 @@ class ViewerEndToEndTest : TimedTest() {
 
     /** The one Save turn run the app wrote: done, with the file's hash before this test's save and after it (#79). */
     private fun assertSaveRecorded(state: AppState, name: String, hashBefore: String) {
-        val record = state.history.runs().single { it.action == "Save turn" }.files.single()
+        val record = state.history.runs().single { it.action.english() == "Save turn" }.files.single()
         assertEquals(FileResult.Done, record.result)
         assertEquals(name, record.after?.name)
         assertEquals(hashBefore, record.before?.hash)

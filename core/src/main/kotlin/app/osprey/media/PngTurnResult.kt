@@ -1,5 +1,7 @@
 package app.osprey.media
 
+import app.osprey.text.Message
+
 /** What turning a PNG's pixels came to (#70). */
 sealed interface PngTurnResult {
     /** The whole file with its pixels turned. */
@@ -9,5 +11,5 @@ sealed interface PngTurnResult {
     data object Unchanged : PngTurnResult
 
     /** The file cannot be turned this way, for a reason the user can be told; nothing was written. */
-    data class Refused(val reason: String) : PngTurnResult
+    data class Refused(val reason: Message) : PngTurnResult
 }

@@ -8,6 +8,8 @@ import app.osprey.filesystem.FileSystemRepository
 import app.osprey.history.FileRecord
 import app.osprey.history.FileResult
 import app.osprey.history.InMemoryJobHistoryStore
+import app.osprey.text.assertEquals
+import app.osprey.text.english
 import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -44,7 +46,7 @@ class DedupeUnreadableControllerTest {
 
         val run = history.runs().single()
         assertEquals(listOf(FileRecord("2019/c.jpg", FileResult.Failed, "could not be read")), run.files)
-        assertTrue(controller.state.summary, "unreadable=1" in controller.state.summary)
+        assertTrue(controller.state.summary.english(), "unreadable=1" in controller.state.summary.english())
         assertTrue("the readable files can still be applied", controller.state.applyEnabled)
     }
 
@@ -55,12 +57,12 @@ class DedupeUnreadableControllerTest {
         faulty.failMove = { if (it == duplicate) IOException("busy") else null }
         controller.onScan(year, "2019")
         controller.onApply(year, "2019")
-        val failed = history.runs().single { it.action == "Dedupe 2019 apply" }
+        val failed = history.runs().single { it.action.english() == "Dedupe 2019 apply" }
         locked = duplicate
 
         controller.onRetry(year, failed, "2019")
 
-        val retry = history.runs().single { it.action == "Dedupe 2019 retry" }
+        val retry = history.runs().single { it.action.english() == "Dedupe 2019 retry" }
         assertEquals(listOf(FileRecord("2019/bb.jpg", FileResult.Failed, "could not be read")), retry.files)
     }
 }

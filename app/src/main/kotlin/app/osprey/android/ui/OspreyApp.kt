@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -31,59 +32,35 @@ import app.osprey.controllers.SimpleActionController
 import app.osprey.controllers.canRetry
 import app.osprey.controllers.retry
 import app.osprey.controllers.retryQuestion
+import app.osprey.controllers.ProvideTexts
+import app.osprey.controllers.t
+import app.osprey.text.Message
 import app.osprey.filesystem.FileHandle
 import app.osprey.jobs.JOB_STRIP_MAX_SHARE
-import app.osprey.navigation.HISTORY_LABEL
-import app.osprey.navigation.MENU_LABEL
-import app.osprey.navigation.SETTINGS_LABEL
-import app.osprey.navigation.TRASH_LABEL
 import app.osprey.theme.OspreyIconButton
 import app.osprey.theme.OspreyIcons
 import app.osprey.theme.OspreyTheme
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-
-private const val DATES_LIMITATION =
-    "Android can't write file timestamps (storage scoping, confirmed in #13). " +
-        "Scan still shows what would be fixed -- Apply can't change anything here."
 
 /** App shell: a drawer (library/year picker + the six action screens) behind a top app bar. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OspreyApp(state: AndroidAppState) {
+    ProvideTexts(state.settingsState.language) { OspreyShell(state) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OspreyShell(state: AndroidAppState) {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    val menuLabel = t("ui.menu")
 
     OspreyTheme(state.settingsState.settings.theme) {
         ModalNavigationDrawer(
             drawerState = drawerState,
-            drawerContent = {
-                ModalDrawerSheet {
-                    DrawerContent(
-                        state = state,
-                        onOpenSettings = {
-                            state.showsTrash = false
-                            state.showsHistory = false
-                            state.settingsState.showing = true
-                            scope.launch { drawerState.close() }
-                        },
-                        onOpenTrash = {
-                            state.toggleTrash()
-                            scope.launch { drawerState.close() }
-                        },
-                        onOpenHistory = {
-                            state.toggleHistory()
-                            scope.launch { drawerState.close() }
-                        },
-                        onTabSelected = { tab ->
-                            state.selectedTab = tab
-                            state.showsTrash = false
-                            state.showsHistory = false
-                            state.settingsState.showing = false
-                            scope.launch { drawerState.close() }
-                        },
-                    )
-                }
-            },
+            drawerContent = { AppDrawer(state, drawerState, scope) },
         ) {
             Scaffold(
                 topBar = {
@@ -92,10 +69,10 @@ fun OspreyApp(state: AndroidAppState) {
                             isTraversalGroup = true
                             traversalIndex = TOP_BAR_TRAVERSAL_INDEX
                         },
-                        title = { Text(screenTitle(state)) },
+                        title = { Text(t(screenTitle(state))) },
                         navigationIcon = {
                             OspreyIconButton(onClick = { scope.launch { drawerState.open() } }) {
-                                Icon(OspreyIcons.menu, contentDescription = MENU_LABEL)
+                                Icon(OspreyIcons.menu, contentDescription = menuLabel)
                             }
                         },
                     )
@@ -107,6 +84,36 @@ fun OspreyApp(state: AndroidAppState) {
             ReorgReviewHost(state)
         }
         CloseDrawerOnBack(drawerState, scope)
+    }
+}
+
+@Composable
+private fun AppDrawer(state: AndroidAppState, drawerState: DrawerState, scope: CoroutineScope) {
+    ModalDrawerSheet {
+        DrawerContent(
+            state = state,
+            onOpenSettings = {
+                state.showsTrash = false
+                state.showsHistory = false
+                state.settingsState.showing = true
+                scope.launch { drawerState.close() }
+            },
+            onOpenTrash = {
+                state.toggleTrash()
+                scope.launch { drawerState.close() }
+            },
+            onOpenHistory = {
+                state.toggleHistory()
+                scope.launch { drawerState.close() }
+            },
+            onTabSelected = { tab ->
+                state.selectedTab = tab
+                state.showsTrash = false
+                state.showsHistory = false
+                state.settingsState.showing = false
+                scope.launch { drawerState.close() }
+            },
+        )
     }
 }
 
@@ -160,7 +167,7 @@ private fun ActionContent(state: AndroidAppState, libraryRoot: FileHandle) {
 private fun YearContent(state: AndroidAppState) {
     val yearDir = state.yearHandle()
     if (yearDir == null) {
-        Text("Pick a year from the menu to get started.", modifier = Modifier.padding(24.dp))
+        Text(t("home.pickYearMenu"), modifier = Modifier.padding(24.dp))
         return
     }
     when (state.selectedTab) {
@@ -169,7 +176,7 @@ private fun YearContent(state: AndroidAppState) {
             state.dates.state,
             { state.dates.onScan(yearDir, state.selectedYear) },
             { state.dates.onApply(yearDir, state.selectedYear) },
-            applyBlockedReason = DATES_LIMITATION,
+            applyBlockedReason = t("dates.limitation"),
         )
         else -> {
             val controller = controllerFor(state, state.selectedTab)
@@ -206,10 +213,10 @@ private fun controllerFor(state: AndroidAppState, tab: ActionTab): SimpleActionC
     ActionTab.VISUAL -> error("Visual Dupes is handled separately above")
 }
 
-private fun screenTitle(state: AndroidAppState): String = when {
-    state.showsSettings -> SETTINGS_LABEL
-    state.showsTrash -> TRASH_LABEL
-    state.showsHistory -> HISTORY_LABEL
-    else -> state.selectedTab.label
+private fun screenTitle(state: AndroidAppState): Message = when {
+    state.showsSettings -> Message.of("ui.settings")
+    state.showsTrash -> Message.of("ui.trash")
+    state.showsHistory -> Message.of("ui.history")
+    else -> state.selectedTab.title
 }
 

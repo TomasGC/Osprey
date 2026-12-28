@@ -36,7 +36,7 @@ class DesktopMediaMetadataReader(
     private val stillFrame: (path: Path, maxSide: Int?) -> ByteArray? = ::extractStillFramePng,
 ) : MediaMetadataReader {
 
-    override fun missingTool(): String? = "ffmpeg or ffprobe not found".takeUnless { TOOLS.all(starts) }
+    override fun missingTool(): String? = "ffmpeg or ffprobe".takeUnless { TOOLS.all(starts) }
 
     override fun readCaptureDate(entry: FileHandle): CaptureRead {
         val path = entry.path()

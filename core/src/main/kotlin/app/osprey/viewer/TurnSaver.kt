@@ -1,5 +1,6 @@
 package app.osprey.viewer
 
+import app.osprey.text.Message
 import app.osprey.actions.splitStemAndSuffix
 import app.osprey.filesystem.FileHandle
 import app.osprey.filesystem.FileSystemRepository
@@ -34,7 +35,7 @@ class TurnSaver(
                 else -> turn(entry, quarterTurns)
             }
         }
-        return failure?.let { TurnSaveResult.Failed(it) } ?: result
+        return failure?.let { TurnSaveResult.Failed(Message.Text(it)) } ?: result
     }
 
     private fun turn(entry: FileHandle, quarterTurns: Int): TurnSaveResult {
@@ -51,7 +52,7 @@ class TurnSaver(
     }
 
     /** Writes the changed range, reads the header back and compares it; on a mismatch the old bytes go back. */
-    private fun overwriteAndVerify(entry: FileHandle, head: ByteArray, patched: ByteArray, range: IntRange): String? {
+    private fun overwriteAndVerify(entry: FileHandle, head: ByteArray, patched: ByteArray, range: IntRange): Message? {
         val start = range.first.toLong()
         val written = failureReason {
             files.overwriteAt(entry, start, patched.copyOfRange(range.first, range.last + 1))
@@ -59,7 +60,7 @@ class TurnSaver(
         val verified = written == null && files.readRange(entry, 0L, head.size).contentEquals(patched)
         if (verified) return null
         files.overwriteAt(entry, start, head.copyOfRange(range.first, range.last + 1))
-        return written ?: DID_NOT_TAKE
+        return written?.let(Message::Text) ?: DID_NOT_TAKE
     }
 
     companion object {
@@ -73,9 +74,9 @@ class TurnSaver(
         fun canSave(name: String): Boolean = isJpeg(name) || isPng(name) || isHeic(name)
 
         const val HEADER_LIMIT = 256 * KIBIBYTE
-        const val UNSUPPORTED_FORMAT = "Only JPEG, PNG and HEIC photos can be saved turned for now"
-        const val NO_ORIENTATION_TAG = "This JPEG has no orientation tag to change"
-        private const val DID_NOT_TAKE = "The photo did not take the change"
+        val UNSUPPORTED_FORMAT: Message = Message.of("turn.unsupportedFormat")
+        val NO_ORIENTATION_TAG: Message = Message.of("turn.jpeg.noOrientationTag")
+        private val DID_NOT_TAKE: Message = Message.of("turn.didNotTake")
         private val JPEG_EXTENSIONS = setOf(".jpg", ".jpeg")
         private const val PNG_EXTENSION = ".png"
     }

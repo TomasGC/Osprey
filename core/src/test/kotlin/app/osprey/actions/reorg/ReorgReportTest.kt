@@ -1,6 +1,8 @@
 package app.osprey.actions.reorg
 
 import app.osprey.filesystem.FakeFileSystemRepository
+import app.osprey.text.assertEquals
+import app.osprey.text.english
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -57,6 +59,6 @@ class ReorgReportTest {
             emptyList(),
         )
 
-        assertTrue(reorgSummary(plan).contains("duplicates=1"))
+        assertTrue(reorgSummary(plan).english().contains("duplicates=1"))
     }
 }

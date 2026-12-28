@@ -11,6 +11,7 @@ import app.osprey.jobs.JobState
 import app.osprey.media.CaptureRead
 import app.osprey.media.MediaMetadataReader
 import app.osprey.media.PixelBuffer
+import app.osprey.text.english
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -91,7 +92,7 @@ class VisualDupeScanIntegrationMockTest : TimedTest() {
         assertEquals(emptyList<VisualDupeGroupUi>(), visual.groupsIn(harness.yearHandle()))
         val run = harness.runsAfterRestart().single()
         assertEquals(RunState.Stopped, run.state)
-        assertEquals("Visual Dupes 2021 scan: stopped", run.summary)
+        assertEquals("Visual Dupes 2021 scan: stopped", run.summary.english())
     }
 
     @Test
@@ -105,7 +106,7 @@ class VisualDupeScanIntegrationMockTest : TimedTest() {
 
         val run = harness.runsAfterRestart().single()
         assertEquals(RunState.Failed, run.state)
-        assertEquals("Visual Dupes 2021 scan: 0 groups, $PHOTOS files could not be read", run.summary)
+        assertEquals("Visual Dupes 2021 scan: 0 groups, $PHOTOS files could not be read", run.summary.english())
         assertEquals((0 until PHOTOS).map { "2021/photo$it.jpg" }.sorted(), run.files.map { it.path })
     }
 }

@@ -8,6 +8,7 @@ import app.osprey.filesystem.FileSystemRepository
 import app.osprey.history.RetryPlanner
 import app.osprey.history.RunRecord
 import app.osprey.jobs.JobQueue
+import app.osprey.text.Message
 
 private const val DELETE = "trash-delete"
 private const val RESTORE = "trash-restore"
@@ -27,7 +28,7 @@ class TrashRetryController(
     private val retrier = TrashRetrier(fs)
 
     /** The question to ask before retrying [run], or null when none is needed. */
-    fun question(root: FileHandle, run: RunRecord): String? =
+    fun question(root: FileHandle, run: RunRecord): Message? =
         if (run.origin?.kind == DELETE && RetryPlanner.canRetry(run, library(), null)) {
             retrier.deleteQuestion(root, RetryPlanner.failedNames(run))
         } else {
@@ -41,7 +42,7 @@ class TrashRetryController(
         if (trash.state.busy) return
         trash.state.busy = true
         jobs.enqueue(
-            if (kind == DELETE) "Trash delete retry" else "Trash restore retry",
+            Message.of(if (kind == DELETE) "job.trash.deleteRetry" else "job.trash.restoreRetry"),
             onDone = { trash.state.busy = false; onChanged() },
             origin = RetryPlanner.retryOrigin(run),
         ) { control ->

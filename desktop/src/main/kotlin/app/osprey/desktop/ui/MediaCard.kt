@@ -35,9 +35,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.osprey.actions.imageExtensions
 import app.osprey.actions.splitStemAndSuffix
+import app.osprey.controllers.LocalTexts
+import app.osprey.controllers.t
 import app.osprey.desktop.filesystem.PathHandle
 import app.osprey.filesystem.FileHandle
-import app.osprey.filesystem.formatSize
 import app.osprey.media.CARD_DECODE_MAX_SIDE
 import app.osprey.media.MediaMetadataReader
 import app.osprey.theme.OspreyIconButton
@@ -51,9 +52,6 @@ import java.awt.Desktop
 private const val DEGREES_PER_TURN = 90f
 
 private const val UNCHECKED_TOGGLE_ALPHA = 0.5f
-private const val SELECT_LABEL = "Select"
-private const val SELECTED_STATE = "Selected"
-private const val NOT_SELECTED_STATE = "Not selected"
 private val PLAY_ICON_SIZE = 32.dp
 private val CHECK_ICON_SIZE = 16.dp
 
@@ -111,7 +109,7 @@ fun MediaCard(
                 OspreyIconButton(onClick = { openInSystemPlayer(handle) }) {
                     Icon(
                         OspreyIcons.play,
-                        contentDescription = "Play",
+                        contentDescription = t("ui.play"),
                         tint = extraColors.onMedia,
                         modifier = Modifier.size(PLAY_ICON_SIZE),
                     )
@@ -124,7 +122,7 @@ fun MediaCard(
             Column(Modifier.padding(6.dp, 6.dp, 6.dp, 8.dp)) {
                 Text(name, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    formatSize(sizeBytes),
+                    LocalTexts.current.formats.size(sizeBytes),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -152,6 +150,9 @@ private fun BoxScope.BadgeChip(text: String) {
 
 @Composable
 private fun BoxScope.CheckToggle(checked: Boolean, onToggle: () -> Unit) {
+    val selectLabel = t("ui.select")
+    val selectedState = t("ui.selected")
+    val notSelectedState = t("ui.notSelected")
     Box(
         modifier = Modifier
             .align(Alignment.TopEnd)
@@ -162,8 +163,8 @@ private fun BoxScope.CheckToggle(checked: Boolean, onToggle: () -> Unit) {
             .focusRing(CircleShape)
             .clickable(onClick = onToggle)
             .semantics {
-                contentDescription = SELECT_LABEL
-                stateDescription = if (checked) SELECTED_STATE else NOT_SELECTED_STATE
+                contentDescription = selectLabel
+                stateDescription = if (checked) selectedState else notSelectedState
             },
         contentAlignment = Alignment.Center,
     ) {

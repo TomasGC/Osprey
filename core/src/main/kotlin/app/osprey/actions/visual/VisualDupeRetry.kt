@@ -7,6 +7,7 @@ import app.osprey.history.FileRecord
 import app.osprey.history.FileResult
 import app.osprey.history.RetryPlanner
 import app.osprey.jobs.JobControl
+import app.osprey.text.Message
 
 /**
  * Retries the files a Visual Dupes group move failed on (#83): the user had already unticked them, so each [failed]
@@ -33,7 +34,7 @@ fun retryVisualDupes(
         seen == null || isSameFile(seen, member.sizeBytes, savedSize(member.handle))
     }
     val missing = RetryPlanner.missingRecords(failed, listed.map { it.name })
-    val replaced = changed.map { FileRecord(it.name, FileResult.Skipped, "changed since the failed run") }
+    val replaced = changed.map { FileRecord(it.name, FileResult.Skipped, Message.of("visual.changedSinceRun")) }
     (missing + replaced).forEach(control::record)
     val result = moveUncheckedToTrash(fs, trash, yearDir, present, emptySet(), control)
     return result.copy(skipped = result.skipped + missing.map { it.path } + replaced.map { it.path })

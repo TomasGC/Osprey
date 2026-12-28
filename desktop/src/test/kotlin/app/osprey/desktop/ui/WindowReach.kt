@@ -24,6 +24,7 @@ import app.osprey.navigation.HISTORY_LABEL
 import app.osprey.navigation.MENU_LABEL
 import app.osprey.navigation.SETTINGS_LABEL
 import app.osprey.navigation.TRASH_LABEL
+import app.osprey.text.Message
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.first
@@ -63,12 +64,12 @@ const val HELD_JOB = "Held"
  * strip as tall as work makes it. Returns once the queue shows exactly that.
  */
 fun AppState.withJobs(release: CountDownLatch, finished: Int = FINISHED_KEPT, queued: Int = 0): AppState {
-    repeat(finished) { jobs.enqueue("Finished $it", writes = false) { JobOutcome("done") } }
-    jobs.enqueue(HELD_JOB) {
+    repeat(finished) { jobs.enqueue(Message.Text("Finished $it"), writes = false) { JobOutcome("done") } }
+    jobs.enqueue(Message.Text(HELD_JOB)) {
         release.await(WAIT_MS, TimeUnit.MILLISECONDS)
         JobOutcome("held")
     }
-    repeat(queued) { jobs.enqueue("Queued $it", writes = false) { JobOutcome("done") } }
+    repeat(queued) { jobs.enqueue(Message.Text("Queued $it"), writes = false) { JobOutcome("done") } }
     jobs.awaitEntries { entries ->
         entries.count { it.state is JobState.Finished } == finished && entries.any { it.state is JobState.Running }
     }

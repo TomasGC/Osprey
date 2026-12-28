@@ -17,6 +17,8 @@ import app.osprey.filesystem.FileHandle
 import app.osprey.media.CaptureRead
 import app.osprey.media.MediaMetadataReader
 import app.osprey.media.PixelBuffer
+import app.osprey.text.ENGLISH
+import app.osprey.text.Message
 import app.osprey.viewer.TurnSaveResult
 import app.osprey.viewer.ViewTurns
 import java.nio.file.Path
@@ -91,7 +93,7 @@ class SaveProgressTest : TimedTest() {
     fun `no indicator shows before a save`() = runComposeUiTest {
         viewer()
 
-        onNodeWithText(ViewTurns.SAVING).assertDoesNotExist()
+        onNodeWithText(ENGLISH.get("turn.saving")).assertDoesNotExist()
     }
 
     @Test
@@ -100,7 +102,7 @@ class SaveProgressTest : TimedTest() {
 
         startSave()
 
-        onNodeWithText(ViewTurns.SAVING).assertExists()
+        onNodeWithText(ENGLISH.get("turn.saving")).assertExists()
         saveButton().assertIsNotEnabled()
         release.countDown()
     }
@@ -109,23 +111,23 @@ class SaveProgressTest : TimedTest() {
     fun `the indicator goes when the save works`() = runComposeUiTest {
         viewer()
         startSave()
-        onNodeWithText(ViewTurns.SAVING).assertExists()
+        onNodeWithText(ENGLISH.get("turn.saving")).assertExists()
 
         finishSave()
 
-        onNodeWithText(ViewTurns.SAVING).assertDoesNotExist()
+        onNodeWithText(ENGLISH.get("turn.saving")).assertDoesNotExist()
         assertEquals(0, turns.turnsOf(photo))
     }
 
     @Test
     fun `the indicator goes when the save fails and says why`() = runComposeUiTest {
-        outcome = { TurnSaveResult.Failed("busy") }
+        outcome = { TurnSaveResult.Failed(Message.Text("busy")) }
         viewer()
         startSave()
 
         finishSave()
 
-        onNodeWithText(ViewTurns.SAVING).assertDoesNotExist()
+        onNodeWithText(ENGLISH.get("turn.saving")).assertDoesNotExist()
         onNodeWithText("Could not save the turn: busy").assertExists()
         saveButton().assertIsEnabled()
     }
@@ -138,20 +140,20 @@ class SaveProgressTest : TimedTest() {
 
         finishSave()
 
-        onNodeWithText(ViewTurns.SAVING).assertDoesNotExist()
+        onNodeWithText(ENGLISH.get("turn.saving")).assertDoesNotExist()
         onNodeWithText("Could not save the turn: disk gone").assertExists()
         saveButton().assertIsEnabled()
     }
 
     @Test
     fun `the indicator goes when the save is refused and says why`() = runComposeUiTest {
-        outcome = { TurnSaveResult.Refused("not this one") }
+        outcome = { TurnSaveResult.Refused(Message.Text("not this one")) }
         viewer()
         startSave()
 
         finishSave()
 
-        onNodeWithText(ViewTurns.SAVING).assertDoesNotExist()
+        onNodeWithText(ENGLISH.get("turn.saving")).assertDoesNotExist()
         onNodeWithText("not this one").assertExists()
     }
 
@@ -178,14 +180,14 @@ class SaveProgressTest : TimedTest() {
         open = true
         waitForIdle()
 
-        onNodeWithText(ViewTurns.SAVING).assertExists()
+        onNodeWithText(ENGLISH.get("turn.saving")).assertExists()
         saveButton().assertIsNotEnabled()
         release.countDown()
     }
 
     @Test
     fun `a save that failed after the viewer was closed is told when it is opened again`() = runComposeUiTest {
-        outcome = { TurnSaveResult.Failed("busy") }
+        outcome = { TurnSaveResult.Failed(Message.Text("busy")) }
         viewer()
         startSave()
 
@@ -196,6 +198,6 @@ class SaveProgressTest : TimedTest() {
         waitForIdle()
 
         onNodeWithText("Could not save the turn: busy").assertExists()
-        onNodeWithText(ViewTurns.SAVING).assertDoesNotExist()
+        onNodeWithText(ENGLISH.get("turn.saving")).assertDoesNotExist()
     }
 }

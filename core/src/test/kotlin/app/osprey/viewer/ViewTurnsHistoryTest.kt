@@ -8,6 +8,8 @@ import app.osprey.history.InMemoryJobHistoryStore
 import app.osprey.history.RunRecord
 import app.osprey.history.RunRecorder
 import app.osprey.history.RunState
+import app.osprey.text.Message
+import app.osprey.text.assertEquals
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -36,12 +38,12 @@ class ViewTurnsHistoryTest {
         assertEquals(
             RunRecord(
                 id = 1,
-                action = "Save turn",
+                action = Message.Text("Save turn"),
                 state = RunState.Done,
                 queuedAt = T0,
                 startedAt = T0.plusSeconds(1),
                 endedAt = T0.plusSeconds(2),
-                summary = "Save turn: a.jpg",
+                summary = Message.Text("Save turn: a.jpg"),
                 files = listOf(FileRecord("a.jpg", FileResult.Done, "saved a 90\u00b0 clockwise turn")),
             ),
             only(),
@@ -73,7 +75,7 @@ class ViewTurnsHistoryTest {
     @Test
     fun `a refused save records the file as it was and nothing after`() {
         var lookups = 0
-        val turns = ViewTurns({ _, _, _ -> TurnSaveResult.Refused("interlaced PNG") }, recorder) { _, _ ->
+        val turns = ViewTurns({ _, _, _ -> TurnSaveResult.Refused(Message.Text("interlaced PNG")) }, recorder) { _, _ ->
             lookups++
             before
         }
@@ -123,7 +125,7 @@ class ViewTurnsHistoryTest {
 
     @Test
     fun `the note of a good save is kept in the file and in the summary`() {
-        val turns = turnsAnswering { TurnSaveResult.SavedWithNote("look here") }
+        val turns = turnsAnswering { TurnSaveResult.SavedWithNote(Message.Text("look here")) }
         turns.turn(photo, 1)
 
         turns.save(photo, "a.heic")
@@ -136,7 +138,7 @@ class ViewTurnsHistoryTest {
 
     @Test
     fun `a refused save is a failed run with the reason`() {
-        val turns = turnsAnswering { TurnSaveResult.Refused("interlaced PNG") }
+        val turns = turnsAnswering { TurnSaveResult.Refused(Message.Text("interlaced PNG")) }
         turns.turn(photo, 1)
 
         turns.save(photo, "a.png")
@@ -149,7 +151,7 @@ class ViewTurnsHistoryTest {
 
     @Test
     fun `a failed save is a failed run with the reason`() {
-        val turns = turnsAnswering { TurnSaveResult.Failed("disk gone") }
+        val turns = turnsAnswering { TurnSaveResult.Failed(Message.Text("disk gone")) }
         turns.turn(photo, 1)
 
         turns.save(photo, "a.jpg")

@@ -21,6 +21,7 @@ import app.osprey.media.pngOf
 import app.osprey.media.randomSamples
 import app.osprey.media.rawPng
 import app.osprey.media.segment
+import app.osprey.text.Message
 import java.io.IOException
 import java.time.Instant
 import org.junit.Assert.assertArrayEquals
@@ -162,7 +163,7 @@ class TurnSaverTest {
         val original = jpegWith(orientation = 1)
         val entry = photo(original)
         faulty.failOverwrite = { IOException("provider is read-only") }
-        assertEquals(TurnSaveResult.Failed("provider is read-only"), saver.save(entry, "a.jpg", 1))
+        assertEquals(TurnSaveResult.Failed(Message.Text("provider is read-only")), saver.save(entry, "a.jpg", 1))
         assertArrayEquals(original, files.readBytes(entry))
     }
 
@@ -172,7 +173,7 @@ class TurnSaverTest {
         val entry = photo(original)
         var failed = false
         faulty.failOverwrite = { if (failed) null else IOException("busy").also { failed = true } }
-        assertEquals(TurnSaveResult.Failed("busy"), saver.save(entry, "a.jpg", 1))
+        assertEquals(TurnSaveResult.Failed(Message.Text("busy")), saver.save(entry, "a.jpg", 1))
         assertArrayEquals(original, files.readBytes(entry))
     }
 
@@ -287,7 +288,7 @@ class TurnSaverTest {
         val original = files.readBytes(entry)
         faulty.failReplace = { IOException("disk full") }
 
-        assertEquals(TurnSaveResult.Failed("disk full"), saver.save(entry, "a.png", 1))
+        assertEquals(TurnSaveResult.Failed(Message.Text("disk full")), saver.save(entry, "a.png", 1))
 
         assertArrayEquals(original, files.readBytes(entry))
     }

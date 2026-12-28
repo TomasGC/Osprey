@@ -1,5 +1,6 @@
 package app.osprey.viewer
 
+import app.osprey.text.Message
 import app.osprey.filesystem.FileHandle
 import app.osprey.history.FileState
 import app.osprey.history.InMemoryJobHistoryStore
@@ -47,14 +48,14 @@ class ViewTurns(
     /** The size each file was left at by its last saved turn, guarded by [savingState]. */
     private val savedSizes = mutableMapOf<FileHandle, Long>()
 
-    private val messageState = MutableStateFlow<Map<FileHandle, String>>(emptyMap())
+    private val messageState = MutableStateFlow<Map<FileHandle, Message>>(emptyMap())
 
     /**
      * What the last save of each photo said when it was not a clean success (#74): a failure, a refusal or the note of
      * a good save. It outlives the viewer, so a save that failed after Close is told when the photo is opened again,
      * and it goes when the photo is turned again or saved cleanly.
      */
-    val saveMessages: StateFlow<Map<FileHandle, String>> = messageState.asStateFlow()
+    val saveMessages: StateFlow<Map<FileHandle, Message>> = messageState.asStateFlow()
 
     /** The size [handle]'s file was left at by a turn saved this session, or null. */
     fun savedSizeOf(handle: FileHandle): Long? = synchronized(savingState) { savedSizes[handle] }
@@ -136,13 +137,12 @@ class ViewTurns(
         try {
             saveTurn(handle, name, pending)
         } catch (e: Exception) {
-            TurnSaveResult.Failed(e.message ?: e.javaClass.simpleName)
+            TurnSaveResult.Failed(Message.Text(e.message ?: e.javaClass.simpleName))
         }
 
     companion object {
-        const val NO_SAVER = "Saving a turn is not available here"
-        const val ALREADY_SAVING = "This photo is already being saved"
-        const val SAVING = "Saving…"
-        const val SAVE_TURN = "Save turn"
+        val NO_SAVER: Message = Message.of("turn.noSaver")
+        val ALREADY_SAVING: Message = Message.of("turn.alreadySaving")
+        val SAVE_TURN: Message = Message.of("turn.save")
     }
 }

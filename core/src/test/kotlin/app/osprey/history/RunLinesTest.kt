@@ -1,5 +1,7 @@
 package app.osprey.history
 
+import app.osprey.text.Message
+import app.osprey.text.assertEquals
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -16,7 +18,7 @@ private val FULL_FILE = FileRecord(
 class RunLinesTest {
 
     private val everyKind = listOf(
-        RunLine.Header(3, "Reorg", at(1000)) to """{"t":"run","id":3,"action":"Reorg","at":1000}""",
+        RunLine.Header(3, Message.Text("Reorg"), at(1000)) to """{"t":"run","id":3,"action":"Reorg","at":1000}""",
         RunLine.Started(at(2000)) to """{"t":"start","at":2000}""",
         RunLine.Logged("a \"b\"") to """{"t":"log","line":"a \"b\""}""",
         RunLine.Filed(FileRecord("/a/b.jpg", FileResult.Failed, "boom")) to
@@ -24,12 +26,13 @@ class RunLinesTest {
         RunLine.Filed(FULL_FILE) to
             """{"t":"file","path":"/a/b.jpg","result":"Done","message":"",""" +
             """"before":{"size":5,"created":10,"modified":20,"hash":"h","name":"b.jpg"},"after":{"size":6}}""",
-        RunLine.Header(4, "Dedupe apply", at(1000), RunOrigin("dedupe", "D:/Photos", "2021", 2)) to
+        RunLine.Header(4, Message.Text("Dedupe apply"), at(1000), RunOrigin("dedupe", "D:/Photos", "2021", 2)) to
             """{"t":"run","id":4,"action":"Dedupe apply","at":1000,"kind":"dedupe",""" +
             """"library":"D:/Photos","scope":"2021","retryOf":2}""",
-        RunLine.Header(5, "Reorg apply", at(1000), RunOrigin("reorg", "D:/Photos")) to
+        RunLine.Header(5, Message.Text("Reorg apply"), at(1000), RunOrigin("reorg", "D:/Photos")) to
             """{"t":"run","id":5,"action":"Reorg apply","at":1000,"kind":"reorg","library":"D:/Photos"}""",
-        RunLine.Ended(RunState.Done, "ok", at(3000)) to """{"t":"end","state":"Done","summary":"ok","at":3000}""",
+        RunLine.Ended(RunState.Done, Message.Text("ok"),
+            at(3000)) to """{"t":"end","state":"Done","summary":"ok","at":3000}""",
     )
 
     @Test
@@ -52,7 +55,7 @@ class RunLinesTest {
     @Test
     fun `every state and result name survives`() {
         RunState.entries.forEach {
-            val line = RunLine.Ended(it, "", at(1))
+            val line = RunLine.Ended(it, Message.Text(""), at(1))
             assertEquals(line, RunLines.decode(RunLines.encode(line)))
         }
         FileResult.entries.forEach {
@@ -95,7 +98,7 @@ class RunLinesTest {
             RunLines.decode("""{"t":"file","path":"p","result":"Done","before":{"created":1},"after":{}}"""),
         )
         assertEquals(
-            RunLine.Ended(RunState.Interrupted, "", at(9)),
+            RunLine.Ended(RunState.Interrupted, Message.Text(""), at(9)),
             RunLines.decode("""{"t":"end","state":"Interrupted","at":9}"""),
         )
     }
@@ -111,7 +114,7 @@ class RunLinesTest {
     @Test
     fun `an origin with a kind but no library is dropped and the run stays readable`() {
         assertEquals(
-            RunLine.Header(1, "A", at(1)),
+            RunLine.Header(1, Message.Text("A"), at(1)),
             RunLines.decode("""{"t":"run","id":1,"action":"A","at":1,"kind":"dedupe"}"""),
         )
     }
@@ -120,7 +123,7 @@ class RunLinesTest {
     fun `a run replayed from its lines keeps its origin`() {
         val origin = RunOrigin("rename", "D:/Photos", "2021")
 
-        assertEquals(origin, replay(RunLine.Header(1, "Rename apply", at(1), origin))!!.origin)
+        assertEquals(origin, replay(RunLine.Header(1, Message.Text("Rename apply"), at(1), origin))!!.origin)
     }
 
     private fun replay(vararg lines: RunLine) = RunLines.replay(lines.map { RunLines.encode(it) })
@@ -129,19 +132,20 @@ class RunLinesTest {
     fun `a whole run is rebuilt from its lines`() {
         val gone = FileRecord("/a/c.jpg", FileResult.Skipped, "no longer there")
         val run = replay(
-            RunLine.Header(3, "Reorg", at(1000)),
+            RunLine.Header(3, Message.Text("Reorg"), at(1000)),
             RunLine.Started(at(2000)),
             RunLine.Logged("one"),
             RunLine.Filed(FULL_FILE),
             RunLine.Logged("two"),
             RunLine.Filed(gone),
-            RunLine.Ended(RunState.Failed, "1 failed", at(3000)),
+            RunLine.Ended(RunState.Failed, Message.Text("1 failed"), at(3000)),
         )
 
         assertEquals(
             RunRecord(
-                3, "Reorg", RunState.Failed, queuedAt = at(1000), startedAt = at(2000), endedAt = at(3000),
-                summary = "1 failed", log = listOf("one", "two"), files = listOf(FULL_FILE, gone),
+                3, Message.Text("Reorg"), RunState.Failed, queuedAt = at(1000), startedAt = at(2000),
+                    endedAt = at(3000),
+                summary = Message.Text("1 failed"), log = listOf("one", "two"), files = listOf(FULL_FILE, gone),
             ),
             run,
         )
@@ -149,9 +153,9 @@ class RunLinesTest {
 
     @Test
     fun `a run cut short is still what it had reached`() {
-        assertEquals(RunState.Queued, replay(RunLine.Header(1, "A", at(1)))!!.state)
+        assertEquals(RunState.Queued, replay(RunLine.Header(1, Message.Text("A"), at(1)))!!.state)
 
-        val running = replay(RunLine.Header(1, "A", at(1)), RunLine.Started(at(2)), RunLine.Logged("x"))!!
+        val running = replay(RunLine.Header(1, Message.Text("A"), at(1)), RunLine.Started(at(2)), RunLine.Logged("x"))!!
 
         assertEquals(RunState.Running, running.state)
         assertEquals(at(2), running.startedAt)
@@ -162,8 +166,8 @@ class RunLinesTest {
     @Test
     fun `an interrupted run keeps what it had written`() {
         val run = replay(
-            RunLine.Header(1, "A", at(1)), RunLine.Started(at(2)), RunLine.Logged("x"),
-            RunLine.Ended(RunState.Interrupted, "", at(9)),
+            RunLine.Header(1, Message.Text("A"), at(1)), RunLine.Started(at(2)), RunLine.Logged("x"),
+            RunLine.Ended(RunState.Interrupted, Message.Text(""), at(9)),
         )!!
 
         assertEquals(RunState.Interrupted, run.state)
@@ -174,7 +178,7 @@ class RunLinesTest {
     @Test
     fun `lines that cannot be read are skipped, a cut last line included`() {
         val lines = listOf(
-            RunLines.encode(RunLine.Header(1, "A", at(1))),
+            RunLines.encode(RunLine.Header(1, Message.Text("A"), at(1))),
             "garbage",
             RunLines.encode(RunLine.Logged("kept")),
             """{"t":"log","line":"cut ha""",
@@ -190,8 +194,8 @@ class RunLinesTest {
     fun `lines before the header and a second header are ignored`() {
         val run = replay(
             RunLine.Logged("early"),
-            RunLine.Header(1, "A", at(1)),
-            RunLine.Header(2, "B", at(2)),
+            RunLine.Header(1, Message.Text("A"), at(1)),
+            RunLine.Header(2, Message.Text("B"), at(2)),
             RunLine.Logged("late"),
         )!!
 

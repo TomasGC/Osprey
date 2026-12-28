@@ -20,8 +20,10 @@ import app.osprey.jobs.scopedName
 import app.osprey.jobs.underFolder
 import app.osprey.jobs.withStoppedNote
 import app.osprey.media.MediaMetadataReader
+import app.osprey.text.Message
 
 private const val KIND = "visual-dupes"
+private val VISUAL_NAME = Message.of("action.visual")
 
 /**
  * Visual Dupes: the scan, and "move unchecked" for one group, both as jobs of [jobs]. The groups stay in the
@@ -52,16 +54,17 @@ class VisualDupesController(
     fun onScan(yearDir: FileHandle, scope: String? = null) {
         if (scanning) return
         scanning = true
-        val label = scopedName("Visual Dupes", scope)
-        jobs.enqueue("$label scan", onDone = { scanning = false }, writes = false) { control ->
+        val label = scopedName(VISUAL_NAME, scope)
+        jobs.enqueue(Message.of("job.scan", label), onDone = { scanning = false }, writes = false) { control ->
             val plan = VisualDupePlanner(fs, mediaMetadataReader, scanWorkers).plan(yearDir, control = control)
             if (control.shouldStop()) {
-                JobOutcome("$label scan: stopped", stopped = true)
+                JobOutcome(Message.of("job.scan.stopped", label), stopped = true)
             } else {
                 groups = toUiGroups(plan.groups)
                 scannedDir = yearDir
                 scannedScope = scope
-                control.underFolder(scope).scanOutcome("$label scan", plan, mediaMetadataReader::missingTool)
+                val name = Message.of("job.scan", label)
+                control.underFolder(scope).scanOutcome(name, plan, mediaMetadataReader::missingTool)
             }
         }
     }
@@ -71,14 +74,14 @@ class VisualDupesController(
         val kept = group.members.filter { group.keep[it.name] == true }.map { it.name }.toSet()
         when {
             group.moving || group.done -> Unit
-            kept.isEmpty() -> group.status = "Keep at least one image."
-            kept.size == group.members.size -> group.status = "Nothing unchecked -- nothing to move."
+            kept.isEmpty() -> group.status = Message.of("visual.keepOne")
+            kept.size == group.members.size -> group.status = Message.of("visual.nothingToMove")
             else -> {
                 group.moving = true
                 val trash = trashLocation()
-                val label = scopedName("Visual Dupes", scannedScope)
+                val label = scopedName(VISUAL_NAME, scannedScope)
                 jobs.enqueue(
-                    "$label group #${group.index}",
+                    Message.of("job.group", label, group.index),
                     onDone = { group.moving = false },
                     origin = RunOrigin(KIND, library(), scannedScope),
                 ) { control ->
@@ -88,8 +91,11 @@ class VisualDupesController(
                     group.done = !stopped && result.failed.isEmpty()
                     group.status = moveStatus(result, stopped)
                     val failures = result.failed.size
-                    val counts = "$label group #${group.index}: moved ${result.moved.size}"
-                    val summary = if (failures > 0) "$counts, $failures failed" else counts
+                    val summary = if (failures > 0) {
+                        Message.of("job.group.movedFailed", label, group.index, result.moved.size, failures)
+                    } else {
+                        Message.of("job.group.moved", label, group.index, result.moved.size)
+                    }
                     JobOutcome(withStoppedNote(summary, stopped), stopped = stopped, failures = failures)
                 }
             }
@@ -99,16 +105,19 @@ class VisualDupesController(
     /** Retries the files [run] failed on (#83): moves the ones still in [yearDir] to the Trash, with no new scan. */
     fun onRetry(yearDir: FileHandle, run: RunRecord, scope: String? = null) {
         if (run.origin?.kind != KIND || !RetryPlanner.canRetry(run, library(), scope)) return
-        val label = scopedName("Visual Dupes", scope)
+        val label = scopedName(VISUAL_NAME, scope)
         val trash = trashLocation()
-        jobs.enqueue("$label retry", origin = RetryPlanner.retryOrigin(run)) { control ->
+        jobs.enqueue(Message.of("job.retry", label), origin = RetryPlanner.retryOrigin(run)) { control ->
             val failed = RetryPlanner.failedNames(run)
             val sizes = RetryPlanner.failedSizes(run)
             val result = retryVisualDupes(fs, trash, yearDir, failed, control.underFolder(scope), sizes, savedSize)
             val stopped = control.shouldStop()
             val failures = result.failed.size
-            val counts = "$label retry: moved ${result.moved.size}"
-            val summary = if (failures > 0) "$counts, $failures failed" else counts
+            val summary = if (failures > 0) {
+                Message.of("job.retry.movedFailed", label, result.moved.size, failures)
+            } else {
+                Message.of("job.retry.moved", label, result.moved.size)
+            }
             JobOutcome(
                 RetryPlanner.retrySummary(run, withStoppedNote(summary, stopped)),
                 stopped = stopped,
@@ -117,10 +126,12 @@ class VisualDupesController(
         }
     }
 
-    private fun moveStatus(result: MoveDupsResult, stopped: Boolean): String {
-        val failed = result.failed.takeIf { it.isNotEmpty() }?.let { ", failed ${it.size} (${it.joinToString(", ")})" }
-        val skipped = result.skipped.takeIf { it.isNotEmpty() }?.let { " (skipped: ${it.joinToString(", ")})" }
-        return (if (stopped) "Stopped after moving " else "Moved ") + result.moved.size + failed.orEmpty() +
-            skipped.orEmpty()
+    private fun moveStatus(result: MoveDupsResult, stopped: Boolean): Message {
+        val failed = result.failed.takeIf { it.isNotEmpty() }
+            ?.let { Message.of("visual.status.failed", it.size, it.joinToString(", ")) }
+        val skipped = result.skipped.takeIf { it.isNotEmpty() }
+            ?.let { Message.of("visual.status.skipped", it.joinToString(", ")) }
+        val key = if (stopped) "visual.status.stopped" else "visual.status.moved"
+        return Message.of(key, result.moved.size, failed ?: "", skipped ?: "")
     }
 }

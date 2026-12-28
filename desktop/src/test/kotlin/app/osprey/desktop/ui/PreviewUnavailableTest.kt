@@ -12,6 +12,7 @@ import app.osprey.filesystem.FileHandle
 import app.osprey.media.CaptureRead
 import app.osprey.media.MediaMetadataReader
 import app.osprey.media.PixelBuffer
+import app.osprey.text.ENGLISH
 import app.osprey.viewer.ViewTurns
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicInteger
@@ -68,7 +69,7 @@ class PreviewUnavailableTest : TimedTest() {
     }
 
     private fun ComposeUiTest.waitForPlaceholder() = waitUntil(timeoutMillis = WAIT_MS) {
-        onAllNodesWithText(PREVIEW_UNAVAILABLE).fetchSemanticsNodes().isNotEmpty()
+        onAllNodesWithText(ENGLISH.get("preview.unavailable")).fetchSemanticsNodes().isNotEmpty()
     }
 
     @Test
@@ -78,7 +79,7 @@ class PreviewUnavailableTest : TimedTest() {
                 card(name, frame = null)
 
                 waitForPlaceholder()
-                onNodeWithText(PREVIEW_UNAVAILABLE).assertExists()
+                onNodeWithText(ENGLISH.get("preview.unavailable")).assertExists()
             }
         }
     }
@@ -88,7 +89,7 @@ class PreviewUnavailableTest : TimedTest() {
         card("IMG_0001.heic", frame = null)
 
         waitForPlaceholder()
-        onNodeWithText(PREVIEW_UNAVAILABLE).assertExists()
+        onNodeWithText(ENGLISH.get("preview.unavailable")).assertExists()
     }
 
     @Test
@@ -96,7 +97,7 @@ class PreviewUnavailableTest : TimedTest() {
         card("IMG_0001.heic", frame = ONE_PIXEL)
 
         waitForDecode()
-        onNodeWithText(PREVIEW_UNAVAILABLE).assertDoesNotExist()
+        onNodeWithText(ENGLISH.get("preview.unavailable")).assertDoesNotExist()
     }
 
     @Test
@@ -104,7 +105,7 @@ class PreviewUnavailableTest : TimedTest() {
         card("clip.mp4", frame = null)
 
         waitForDecode()
-        onNodeWithText(PREVIEW_UNAVAILABLE).assertDoesNotExist()
+        onNodeWithText(ENGLISH.get("preview.unavailable")).assertDoesNotExist()
         onNodeWithContentDescription("Play").assertExists()
     }
 
@@ -113,7 +114,7 @@ class PreviewUnavailableTest : TimedTest() {
         preview(frame = null)
 
         waitForPlaceholder()
-        onNodeWithText(PREVIEW_UNAVAILABLE).assertExists()
+        onNodeWithText(ENGLISH.get("preview.unavailable")).assertExists()
     }
 
     @Test
@@ -121,7 +122,7 @@ class PreviewUnavailableTest : TimedTest() {
         preview(frame = ONE_PIXEL, unreadable = true)
 
         waitUntil(timeoutMillis = WAIT_MS) {
-            onAllNodesWithText(ROTATION_UNREADABLE).fetchSemanticsNodes().isNotEmpty()
+            onAllNodesWithText(ENGLISH.get("preview.rotationUnread")).fetchSemanticsNodes().isNotEmpty()
         }
     }
 
@@ -130,7 +131,7 @@ class PreviewUnavailableTest : TimedTest() {
         preview(frame = ONE_PIXEL)
 
         waitForDecode()
-        onNodeWithText(ROTATION_UNREADABLE).assertDoesNotExist()
+        onNodeWithText(ENGLISH.get("preview.rotationUnread")).assertDoesNotExist()
     }
 
     @Test
@@ -138,7 +139,7 @@ class PreviewUnavailableTest : TimedTest() {
         preview(frame = null, unreadable = true)
 
         waitForPlaceholder()
-        onNodeWithText(ROTATION_UNREADABLE).assertDoesNotExist()
+        onNodeWithText(ENGLISH.get("preview.rotationUnread")).assertDoesNotExist()
         assertEquals(0, rotationAsks.get())
     }
 
@@ -147,6 +148,6 @@ class PreviewUnavailableTest : TimedTest() {
         preview(frame = ONE_PIXEL)
 
         waitForDecode()
-        onNodeWithText(PREVIEW_UNAVAILABLE).assertDoesNotExist()
+        onNodeWithText(ENGLISH.get("preview.unavailable")).assertDoesNotExist()
     }
 }

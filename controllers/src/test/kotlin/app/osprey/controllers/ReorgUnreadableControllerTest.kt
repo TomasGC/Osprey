@@ -13,6 +13,8 @@ import app.osprey.media.CaptureRead
 import app.osprey.media.FakeMediaMetadataReader
 import app.osprey.media.MediaMetadataReader
 import app.osprey.settings.InputMode
+import app.osprey.text.assertEquals
+import app.osprey.text.english
 import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -44,7 +46,7 @@ class ReorgUnreadableControllerTest {
         fs.failRead = { if (it == locked) IOException("gone") else null }
     }
 
-    private fun run(action: String) = history.runs().single { it.action == action }
+    private fun run(action: String) = history.runs().single { it.action.english() == action }
 
     @Test
     fun `a scan records each unreadable file as failed`() {
@@ -105,6 +107,6 @@ class ReorgUnreadableControllerTest {
         val retry = run("Reorg retry")
         assertEquals(RunState.Failed, retry.state)
         assertEquals(listOf(couldNotBeRead), retry.files)
-        assertTrue(retry.summary, retry.summary.endsWith("Reorg: 0 done, 1 failed"))
+        assertTrue(retry.summary.english(), retry.summary.english().endsWith("Reorg: 0 done, 1 failed"))
     }
 }

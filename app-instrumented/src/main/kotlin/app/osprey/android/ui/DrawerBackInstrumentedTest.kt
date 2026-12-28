@@ -18,6 +18,7 @@ import app.osprey.navigation.MENU_LABEL
 import app.osprey.navigation.SETTINGS_LABEL
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
+import app.osprey.text.Message
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -113,9 +114,9 @@ class DrawerBackInstrumentedTest {
 
     @Test
     fun backClosesTheMenuBeforeTheRunOpenedBehindIt() {
-        val id = history.begin("Rename", T0)
+        val id = history.begin(Message.Text("Rename"), T0)
         history.start(id, T0)
-        history.finish(id, RunState.Done, "Rename apply: 1 done", T0.plusSeconds(4))
+        history.finish(id, RunState.Done, Message.Text("Rename apply: 1 done"), T0.plusSeconds(4))
         val state = appState()
         state.toggleHistory()
         state.historyScreen.refresh()

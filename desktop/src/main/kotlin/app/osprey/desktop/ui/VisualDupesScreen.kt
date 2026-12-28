@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.osprey.actions.visual.VisualDupeMember
 import app.osprey.controllers.VisualDupeGroupUi
+import app.osprey.controllers.t
 import app.osprey.desktop.AppState
 import app.osprey.filesystem.FileHandle
 import app.osprey.theme.OspreyButton
@@ -37,7 +38,7 @@ fun VisualDupesScreen(state: AppState, yearDir: FileHandle) {
     Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
         Row {
             OspreyButton(onClick = { controller.onScan(yearDir, state.selectedYear) }, enabled = !controller.scanning) {
-                Text(if (controller.scanning) "Scanning..." else "Scan")
+                Text(if (controller.scanning) t("visual.scanning") else t("ui.scan"))
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -59,7 +60,7 @@ fun VisualDupesScreen(state: AppState, yearDir: FileHandle) {
             handle = member.handle,
             name = member.name,
             checked = group.keep[member.name] == true,
-            checkLabel = "Keep this one",
+            checkLabel = t("visual.keepThis"),
             onCheckedChange = { group.keep[member.name] = it },
             onClose = { preview = null },
         )

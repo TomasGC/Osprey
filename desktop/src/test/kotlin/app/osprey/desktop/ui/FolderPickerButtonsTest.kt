@@ -14,6 +14,7 @@ import app.osprey.desktop.testing.TimedTest
 import app.osprey.jobs.JobOutcome
 import app.osprey.jobs.JobQueue
 import app.osprey.navigation.SETTINGS_LABEL
+import app.osprey.text.Message
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.coroutines.CoroutineScope
@@ -116,7 +117,7 @@ class FolderPickerButtonsTest : TimedTest() {
     @Test
     fun `during a job neither button opens the picker`() = runComposeUiTest {
         openSettings()
-        jobs.enqueue("Probe") { JobOutcome("done") }
+        jobs.enqueue(Message.Text("Probe")) { JobOutcome("done") }
         waitForIdle()
 
         click("Change")
@@ -129,7 +130,7 @@ class FolderPickerButtonsTest : TimedTest() {
     fun `a job that starts while the picker is open makes its answer refused`() = runComposeUiTest {
         val state = openSettings()
         answer = second
-        whilePickerOpen = { jobs.enqueue("Probe") { JobOutcome("done") } }
+        whilePickerOpen = { jobs.enqueue(Message.Text("Probe")) { JobOutcome("done") } }
 
         click("Change")
 

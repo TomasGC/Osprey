@@ -13,6 +13,8 @@ import app.osprey.jobs.JobState
 import app.osprey.navigation.SETTINGS_LABEL
 import app.osprey.navigation.TRASH_LABEL
 import app.osprey.settings.SETTINGS_LOCKED_MESSAGE
+import app.osprey.text.Message
+import app.osprey.text.english
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CountDownLatch
@@ -90,12 +92,12 @@ class SettingsChangeEndToEndTest : TimedTest() {
     fun `during a job the saved settings stay, and the next launch opens the same folder`() = runComposeUiTest {
         val state = launch()
         openFromSidebar(SETTINGS_LABEL)
-        state.jobs.enqueue("Probe") {
+        state.jobs.enqueue(Message.Text("Probe")) {
             release.await(WAIT_MS, TimeUnit.MILLISECONDS)
             JobOutcome("done")
         }
         waitForIdle()
-        onNodeWithText(SETTINGS_LOCKED_MESSAGE).assertExists()
+        onNodeWithText(SETTINGS_LOCKED_MESSAGE.english()).assertExists()
 
         state.settingsState.chooseOutput(second)
 

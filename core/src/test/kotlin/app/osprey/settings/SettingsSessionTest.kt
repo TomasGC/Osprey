@@ -1,6 +1,7 @@
 package app.osprey.settings
 
 import app.osprey.text.Language
+import app.osprey.text.english
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -64,7 +65,7 @@ class SettingsSessionTest {
         val after = before.addInput(folder("Pictures/Trips"))
 
         assertEquals(before.settings, after.settings)
-        assertTrue(after.message.orEmpty().contains("Pictures"))
+        assertTrue(after.message?.english().orEmpty().contains("Pictures"))
     }
 
     @Test

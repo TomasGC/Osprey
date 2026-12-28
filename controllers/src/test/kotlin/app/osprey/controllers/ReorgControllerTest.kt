@@ -12,6 +12,9 @@ import app.osprey.media.FakeMediaMetadataReader
 import app.osprey.media.MediaMetadataReader
 import app.osprey.media.PixelBuffer
 import app.osprey.settings.InputMode
+import app.osprey.text.Message
+import app.osprey.text.assertEquals
+import app.osprey.text.english
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
@@ -105,7 +108,7 @@ class ReorgControllerTest {
         val year = fs.list(output).single { it.name == "2018" }.handle
         assertEquals(setOf("IMG_20180101_000000.jpg"), names(year))
         assertEquals(emptySet<String>(), names(camera))
-        assertTrue(controller.state.appliedSuffix.contains("APPLIED (1)"))
+        assertTrue(controller.state.appliedSuffix.english().contains("APPLIED (1)"))
         assertTrue(controller.state.lines.first().contains("APPLIED copied=0 moved=1"))
         assertFalse(controller.state.applyEnabled)
         assertFalse(controller.state.busy)
@@ -121,13 +124,13 @@ class ReorgControllerTest {
             val onRealQueue = controllerOn(jobs)
             onRealQueue.onScan(output)
             waitUntilIdle(jobs)
-            jobs.enqueue("Blocker") {
+            jobs.enqueue(Message.Text("Blocker")) {
                 gate.await(WAIT_SECONDS, TimeUnit.SECONDS)
                 JobOutcome("done")
             }
 
             onRealQueue.onApply(output)
-            jobs.stop(jobs.entries.value.single { it.name == "Reorg apply" }.id)
+            jobs.stop(jobs.entries.value.single { it.name.english() == "Reorg apply" }.id)
             gate.countDown()
             waitUntilIdle(jobs)
 
@@ -206,7 +209,7 @@ class ReorgControllerTest {
         assertEquals(setOf("IMG_20180101_000001.jpg"), namesAt("Trash", "2018", "Reorg"))
         assertEquals(emptySet<String>(), names(camera))
         assertEquals(setOf("IMG_20180101_000000.jpg"), namesAt("2018"))
-        assertTrue(controller.state.appliedSuffix.contains("APPLIED (1)"))
+        assertTrue(controller.state.appliedSuffix.english().contains("APPLIED (1)"))
         assertTrue(controller.state.lines.first().contains("trashed=1"))
         assertEquals(null, controller.review.view.value)
         assertFalse(controller.state.applyEnabled)

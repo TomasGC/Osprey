@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import app.osprey.actions.visual.VisualDupeMember
 import app.osprey.android.AndroidAppState
 import app.osprey.controllers.VisualDupeGroupUi
+import app.osprey.controllers.t
 import app.osprey.filesystem.FileHandle
 import app.osprey.theme.OspreyButton
 import app.osprey.theme.OspreyButtonColors
@@ -38,7 +39,7 @@ import app.osprey.theme.extraColors
 
 private const val DONE_ALPHA = 0.4f
 
-/** One group: index badge, burst badge or plain count, status, "Move unchecked", and the member grid. */
+/** One group: index badge, burst badge or plain count, status, Move unchecked, and the member grid. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VisualDupeGroupCard(
@@ -71,7 +72,7 @@ fun VisualDupeGroupCard(
                         name = member.name,
                         sizeBytes = member.sizeBytes,
                         checked = group.keep[member.name] == true,
-                        badge = "KEEP",
+                        badge = t("visual.keepBadge"),
                         onToggle = { group.keep[member.name] = group.keep[member.name] != true },
                         onOpen = { onPreview(member) },
                     )
@@ -91,7 +92,7 @@ private fun GroupHeader(state: AndroidAppState, yearDir: FileHandle, group: Visu
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                group.status,
+                t(group.status),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -100,7 +101,7 @@ private fun GroupHeader(state: AndroidAppState, yearDir: FileHandle, group: Visu
                 enabled = !group.moving && !group.done,
                 colors = OspreyButtonColors.reversible(),
             ) {
-                Text(if (group.moving) "Working..." else "Move unchecked")
+                Text(if (group.moving) t("ui.working") else t("visual.moveUnchecked"))
             }
         }
     }
@@ -112,7 +113,7 @@ private fun GroupBadge(group: VisualDupeGroupUi) {
         val keptCount = group.members.count { group.keep[it.name] == true }
         Surface(color = extraColors.burstBadge, shape = OspreyShapes.chip) {
             Text(
-                "BURST SET — KEEP ALL $keptCount",
+                t("visual.burst", keptCount),
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
@@ -121,7 +122,7 @@ private fun GroupBadge(group: VisualDupeGroupUi) {
         }
     } else {
         Text(
-            "${group.members.size} near-identical",
+            t("visual.nearIdentical", group.members.size),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

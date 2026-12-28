@@ -23,6 +23,7 @@ import app.osprey.filesystem.FileHandle
 import app.osprey.filesystem.FileSystemRepository
 import app.osprey.history.RunOrigin
 import app.osprey.jobs.JobQueue
+import app.osprey.text.Message
 
 /**
  * The Trash screen (#41): what the Trash holds by year and action, the files ticked across its tabs, and
@@ -52,7 +53,7 @@ class TrashController(
     var action by mutableStateOf<TrashAction?>(null)
 
     /** The question to answer before deleting, or null when none is pending; set it to null to dismiss. */
-    var confirmation by mutableStateOf<String?>(null)
+    var confirmation by mutableStateOf<Message?>(null)
 
     private var waiting by mutableStateOf(emptyList<RestoreConflict>())
     private var waitingLibrary by mutableStateOf("")
@@ -124,7 +125,7 @@ class TrashController(
         val selected = selection.entriesIn(contents)
         if (selected.isEmpty() || !state.claim()) return
         jobs.enqueue(
-            "Trash delete",
+            Message.of("job.trash.delete"),
             onDone = { state.busy = false; onChanged() },
             origin = RunOrigin("trash-delete", library()),
         ) { control ->
@@ -140,7 +141,7 @@ class TrashController(
         if (selected.isEmpty() || !state.claim()) return
         val from = library()
         jobs.enqueue(
-            "Trash restore",
+            Message.of("job.trash.restore"),
             onDone = { state.busy = false; onChanged() },
             origin = RunOrigin("trash-restore", from),
         ) { control ->
@@ -173,7 +174,7 @@ class TrashController(
         if (settled.isEmpty() || !state.claim()) return
         waiting = emptyList()
         jobs.enqueue(
-            "Trash restore conflicts",
+            Message.of("job.trash.conflicts"),
             onDone = { state.busy = false; onChanged() },
             origin = RunOrigin("trash-conflicts", library()),
         ) { control ->

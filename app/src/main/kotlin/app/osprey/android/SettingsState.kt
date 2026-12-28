@@ -2,6 +2,7 @@ package app.osprey.android
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import app.osprey.text.Message
 import androidx.compose.runtime.setValue
 import app.osprey.settings.FolderSetting
 import app.osprey.settings.InputMode
@@ -33,7 +34,7 @@ class SettingsState(
     var showing by mutableStateOf(false)
 
     val settings: MediaSettings get() = session.settings
-    val message: String? get() = session.message
+    val message: Message? get() = session.message
 
     /** The language of the app: the saved one, or the system's until the first run has saved it. */
     val language: Language get() = settings.language ?: systemLanguage

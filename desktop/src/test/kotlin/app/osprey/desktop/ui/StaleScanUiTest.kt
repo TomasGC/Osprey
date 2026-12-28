@@ -18,6 +18,8 @@ import app.osprey.desktop.testing.TimedTest
 import app.osprey.jobs.JobOutcome
 import app.osprey.jobs.JobState
 import app.osprey.settings.YEAR_LOCKED_MESSAGE
+import app.osprey.text.Message
+import app.osprey.text.english
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CountDownLatch
@@ -100,12 +102,12 @@ class StaleScanUiTest : TimedTest() {
         setContent { OspreyApp(state) }
         val free = onNodeWithText("Dedupe").fetchSemanticsNode().positionInRoot
 
-        state.jobs.enqueue("Probe") {
+        state.jobs.enqueue(Message.Text("Probe")) {
             release.await(WAIT_MS, TimeUnit.MILLISECONDS)
             JobOutcome("done")
         }
         waitForIdle()
-        onNodeWithText(YEAR_LOCKED_MESSAGE).assertExists()
+        onNodeWithText(YEAR_LOCKED_MESSAGE.english()).assertExists()
         val locked = onNodeWithText("Dedupe").fetchSemanticsNode().positionInRoot
 
         assertEquals(free, locked)
@@ -116,16 +118,16 @@ class StaleScanUiTest : TimedTest() {
         val state = launch()
         setContent { OspreyApp(state) }
         onNodeWithText("2020").assertIsEnabled()
-        onNodeWithText(YEAR_LOCKED_MESSAGE).assertDoesNotExist()
+        onNodeWithText(YEAR_LOCKED_MESSAGE.english()).assertDoesNotExist()
 
-        state.jobs.enqueue("Probe") {
+        state.jobs.enqueue(Message.Text("Probe")) {
             release.await(WAIT_MS, TimeUnit.MILLISECONDS)
             JobOutcome("done")
         }
         waitForIdle()
 
         onNodeWithText("2020").assertIsNotEnabled()
-        onNodeWithText(YEAR_LOCKED_MESSAGE).assertExists()
+        onNodeWithText(YEAR_LOCKED_MESSAGE.english()).assertExists()
 
         release.countDown()
         runBlocking {
@@ -136,6 +138,6 @@ class StaleScanUiTest : TimedTest() {
         waitForIdle()
 
         onNodeWithText("2020").assertIsEnabled()
-        onNodeWithText(YEAR_LOCKED_MESSAGE).assertDoesNotExist()
+        onNodeWithText(YEAR_LOCKED_MESSAGE.english()).assertDoesNotExist()
     }
 }

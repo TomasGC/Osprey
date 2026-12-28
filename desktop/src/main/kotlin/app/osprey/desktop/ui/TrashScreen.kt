@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.osprey.actions.trash.TrashEntry
 import app.osprey.controllers.TrashController
+import app.osprey.controllers.t
 import app.osprey.desktop.AppState
 import app.osprey.filesystem.FileHandle
 import app.osprey.theme.OspreyButton
@@ -52,7 +53,7 @@ fun TrashScreen(state: AppState, root: FileHandle) {
         TrashHeader(controller, onDelete = controller::requestDelete) { controller.restore(root) }
         Spacer(Modifier.height(12.dp))
         if (controller.contents.entries.isEmpty()) {
-            Text("The Trash is empty.")
+            Text(t("trash.empty"))
         } else {
             TrashTabs(controller)
             Spacer(Modifier.height(10.dp))
@@ -75,7 +76,7 @@ fun TrashScreen(state: AppState, root: FileHandle) {
             handle = entry.handle,
             name = entry.name,
             checked = entry in controller.selection,
-            checkLabel = "Select",
+            checkLabel = t("ui.select"),
             onCheckedChange = { controller.toggle(entry) },
             onClose = { preview = null },
         )
@@ -87,13 +88,13 @@ private fun TrashHeader(controller: TrashController, onDelete: () -> Unit, onRes
     val selected = controller.selection.labels.size
     val idle = !controller.state.busy
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Trash", style = MaterialTheme.typography.headlineSmall)
+        Text(t("ui.trash"), style = MaterialTheme.typography.headlineSmall)
         Spacer(Modifier.weight(1f))
         Text(
-            if (selected == 0) "Nothing selected" else "$selected selected",
+            if (selected == 0) t("trash.nothingSelected") else t("trash.selected", selected),
             style = MaterialTheme.typography.bodyMedium,
         )
-        OspreyButton(onClick = onRestore, enabled = selected > 0 && idle) { Text("Restore") }
+        OspreyButton(onClick = onRestore, enabled = selected > 0 && idle) { Text(t("ui.restore")) }
         OspreyButton(
             onClick = onDelete,
             enabled = selected > 0 && idle,
@@ -101,7 +102,7 @@ private fun TrashHeader(controller: TrashController, onDelete: () -> Unit, onRes
         ) {
             Icon(OspreyIcons.trash, contentDescription = null)
             Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text("Delete")
+            Text(t("ui.delete"))
         }
     }
 }
@@ -144,7 +145,7 @@ private fun TrashTabs(controller: TrashController) {
         modifier = Modifier.padding(top = 6.dp).focusRing(OspreyShapes.chip).clickable(onClick = controller::toggleTab),
     ) {
         OspreyCheckbox(checked = controller.tabFullySelected, onCheckedChange = { controller.toggleTab() })
-        Text("Select all in this tab")
+        Text(t("trash.selectAll"))
     }
 }
 

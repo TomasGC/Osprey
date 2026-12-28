@@ -1,6 +1,8 @@
 package app.osprey.media
 
-/** A HEIC that cannot be turned, with the reason to tell the user. Thrown deep, answered once in [HeicTurn]. */
-internal class HeicRefusal(val reason: String) : RuntimeException(reason)
+import app.osprey.text.Message
 
-internal fun refuseHeic(reason: String): Nothing = throw HeicRefusal(reason)
+/** A HEIC that cannot be turned, with the reason to tell the user. Thrown deep, answered once in [HeicTurn]. */
+internal class HeicRefusal(val reason: Message) : RuntimeException(reason.toString())
+
+internal fun refuseHeic(reason: Message): Nothing = throw HeicRefusal(reason)

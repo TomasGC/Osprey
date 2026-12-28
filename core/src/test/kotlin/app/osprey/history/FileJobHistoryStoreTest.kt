@@ -1,5 +1,6 @@
 package app.osprey.history
 
+import app.osprey.text.Message
 import java.io.File
 import java.time.Duration
 import java.time.Instant
@@ -26,23 +27,25 @@ class FileJobHistoryStoreTest {
     private fun names() = dir.list().orEmpty().sorted()
 
     private fun ended(store: JobHistoryStore, action: String): Long =
-        store.begin(action, at(1)).also { store.finish(it, RunState.Done, "$action done", at(2)) }
+        store.begin(Message.Text(action), at(1)).also { store.finish(it, RunState.Done, Message.Text("$action done"),
+            at(2)) }
 
     private fun fullRun(store: JobHistoryStore): Long {
-        val id = store.begin("Reorg", at(1000))
+        val id = store.begin(Message.Text("Reorg"), at(1000))
         store.start(id, at(2000))
         store.appendLog(id, "one")
         store.appendFile(id, FileRecord("/a.jpg", FileResult.Done, "moved"))
-        store.finish(id, RunState.Failed, "1 failed", at(3000))
+        store.finish(id, RunState.Failed, Message.Text("1 failed"), at(3000))
         return id
     }
 
     @Test
     fun `the origin of a run is written to its file and read back at the next launch`() {
         val origin = RunOrigin("dates", "D:/Photos", "2021", retryOf = 7)
-        val id = store().begin("Dates apply", at(1000), origin)
+        val id = store().begin(Message.Text("Dates apply"), at(1000), origin)
 
-        assertEquals(listOf(RunLines.encode(RunLine.Header(id, "Dates apply", at(1000), origin))), file(id).readLines())
+        assertEquals(listOf(RunLines.encode(RunLine.Header(id, Message.Text("Dates apply"), at(1000), origin))),
+            file(id).readLines())
         assertEquals(origin, store().runs().single().origin)
     }
 
@@ -50,13 +53,13 @@ class FileJobHistoryStoreTest {
     fun `a run is written to its own file as it happens`() {
         val store = store()
 
-        val id = store.begin("Reorg", at(1000))
-        assertEquals(listOf(RunLines.encode(RunLine.Header(id, "Reorg", at(1000)))), file(id).readLines())
+        val id = store.begin(Message.Text("Reorg"), at(1000))
+        assertEquals(listOf(RunLines.encode(RunLine.Header(id, Message.Text("Reorg"), at(1000)))), file(id).readLines())
         store.start(id, at(2000))
         store.appendLog(id, "one")
         store.appendFile(id, FileRecord("/a.jpg", FileResult.Done, "moved"))
         assertEquals(4, file(id).readLines().size)
-        store.finish(id, RunState.Failed, "1 failed", at(3000))
+        store.finish(id, RunState.Failed, Message.Text("1 failed"), at(3000))
 
         assertEquals(store.runs().single(), RunLines.replay(file(id).readLines()))
         assertEquals(listOf("1.jsonl"), names())
@@ -77,7 +80,7 @@ class FileJobHistoryStoreTest {
         ended(first, "A")
         ended(first, "B")
 
-        assertEquals(3L, store().begin("C", at(5)))
+        assertEquals(3L, store().begin(Message.Text("C"), at(5)))
     }
 
     @Test
@@ -87,7 +90,7 @@ class FileJobHistoryStoreTest {
         ended(store, "B")
         store.remove(store.runs().map { it.id }.toSet())
 
-        assertEquals(3L, store.begin("C", at(5)))
+        assertEquals(3L, store.begin(Message.Text("C"), at(5)))
     }
 
     @Test
@@ -97,13 +100,13 @@ class FileJobHistoryStoreTest {
         ended(first, "B")
         first.remove(first.runs().map { it.id }.toSet())
 
-        assertEquals(1L, store().begin("C", at(5)))
+        assertEquals(1L, store().begin(Message.Text("C"), at(5)))
     }
 
     @Test
     fun `a line cut by a crash is ignored and what came before is kept`() {
         val first = store()
-        val id = first.begin("A", at(1))
+        val id = first.begin(Message.Text("A"), at(1))
         first.start(id, at(2))
         first.appendLog(id, "kept")
         file(id).appendText("""{"t":"log","li""")
@@ -117,7 +120,7 @@ class FileJobHistoryStoreTest {
     @Test
     fun `a line written after a cut one is not glued to it`() {
         val first = store()
-        val id = first.begin("A", at(1))
+        val id = first.begin(Message.Text("A"), at(1))
         first.start(id, at(2))
         file(id).appendText("""{"t":"log","li""")
 
@@ -131,8 +134,8 @@ class FileJobHistoryStoreTest {
     @Test
     fun `a run still active at start is marked interrupted, in memory and in its file`() {
         val first = store()
-        val waiting = first.begin("Waiting", at(1))
-        val running = first.begin("Running", at(1))
+        val waiting = first.begin(Message.Text("Waiting"), at(1))
+        val running = first.begin(Message.Text("Running"), at(1))
         first.start(running, at(2))
         val done = ended(first, "Done")
 
@@ -163,7 +166,7 @@ class FileJobHistoryStoreTest {
         val store = store()
         val old = ended(store, "Old")
         val kept = ended(store, "Kept")
-        val active = store.begin("Waiting", at(3))
+        val active = store.begin(Message.Text("Waiting"), at(3))
 
         store.remove(setOf(old, active))
 
@@ -176,7 +179,7 @@ class FileJobHistoryStoreTest {
     fun `remove with every run named deletes every ended file and keeps an active one`() {
         val store = store()
         ended(store, "Old")
-        val active = store.begin("Waiting", at(3))
+        val active = store.begin(Message.Text("Waiting"), at(3))
 
         store.remove(store.runs().map { it.id }.toSet())
 
@@ -206,8 +209,8 @@ class FileJobHistoryStoreTest {
         dir.mkdirs()
         (1L..6L).forEach {
             file(it).writeText(
-                RunLines.encode(RunLine.Header(it, "R$it", at(it))) + "\n" +
-                    RunLines.encode(RunLine.Ended(RunState.Done, "ok", at(it + 1))) + "\n",
+                RunLines.encode(RunLine.Header(it, Message.Text("R$it"), at(it))) + "\n" +
+                    RunLines.encode(RunLine.Ended(RunState.Done, Message.Text("ok"), at(it + 1))) + "\n",
             )
         }
 
@@ -216,7 +219,7 @@ class FileJobHistoryStoreTest {
         assertEquals(listOf(6L, 5L, 4L), store.runs().map { it.id })
         assertFalse(file(1).exists() || file(2).exists() || file(3).exists())
         assertTrue(file(4).exists())
-        assertEquals(7L, store.begin("New", at(99)))
+        assertEquals(7L, store.begin(Message.Text("New"), at(99)))
     }
 
     @Test
@@ -227,8 +230,8 @@ class FileJobHistoryStoreTest {
                 RunLines.encode(RunLine.Filed(FileRecord("f$it", FileResult.Done))) + "\n"
             }
             file(id).writeText(
-                RunLines.encode(RunLine.Header(id, "R$id", at(id))) + "\n" + filed +
-                    RunLines.encode(RunLine.Ended(RunState.Done, "ok", at(id + 1))) + "\n",
+                RunLines.encode(RunLine.Header(id, Message.Text("R$id"), at(id))) + "\n" + filed +
+                    RunLines.encode(RunLine.Ended(RunState.Done, Message.Text("ok"), at(id + 1))) + "\n",
             )
         }
 
@@ -243,9 +246,9 @@ class FileJobHistoryStoreTest {
         val store = FileJobHistoryStore(dir, at(10), maxFileRecords = 25)
 
         repeat(4) {
-            val id = store.begin("R$it", at(1))
+            val id = store.begin(Message.Text("R$it"), at(1))
             repeat(10) { n -> store.appendFile(id, FileRecord("f$n", FileResult.Done)) }
-            store.finish(id, RunState.Done, "ok", at(2))
+            store.finish(id, RunState.Done, Message.Text("ok"), at(2))
         }
 
         assertEquals(listOf(4L, 3L, 2L), store.runs().map { it.id })
@@ -257,7 +260,7 @@ class FileJobHistoryStoreTest {
     fun `two files with the same run id show one run`() {
         dir.mkdirs()
         listOf("a.jsonl", "b.jsonl").forEach {
-            File(dir, it).writeText(RunLines.encode(RunLine.Header(5, "R5", at(1))) + "\n")
+            File(dir, it).writeText(RunLines.encode(RunLine.Header(5, Message.Text("R5"), at(1))) + "\n")
         }
 
         assertEquals(listOf(5L), store().runs().map { it.id })
@@ -281,7 +284,7 @@ class FileJobHistoryStoreTest {
         file(1).mkdirs()
         val store = store()
 
-        val id = store.begin("A", at(1))
+        val id = store.begin(Message.Text("A"), at(1))
         store.appendLog(id, "x")
 
         assertEquals(1L, id)
@@ -295,7 +298,7 @@ class FileJobHistoryStoreTest {
         store.start(99, at(1))
         store.appendLog(99, "x")
         store.appendFile(99, FileRecord("p", FileResult.Done))
-        store.finish(99, RunState.Done, "x", at(1))
+        store.finish(99, RunState.Done, Message.Text("x"), at(1))
 
         assertTrue(names().isEmpty())
         assertTrue(store.runs().isEmpty())
@@ -305,7 +308,7 @@ class FileJobHistoryStoreTest {
     @Test
     fun `a file that is not a run file is not read`() {
         dir.mkdirs()
-        File(dir, "old.txt").writeText(RunLines.encode(RunLine.Header(7, "Old", at(1))) + "\n")
+        File(dir, "old.txt").writeText(RunLines.encode(RunLine.Header(7, Message.Text("Old"), at(1))) + "\n")
 
         assertTrue(store().runs().isEmpty())
     }
@@ -313,7 +316,7 @@ class FileJobHistoryStoreTest {
     @Test
     fun `a cut line is closed once, not before every later line`() {
         val first = store()
-        val id = first.begin("A", at(1))
+        val id = first.begin(Message.Text("A"), at(1))
         first.start(id, at(2))
         file(id).appendText("""{"t":"log","li""")
         val second = store()
@@ -329,7 +332,8 @@ class FileJobHistoryStoreTest {
     @Test
     fun `interrupted runs keep their files, since nothing is dropped after the start`() {
         dir.mkdirs()
-        (1L..11L).forEach { file(it).writeText(RunLines.encode(RunLine.Header(it, "R$it", at(it))) + "\n") }
+        (1L..11L).forEach { file(it).writeText(RunLines.encode(RunLine.Header(it, Message.Text("R$it"),
+            at(it))) + "\n") }
         val store = store()
         assertEquals(11, store.runs().size)
 
@@ -344,7 +348,7 @@ class FileJobHistoryStoreTest {
         val store = store()
         val before = store.revision.value
 
-        val id = store.begin("A", at(1))
+        val id = store.begin(Message.Text("A"), at(1))
         val afterBegin = store.revision.value
         store.appendLog(id, "x")
 

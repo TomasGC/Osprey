@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import app.osprey.controllers.t
 import app.osprey.filesystem.FileHandle
 import app.osprey.media.MediaMetadataReader
 import app.osprey.media.PhotoSize
@@ -214,6 +215,9 @@ private fun ViewerControls(
     name: String,
     onClose: () -> Unit,
 ) {
+    val rotateLeftLabel = t("preview.rotateLeft")
+    val rotateRightLabel = t("preview.rotateRight")
+    val saveTurnLabel = t("preview.saveTurn")
     Column(
         modifier = modifier.padding(horizontal = 12.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -222,20 +226,20 @@ private fun ViewerControls(
             OspreyButton(
                 onClick = { onTurn(-1) },
                 contentPadding = PaddingValues(horizontal = 14.dp),
-                modifier = Modifier.semantics { contentDescription = "Rotate left" },
+                modifier = Modifier.semantics { contentDescription = rotateLeftLabel },
             ) { Icon(OspreyIcons.rotateLeft, contentDescription = null) }
             Spacer(Modifier.width(8.dp))
             OspreyButton(
                 onClick = { onTurn(1) },
                 contentPadding = PaddingValues(horizontal = 14.dp),
-                modifier = Modifier.semantics { contentDescription = "Rotate right" },
+                modifier = Modifier.semantics { contentDescription = rotateRightLabel },
             ) { Icon(OspreyIcons.rotateRight, contentDescription = null) }
             Spacer(Modifier.width(12.dp))
             Text("${(zoom * PERCENT).roundToInt()}%", color = extraColors.onMedia)
             Spacer(Modifier.weight(1f))
-            OspreyButton(onClick = onClose) { Text("Close") }
+            OspreyButton(onClick = onClose) { Text(t("ui.close")) }
         }
-        save.note?.let { Text(it, color = extraColors.onMedia) }
+        save.note?.let { Text(t(it), color = extraColors.onMedia) }
         FlowRow(modifier = Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OspreyCheckbox(checked = checked, onCheckedChange = onCheckedChange)
@@ -250,8 +254,8 @@ private fun ViewerControls(
                 onClick = save.onSave,
                 enabled = save.canSave,
                 contentPadding = PaddingValues(horizontal = 14.dp),
-                modifier = Modifier.semantics { contentDescription = "Save turn" },
-            ) { Text("Save turn") }
+                modifier = Modifier.semantics { contentDescription = saveTurnLabel },
+            ) { Text(t("preview.saveTurn")) }
         }
         Text(name, color = extraColors.mutedOnMedia, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -267,7 +271,7 @@ private fun SavingIndicator() {
             color = extraColors.onMedia,
         )
         Spacer(Modifier.width(6.dp))
-        Text(ViewTurns.SAVING, color = extraColors.onMedia)
+        Text(t("turn.saving"), color = extraColors.onMedia)
     }
 }
 

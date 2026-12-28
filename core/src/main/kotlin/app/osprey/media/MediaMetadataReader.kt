@@ -26,7 +26,7 @@ interface MediaMetadataReader {
      */
     fun decodeFrame(entry: FileHandle, maxSide: Int? = null): PixelBuffer?
 
-    /** What this reader needs to decode and cannot find, said in a few words (#87); null when nothing is missing. */
+    /** The name of what this reader needs to decode and cannot find (#87); null when nothing is missing. */
     fun missingTool(): String? = null
 
     /** Whether how to turn the photo at [entry] upright could not be read, so it may be shown sideways (#206). */

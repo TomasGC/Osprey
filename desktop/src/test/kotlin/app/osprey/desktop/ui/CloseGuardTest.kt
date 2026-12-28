@@ -8,6 +8,7 @@ import app.osprey.desktop.testing.TimedTest
 import app.osprey.jobs.JobOutcome
 import app.osprey.jobs.JobQueue
 import app.osprey.jobs.JobState
+import app.osprey.text.Message
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -39,7 +40,7 @@ class CloseGuardTest : TimedTest() {
     }
 
     /** A running apply that ends after the file it is on once it is asked to stop, or when [release] opens. */
-    private fun stoppableJob(release: CountDownLatch) = jobs.enqueue("Reorg apply") { control ->
+    private fun stoppableJob(release: CountDownLatch) = jobs.enqueue(Message.Text("Reorg apply")) { control ->
         var released = false
         while (!control.shouldStop() && !released) {
             released = release.await(POLL_MS, TimeUnit.MILLISECONDS)
@@ -48,7 +49,7 @@ class CloseGuardTest : TimedTest() {
     }
 
     /** A running apply busy on one long file: it ignores a stop until [release] opens. */
-    private fun busyJob(release: CountDownLatch) = jobs.enqueue("Reorg apply") {
+    private fun busyJob(release: CountDownLatch) = jobs.enqueue(Message.Text("Reorg apply")) {
         assertTrue(release.await(WAIT_MS, TimeUnit.MILLISECONDS))
         JobOutcome("Reorg apply: done")
     }
@@ -120,7 +121,7 @@ class CloseGuardTest : TimedTest() {
     fun `stop and quit removes the jobs that were still waiting`() = runComposeUiTest {
         val release = CountDownLatch(1)
         stoppableJob(release)
-        val waiting = jobs.enqueue("Trash delete") { JobOutcome("never runs") }
+        val waiting = jobs.enqueue(Message.Text("Trash delete")) { JobOutcome("never runs") }
         showGuard()
 
         onNodeWithText("Stop and quit").performClick()

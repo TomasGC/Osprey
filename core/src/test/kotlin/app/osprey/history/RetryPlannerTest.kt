@@ -1,5 +1,7 @@
 package app.osprey.history
 
+import app.osprey.text.Message
+import app.osprey.text.assertEquals
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,7 +19,7 @@ private fun run(
     origin: RunOrigin? = RunOrigin("dedupe", LIBRARY, "2021"),
     files: List<FileRecord> = listOf(file("2021/a.jpg", FileResult.Failed)),
     id: Long = 7,
-) = RunRecord(id, "Dedupe apply", state, queuedAt = T0, endedAt = T0, files = files, origin = origin)
+) = RunRecord(id, Message.Text("Dedupe apply"), state, queuedAt = T0, endedAt = T0, files = files, origin = origin)
 
 class RetryPlannerTest {
 
@@ -112,7 +114,7 @@ class RetryPlannerTest {
     fun `the summary of a retry says which run it retries`() {
         assertEquals(
             "Retry of run #7: Dedupe: 2 done, 0 failed",
-            RetryPlanner.retrySummary(run(), "Dedupe: 2 done, 0 failed"),
+            RetryPlanner.retrySummary(run(), Message.Text("Dedupe: 2 done, 0 failed")),
         )
     }
 

@@ -170,7 +170,7 @@ class DesktopMediaMetadataReaderTest : TimedTest() {
         for (absent in listOf("ffmpeg", "ffprobe")) {
             val reader = DesktopMediaMetadataReader(starts = { it != absent })
 
-            assertEquals(absent, "ffmpeg or ffprobe not found", reader.missingTool())
+            assertEquals(absent, "ffmpeg or ffprobe", reader.missingTool())
         }
     }
 

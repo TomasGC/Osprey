@@ -3,6 +3,7 @@ package app.osprey.controllers
 import app.osprey.filesystem.FileHandle
 import app.osprey.history.RetryPlanner
 import app.osprey.history.RunRecord
+import app.osprey.text.Message
 
 /**
  * The scope a run is compared with to decide whether it can be retried (#83): the year selected now for a run that
@@ -11,7 +12,7 @@ import app.osprey.history.RunRecord
 private fun RetryTargets.retryScope(run: RunRecord): String? = run.origin?.scope?.let { selectedYear }
 
 /** The question to ask before retrying [run], or null when none is needed: a Trash delete is irreversible. */
-fun RetryTargets.retryQuestion(run: RunRecord): String? =
+fun RetryTargets.retryQuestion(run: RunRecord): Message? =
     libraryHandle()?.let { trashRetry.question(it, run) }
 
 /** True when the History page of [run] offers Retry failed: the library and year it ran on are the ones selected. */

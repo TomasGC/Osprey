@@ -1,5 +1,6 @@
 package app.osprey.history
 
+import app.osprey.text.Message
 import java.io.File
 import java.time.Duration
 import java.time.Instant
@@ -20,10 +21,10 @@ class OpenHistoryTest {
     @Test
     fun `a run an earlier launch left unfinished is closed as interrupted`() {
         val earlier = FileJobHistoryStore(dir)
-        val running = earlier.begin("Reorg", Instant.ofEpochMilli(1))
+        val running = earlier.begin(Message.Text("Reorg"), Instant.ofEpochMilli(1))
         earlier.start(running, Instant.ofEpochMilli(2))
-        val done = earlier.begin("Dates", Instant.ofEpochMilli(3))
-        earlier.finish(done, RunState.Done, "ok", Instant.ofEpochMilli(4))
+        val done = earlier.begin(Message.Text("Dates"), Instant.ofEpochMilli(3))
+        earlier.finish(done, RunState.Done, Message.Text("ok"), Instant.ofEpochMilli(4))
 
         val history = openHistory(dir, Instant.ofEpochMilli(9))
 
@@ -38,8 +39,8 @@ class OpenHistoryTest {
     fun `runs that ended a day before the launch are removed, the newest three stay`() {
         val earlier = FileJobHistoryStore(dir, Instant.ofEpochMilli(0))
         repeat(5) {
-            val id = earlier.begin("R$it", Instant.ofEpochMilli(1))
-            earlier.finish(id, RunState.Done, "ok", Instant.ofEpochMilli(2))
+            val id = earlier.begin(Message.Text("R$it"), Instant.ofEpochMilli(1))
+            earlier.finish(id, RunState.Done, Message.Text("ok"), Instant.ofEpochMilli(2))
         }
 
         val history = openHistory(dir, Instant.ofEpochMilli(0).plus(Duration.ofHours(25)))

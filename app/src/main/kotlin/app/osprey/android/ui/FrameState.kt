@@ -1,5 +1,6 @@
 package app.osprey.android.ui
 
+import app.osprey.controllers.t
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,8 +26,6 @@ sealed interface FrameState {
     data object Unavailable : FrameState
 }
 
-const val PREVIEW_UNAVAILABLE = "Preview unavailable"
-
 /**
  * Decodes with [decode] off the UI thread whenever [handle] or its [revision] (a saved turn, #61) changes: Loading,
  * then the picture or Unavailable.
@@ -44,5 +43,6 @@ fun rememberFrameState(handle: FileHandle, revision: Int, decode: () -> PixelBuf
 /** Said where a picture would be when the photo cannot be decoded (a damaged file, a format this phone lacks). */
 @Composable
 fun PreviewUnavailable(color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
-    Text(PREVIEW_UNAVAILABLE, color = color, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+    Text(t("preview.unavailable"), color = color, style = MaterialTheme.typography.labelMedium,
+        textAlign = TextAlign.Center)
 }

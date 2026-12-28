@@ -18,6 +18,7 @@ import app.osprey.history.RunRecorder
 import app.osprey.history.RunState
 import app.osprey.jobs.JobQueue
 import app.osprey.media.FakeMediaMetadataReader
+import app.osprey.text.Message
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
@@ -73,7 +74,7 @@ class SettingsLockEveryJobIntegrationMockTest : TimedTest() {
 
     private fun run(kind: String) = RunRecord(
         id = 1,
-        action = kind,
+        action = Message.Text(kind),
         state = RunState.Failed,
         queuedAt = Instant.EPOCH,
         files = listOf(FileRecord("gone.jpg", FileResult.Failed, "locked")),

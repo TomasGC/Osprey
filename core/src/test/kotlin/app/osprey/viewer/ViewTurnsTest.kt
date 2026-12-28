@@ -3,6 +3,8 @@ package app.osprey.viewer
 import app.osprey.filesystem.FakeFileSystemRepository
 import app.osprey.filesystem.FileHandle
 import app.osprey.history.FileState
+import app.osprey.text.Message
+import app.osprey.text.assertEquals
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -93,7 +95,7 @@ class ViewTurnsTest {
 
     @Test
     fun `a save that comes with a note counts as saved and returns the note`() {
-        val note = TurnSaveResult.SavedWithNote("look here")
+        val note = TurnSaveResult.SavedWithNote(Message.Text("look here"))
         val noting = ViewTurns(Saver(note)::save)
         noting.turn(photo, 1)
 
@@ -170,7 +172,7 @@ class ViewTurnsTest {
     @Test
     fun `a save that fails after leaving drops the turn and keeps what it said`() {
         saving.turn(photo, 1)
-        saver.result = TurnSaveResult.Failed("busy")
+        saver.result = TurnSaveResult.Failed(Message.Text("busy"))
         saver.during = { saving.leave(photo) }
 
         saving.save(photo, "a.jpg")
@@ -182,7 +184,7 @@ class ViewTurnsTest {
     @Test
     fun `turning again while the save runs means the photo was not left`() {
         saving.turn(photo, 1)
-        saver.result = TurnSaveResult.Failed("busy")
+        saver.result = TurnSaveResult.Failed(Message.Text("busy"))
         saver.during = {
             saving.leave(photo)
             saving.turn(photo, 1)
@@ -206,7 +208,8 @@ class ViewTurnsTest {
 
     @Test
     fun `a refused or failed save keeps the turn and the revision`() {
-        for (result in listOf(TurnSaveResult.Refused("no"), TurnSaveResult.Failed("busy"))) {
+        for (result in listOf(TurnSaveResult.Refused(Message.Text("no")),
+            TurnSaveResult.Failed(Message.Text("busy")))) {
             saver.result = result
             saving.turn(photo, 1)
 
@@ -250,7 +253,8 @@ class ViewTurnsTest {
 
     @Test
     fun `a refused or failed save stops being a save in flight`() {
-        for (result in listOf(TurnSaveResult.Refused("no"), TurnSaveResult.Failed("busy"))) {
+        for (result in listOf(TurnSaveResult.Refused(Message.Text("no")),
+            TurnSaveResult.Failed(Message.Text("busy")))) {
             saver.result = result
             saving.turn(photo, 1)
 
@@ -297,7 +301,7 @@ class ViewTurnsTest {
 
         val result = saving.save(photo, "a.jpg")
 
-        assertEquals(TurnSaveResult.Failed("disk gone"), result)
+        assertEquals(TurnSaveResult.Failed(Message.Text("disk gone")), result)
         assertTrue(saving.savingNow.value.isEmpty())
         assertEquals(1, saving.turnsOf(photo))
         assertEquals(0, saving.revisionOf(photo))
@@ -308,12 +312,12 @@ class ViewTurnsTest {
         saving.turn(photo, 1)
         saver.during = { throw IllegalStateException() }
 
-        assertEquals(TurnSaveResult.Failed("IllegalStateException"), saving.save(photo, "a.jpg"))
+        assertEquals(TurnSaveResult.Failed(Message.Text("IllegalStateException")), saving.save(photo, "a.jpg"))
     }
 
     @Test
     fun `what a failed save said is kept for that photo`() {
-        saver.result = TurnSaveResult.Failed("busy")
+        saver.result = TurnSaveResult.Failed(Message.Text("busy"))
         saving.turn(photo, 1)
 
         saving.save(photo, "a.jpg")
@@ -333,10 +337,10 @@ class ViewTurnsTest {
 
     @Test
     fun `a refusal and the note of a good save are kept too`() {
-        saver.result = TurnSaveResult.Refused("no")
+        saver.result = TurnSaveResult.Refused(Message.Text("no"))
         saving.turn(photo, 1)
         saving.save(photo, "a.jpg")
-        saver.result = TurnSaveResult.SavedWithNote("look here")
+        saver.result = TurnSaveResult.SavedWithNote(Message.Text("look here"))
         saving.turn(other, 1)
         saving.save(other, "b.heic")
 
@@ -347,7 +351,7 @@ class ViewTurnsTest {
     fun `one failed photo does not stop the others and each keeps its own message`() {
         saving.turn(photo, 1)
         saving.turn(other, 1)
-        saver.result = TurnSaveResult.Failed("busy")
+        saver.result = TurnSaveResult.Failed(Message.Text("busy"))
         saving.save(photo, "a.jpg")
         saver.result = TurnSaveResult.Saved
         saving.save(other, "b.jpg")
@@ -360,9 +364,9 @@ class ViewTurnsTest {
     @Test
     fun `a later failure replaces the earlier message of the same photo`() {
         saving.turn(photo, 1)
-        saver.result = TurnSaveResult.Failed("busy")
+        saver.result = TurnSaveResult.Failed(Message.Text("busy"))
         saving.save(photo, "a.jpg")
-        saver.result = TurnSaveResult.Failed("full")
+        saver.result = TurnSaveResult.Failed(Message.Text("full"))
         saving.save(photo, "a.jpg")
 
         assertEquals(mapOf(photo to "Could not save the turn: full"), saving.saveMessages.value)
@@ -371,7 +375,7 @@ class ViewTurnsTest {
     @Test
     fun `a save that works clears the photo's message`() {
         saving.turn(photo, 1)
-        saver.result = TurnSaveResult.Failed("busy")
+        saver.result = TurnSaveResult.Failed(Message.Text("busy"))
         saving.save(photo, "a.jpg")
         saver.result = TurnSaveResult.Saved
         saving.save(photo, "a.jpg")
@@ -381,7 +385,7 @@ class ViewTurnsTest {
 
     @Test
     fun `turning a photo again clears its message and leaves the others`() {
-        saver.result = TurnSaveResult.Failed("busy")
+        saver.result = TurnSaveResult.Failed(Message.Text("busy"))
         saving.turn(photo, 1)
         saving.turn(other, 1)
         saving.save(photo, "a.jpg")

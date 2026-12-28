@@ -12,6 +12,7 @@ import app.osprey.jobs.JobControl
 import app.osprey.jobs.NoJobControl
 import app.osprey.jobs.forEachUntilStopped
 import app.osprey.jobs.tryFile
+import app.osprey.text.Message
 
 /**
  * Finds byte-identical duplicates among the files directly inside `root` and plans moving all
@@ -86,7 +87,7 @@ class DedupePlanner(private val fs: FileSystemRepository) {
             val where = "${TrashAction.DEDUPE.folderName}/${move.destName}"
             val worked = control.tryFile(
                 move.sourceName,
-                "moved to Trash/${trash.year}/$where (same as ${move.keepName})",
+                Message.of("dedupe.moved", trash.year, where, move.keepName),
             ) {
                 fs.move(move.source, destination, move.destName)
             }

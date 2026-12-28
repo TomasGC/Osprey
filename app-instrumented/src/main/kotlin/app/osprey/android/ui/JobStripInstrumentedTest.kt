@@ -31,6 +31,8 @@ import app.osprey.navigation.SETTINGS_LABEL
 import app.osprey.navigation.TRASH_LABEL
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
+import app.osprey.text.Message
+import app.osprey.text.english
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
@@ -82,14 +84,16 @@ class JobStripInstrumentedTest {
     private fun show(queued: Int, then: (() -> Unit)? = null) {
         fs.addFolder(fs.root, "2021")
         state.openLibrary(fs.root)
-        repeat(FINISHED_KEPT) { jobs.enqueue("Finished $it", writes = false) { JobOutcome("done") } }
-        jobs.enqueue("Held") {
+        repeat(FINISHED_KEPT) { jobs.enqueue(Message.Text("Finished $it"), writes = false) { JobOutcome("done") } }
+        jobs.enqueue(Message.Text("Held")) {
             release.await(WAIT_MS, TimeUnit.MILLISECONDS)
             JobOutcome("held")
         }
         then?.invoke()
-        repeat(queued) { jobs.enqueue("Queued $it", writes = false) { JobOutcome("done") } }
-        composeRule.waitUntil(WAIT_MS) { jobs.entries.value.any { it.name == "Held" && it.state is JobState.Running } }
+        repeat(queued) { jobs.enqueue(Message.Text("Queued $it"), writes = false) { JobOutcome("done") } }
+        composeRule.waitUntil(WAIT_MS) {
+            jobs.entries.value.any { it.name.english() == "Held" && it.state is JobState.Running }
+        }
         composeRule.setContent { OspreyApp(state) }
         composeRule.waitForIdle()
     }
@@ -118,14 +122,16 @@ class JobStripInstrumentedTest {
     @Test
     fun theNextJobIsScrolledIntoViewWhenItStarts() {
         show(queued = 0) {
-            jobs.enqueue("Next") {
+            jobs.enqueue(Message.Text("Next")) {
                 next.await(WAIT_MS, TimeUnit.MILLISECONDS)
                 JobOutcome("next")
             }
         }
 
         release.countDown()
-        composeRule.waitUntil(WAIT_MS) { jobs.entries.value.any { it.name == "Next" && it.state is JobState.Running } }
+        composeRule.waitUntil(WAIT_MS) {
+            jobs.entries.value.any { it.name.english() == "Next" && it.state is JobState.Running }
+        }
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Next", substring = true).assertIsDisplayed()
@@ -140,7 +146,7 @@ class JobStripInstrumentedTest {
         composeRule.onAllNodesWithText("Stop").onLast().assertIsDisplayed().performClick()
         composeRule.waitForIdle()
 
-        assertTrue(jobs.entries.value.none { it.name == last })
+        assertTrue(jobs.entries.value.none { it.name.english() == last })
         assertEquals(FINISHED_KEPT + 1 + QUEUED - 1, jobs.entries.value.size)
     }
 

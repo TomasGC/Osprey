@@ -7,6 +7,7 @@ import app.osprey.actions.trash.TrashLocation
 import app.osprey.filesystem.CountingFileSystemRepository
 import app.osprey.filesystem.FakeFileSystemRepository
 import app.osprey.filesystem.FileHandle
+import app.osprey.text.assertEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

@@ -1,5 +1,6 @@
 package app.osprey.media
 
+import app.osprey.text.Message
 import java.util.zip.DataFormatException
 
 private const val MEBIBYTE = 1024 * 1024
@@ -17,12 +18,12 @@ object PngTurn {
     /** The most bytes of scanlines (filter bytes included) one turn holds in memory at a time; it holds two. */
     const val MAX_RAW_BYTES = 48 * MEBIBYTE
 
-    const val DAMAGED = "This PNG is damaged, so it was left as it is"
-    const val INTERLACED = "This PNG is interlaced, which cannot be saved turned"
-    const val ANIMATED = "This PNG is animated, which cannot be saved turned"
-    const val TOO_BIG = "This PNG is too big to be turned on this device"
-    const val TRAILING_DATA = "This PNG has extra data after its end, so it was left as it is"
-    const val UNKNOWN_CHUNK = "This PNG holds a part Osprey cannot carry through a turn"
+    val DAMAGED: Message = Message.of("turn.png.damaged")
+    val INTERLACED: Message = Message.of("turn.png.interlaced")
+    val ANIMATED: Message = Message.of("turn.png.animated")
+    val TOO_BIG: Message = Message.of("turn.png.tooBig")
+    val TRAILING_DATA: Message = Message.of("turn.png.trailingData")
+    val UNKNOWN_CHUNK: Message = Message.of("turn.png.unknownChunk")
 
     /**
      * [png] turned [quarterTurns] clockwise (negative: counterclockwise), whole turns changing nothing, or the reason

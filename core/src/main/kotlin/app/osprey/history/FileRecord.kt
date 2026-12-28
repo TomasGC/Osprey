@@ -1,5 +1,6 @@
 package app.osprey.history
 
+import app.osprey.text.Message
 import java.time.Instant
 
 enum class FileResult { Done, Failed, Skipped }
@@ -20,7 +21,16 @@ data class FileState(
 data class FileRecord(
     val path: String,
     val result: FileResult,
-    val message: String = "",
+    val message: Message = Message.Text(""),
     val before: FileState? = null,
     val after: FileState? = null,
-)
+) {
+    /** A record whose message is words already written: a system error, say. */
+    constructor(
+        path: String,
+        result: FileResult,
+        words: String,
+        before: FileState? = null,
+        after: FileState? = null,
+    ) : this(path, result, Message.Text(words), before, after)
+}

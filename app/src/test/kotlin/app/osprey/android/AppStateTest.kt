@@ -6,6 +6,8 @@ import app.osprey.history.InMemoryJobHistoryStore
 import app.osprey.media.FakeMediaMetadataReader
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
+import app.osprey.text.Message
+import app.osprey.text.english
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -115,7 +117,7 @@ class AppStateTest {
     @Test
     fun `the History screen opens on its list and closes on the second tap`() {
         val history = InMemoryJobHistoryStore()
-        val id = history.begin("Reorg", Instant.EPOCH)
+        val id = history.begin(Message.Text("Reorg"), Instant.EPOCH)
         val state = stateWith(history)
 
         state.toggleHistory()
@@ -138,12 +140,12 @@ class AppStateTest {
 
     @Test
     fun `the History screen shows the runs of the history it was given`() {
-        val history = InMemoryJobHistoryStore().also { it.begin("Reorg", Instant.EPOCH) }
+        val history = InMemoryJobHistoryStore().also { it.begin(Message.Text("Reorg"), Instant.EPOCH) }
         val state = stateWith(history)
 
         state.toggleHistory()
 
-        assertEquals("Reorg", state.historyScreen.view.value.sections.single().runs.single().action)
+        assertEquals("Reorg", state.historyScreen.view.value.sections.single().runs.single().action.english())
     }
 
     @Test

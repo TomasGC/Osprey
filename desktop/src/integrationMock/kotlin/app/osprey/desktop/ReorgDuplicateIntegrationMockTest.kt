@@ -10,6 +10,7 @@ import app.osprey.filesystem.FileSystemRepository
 import app.osprey.history.FileResult
 import app.osprey.history.RunState
 import app.osprey.settings.InputMode
+import app.osprey.text.english
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -58,7 +59,7 @@ class ReorgDuplicateIntegrationMockTest : TimedTest() {
         awaitJobs()
     }
 
-    private fun applyRun() = harness.runsAfterRestart().single { it.action == "Reorg apply" }
+    private fun applyRun() = harness.runsAfterRestart().single { it.action.english() == "Reorg apply" }
 
     @Test
     fun `continuing with the input file unticked is recorded in the history as a file set aside`() {
@@ -74,7 +75,7 @@ class ReorgDuplicateIntegrationMockTest : TimedTest() {
         assertEquals(RunState.Done, run.state)
         assertEquals(
             listOf("Camera/$INPUT_FILE" to "moved to Trash/2018/Reorg/$INPUT_FILE"),
-            run.files.map { it.path to it.message },
+            run.files.map { it.path to it.message.english() },
         )
         assertEquals(FileResult.Done, run.files.single().result)
         assertEquals(emptyList<String>(), Files.list(camera).use { l -> l.map { it.fileName.toString() }.toList() })
@@ -96,7 +97,7 @@ class ReorgDuplicateIntegrationMockTest : TimedTest() {
         assertEquals(RunState.Failed, run.state)
         val byPath = run.files.associateBy { it.path }
         assertEquals(FileResult.Failed, byPath.getValue("Camera/$INPUT_FILE").result)
-        assertEquals("locked", byPath.getValue("Camera/$INPUT_FILE").message)
+        assertEquals("locked", byPath.getValue("Camera/$INPUT_FILE").message.english())
         assertEquals(FileResult.Done, byPath.getValue("Camera/IMG_20180102_000001.jpg").result)
     }
 
@@ -112,7 +113,7 @@ class ReorgDuplicateIntegrationMockTest : TimedTest() {
 
         val record = applyRun().files.single()
         assertEquals("2019/$LIBRARY_FILE", record.path)
-        assertEquals("moved to Trash/2019/Reorg/$LIBRARY_FILE (its refile was dropped)", record.message)
+        assertEquals("moved to Trash/2019/Reorg/$LIBRARY_FILE (its refile was dropped)", record.message.english())
     }
 
     @Test
@@ -124,7 +125,8 @@ class ReorgDuplicateIntegrationMockTest : TimedTest() {
 
         reorg.onCancel()
 
-        assertEquals(emptyList<String>(), harness.runsAfterRestart().map { it.action }.filter { it == "Reorg apply" })
+        assertEquals(emptyList<String>(),
+            harness.runsAfterRestart().map { it.action }.filter { it.english() == "Reorg apply" })
         assertEquals(true, Files.exists(camera.resolve(INPUT_FILE)))
         assertEquals(true, Files.exists(harness.library.resolve("2018").resolve(LIBRARY_FILE)))
     }

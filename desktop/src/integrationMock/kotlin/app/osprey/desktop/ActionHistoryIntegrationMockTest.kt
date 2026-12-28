@@ -14,6 +14,7 @@ import app.osprey.history.RunState
 import app.osprey.media.MediaDate
 import app.osprey.media.MediaDateSource
 import app.osprey.media.utcToLocal
+import app.osprey.text.english
 import java.io.File
 import java.nio.file.Files
 import java.time.LocalDateTime
@@ -36,7 +37,7 @@ class ActionHistoryIntegrationMockTest : TimedTest() {
     @After
     fun tearDown() = harness.delete()
 
-    private fun applyRun(action: String) = harness.runsAfterRestart().single { it.action == action }
+    private fun applyRun(action: String) = harness.runsAfterRestart().single { it.action.english() == action }
 
     @Test
     fun `Flatten moves the files up and the history names each file under its year`() {
@@ -53,7 +54,7 @@ class ActionHistoryIntegrationMockTest : TimedTest() {
         assertEquals(RunState.Done, run.state)
         assertEquals(
             listOf("2021/sub/a.jpg" to "moved up as a.jpg", "2021/sub/deep/b.jpg" to "moved up as b.jpg"),
-            run.files.sortedBy { it.path }.map { it.path to it.message },
+            run.files.sortedBy { it.path }.map { it.path to it.message.english() },
         )
         assertEquals(setOf(FileResult.Done), run.files.map { it.result }.toSet())
     }
@@ -169,7 +170,7 @@ class ActionHistoryIntegrationMockTest : TimedTest() {
         assertEquals(1, trashed.size)
         val record = applyRun("Dedupe 2021 apply").files.single()
         assertEquals("2021/bb.jpg", record.path)
-        assertTrue(record.message.endsWith("(same as a.jpg)"))
+        assertTrue(record.message.english().endsWith("(same as a.jpg)"))
     }
 
     @Test

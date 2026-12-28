@@ -1,5 +1,7 @@
 package app.osprey.settings
 
+import app.osprey.text.assertEquals
+import app.osprey.text.english
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -47,7 +49,7 @@ class SettingsResultTest {
     @Test
     fun `every refusal reason has a message naming both folders`() {
         for (reason in SettingsRejection.entries) {
-            val message = rejection(reason).message
+            val message = rejection(reason).message.english()
 
             assertTrue("$reason: $message", message.contains("Chosen") && message.contains("Other"))
         }

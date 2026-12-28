@@ -7,6 +7,8 @@ import app.osprey.filesystem.FileHandle
 import app.osprey.history.FileRecord
 import app.osprey.history.FileResult
 import app.osprey.jobs.RecordingJobControl
+import app.osprey.text.assertEquals
+import app.osprey.text.english
 import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -52,7 +54,7 @@ class VisualDupeRetryTest {
         val result = retryVisualDupes(fs, trash, year, setOf("a.jpg", "gone.jpg"), control)
 
         assertEquals(listOf("gone.jpg"), result.skipped)
-        assertTrue(control.files.contains(FileRecord("gone.jpg", FileResult.Skipped, GONE)))
+        assertTrue(control.files.map { it.english() }.contains(FileRecord("gone.jpg", FileResult.Skipped, GONE)))
         assertEquals(setOf("a.jpg"), trashed())
     }
 
@@ -67,7 +69,8 @@ class VisualDupeRetryTest {
 
         assertEquals(listOf("b.jpg"), result.moved)
         assertEquals(listOf("a.jpg"), result.skipped)
-        assertTrue(control.files.contains(FileRecord("a.jpg", FileResult.Skipped, "changed since the failed run")))
+        assertTrue(control.files.map { it.english() }.contains(FileRecord("a.jpg", FileResult.Skipped,
+            "changed since the failed run")))
         assertEquals(setOf("a.jpg"), names(year))
     }
 

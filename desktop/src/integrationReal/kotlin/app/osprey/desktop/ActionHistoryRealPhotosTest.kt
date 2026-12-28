@@ -9,6 +9,7 @@ import app.osprey.desktop.testing.TimedTest
 import app.osprey.fixtures.Photos
 import app.osprey.history.FileResult
 import app.osprey.media.utcToLocal
+import app.osprey.text.english
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
@@ -53,7 +54,7 @@ class ActionHistoryRealPhotosTest : TimedTest() {
     private fun copy(folder: String, name: String, asName: String): Path =
         Files.copy(photos.resolve(folder).resolve(name), harness.year.resolve(asName))
 
-    private fun applyRecords(action: String) = harness.runsAfterRestart().single { it.action == action }.files
+    private fun applyRecords(action: String) = harness.runsAfterRestart().single { it.action.english() == action }.files
 
     @Test
     fun `Dates fixes the modified date of a real jpeg and a real heic and leaves their bytes alone`() {

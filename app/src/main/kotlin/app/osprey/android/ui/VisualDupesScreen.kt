@@ -17,6 +17,7 @@ import app.osprey.actions.visual.VisualDupeMember
 import app.osprey.android.AndroidAppState
 import app.osprey.android.OpenPreview
 import app.osprey.controllers.VisualDupeGroupUi
+import app.osprey.controllers.t
 import app.osprey.filesystem.FileHandle
 import app.osprey.theme.OspreyButton
 
@@ -28,11 +29,12 @@ import app.osprey.theme.OspreyButton
 @Composable
 fun VisualDupesScreen(state: AndroidAppState, yearDir: FileHandle) {
     val controller = state.visual
+    val keepLabel = t("visual.keepThis")
     val groups = controller.groupsIn(yearDir)
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         Row {
             OspreyButton(onClick = { controller.onScan(yearDir, state.selectedYear) }, enabled = !controller.scanning) {
-                Text(if (controller.scanning) "Scanning..." else "Scan")
+                Text(if (controller.scanning) t("visual.scanning") else t("ui.scan"))
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -42,16 +44,17 @@ fun VisualDupesScreen(state: AndroidAppState, yearDir: FileHandle) {
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             items(groups, key = { it.index }) { group ->
-                VisualDupeGroupCard(state, yearDir, group) { member -> state.preview = preview(group, member) }
+                VisualDupeGroupCard(state, yearDir, group) { member -> state.preview = preview(group, member,
+                    keepLabel) }
             }
         }
     }
 }
 
-private fun preview(group: VisualDupeGroupUi, member: VisualDupeMember) = OpenPreview(
+private fun preview(group: VisualDupeGroupUi, member: VisualDupeMember, checkLabel: String) = OpenPreview(
     handle = member.handle,
     name = member.name,
-    checkLabel = "Keep this one",
+    checkLabel = checkLabel,
     isChecked = { group.keep[member.name] == true },
     setChecked = { group.keep[member.name] = it },
 )
