@@ -39,6 +39,7 @@ import app.osprey.theme.OspreyIconButton
 import app.osprey.theme.OspreyIcons
 import app.osprey.theme.OspreyOutlinedButton
 import app.osprey.theme.OspreySwitch
+import app.osprey.theme.OspreyLanguagePicker
 import app.osprey.theme.OspreyThemePicker
 import java.nio.file.Path
 
@@ -50,7 +51,11 @@ fun SettingsScreen(appState: AppState) {
     val entries by appState.jobs.entries.collectAsState()
     val locked = settingsLocked(entries)
     Column(modifier = Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState())) {
-        Text(t("ui.settings"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(t("ui.settings"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            OspreyLanguagePicker(state.language, state::setLanguage)
+        }
         Spacer(Modifier.height(16.dp))
         if (locked) {
             Text(t(SETTINGS_LOCKED_MESSAGE), color = MaterialTheme.colorScheme.error)

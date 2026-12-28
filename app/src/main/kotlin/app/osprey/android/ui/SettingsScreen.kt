@@ -44,6 +44,7 @@ import app.osprey.theme.OspreyIcons
 import app.osprey.theme.OspreyOutlinedButton
 import app.osprey.theme.OspreySwitch
 import app.osprey.theme.OspreyTextButton
+import app.osprey.theme.OspreyLanguagePicker
 import app.osprey.theme.OspreyThemePicker
 
 /**
@@ -63,6 +64,11 @@ fun SettingsScreen(appState: AndroidAppState) {
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Spacer(Modifier.weight(1f))
+                OspreyLanguagePicker(state.language, state::setLanguage)
+            }
+            Spacer(Modifier.height(8.dp))
             if (locked) {
                 Text(t(SETTINGS_LOCKED_MESSAGE), color = MaterialTheme.colorScheme.error)
                 Spacer(Modifier.height(16.dp))
