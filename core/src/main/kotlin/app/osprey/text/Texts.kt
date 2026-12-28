@@ -7,7 +7,8 @@ private const val RESOURCE_FOLDER = "/texts/"
 private const val RESOURCE_EXTENSION = ".properties"
 private const val ONE_SUFFIX = ".one"
 private const val MANY_SUFFIX = ".many"
-private val PLACEHOLDER = Regex("""\{(\d+)}""")
+// The closing brace is escaped: Android's regex engine (ICU) refuses a bare one, the JVM does not.
+private val PLACEHOLDER = Regex("""\{(\d+)\}""")
 
 /**
  * Every text of one [language], read from its file. A text has numbered placeholders (`{0}`, `{1}`) that

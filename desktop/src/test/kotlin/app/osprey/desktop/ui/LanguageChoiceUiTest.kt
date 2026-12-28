@@ -1,7 +1,6 @@
 package app.osprey.desktop.ui
 
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -50,24 +49,25 @@ class LanguageChoiceUiTest : TimedTest() {
     }
 
     @Test
-    fun `Settings has one flag per language, named in its own language, the one in use selected`() = runComposeUiTest {
+    fun `Settings shows the flag of the language in use, named in its own language`() = runComposeUiTest {
         val state = launch()
         setContent { OspreyApp(state) }
 
-        onNodeWithContentDescription("English").assertIsSelected()
-        onNodeWithContentDescription("Fran\u00e7ais").assertExists()
+        onNodeWithContentDescription("English").assertExists()
+        onNodeWithContentDescription("Fran\u00e7ais").assertDoesNotExist()
     }
 
     @Test
-    fun `choosing the French flag saves French and every text follows`() = runComposeUiTest {
+    fun `the menu lists every language and choosing French saves it and every text follows`() = runComposeUiTest {
         val state = launch()
         setContent { OspreyApp(state) }
 
+        onNodeWithContentDescription("English").performClick()
+        onNodeWithContentDescription("Fran\u00e7ais").assertExists()
         onNodeWithContentDescription("Fran\u00e7ais").performClick()
         waitForIdle()
 
         assertEquals(Language.FRENCH, state.settingsState.settings.language)
-        onNodeWithContentDescription("Fran\u00e7ais").assertIsSelected()
         onNodeWithText(french.get("ui.settings")).assertExists()
         onNodeWithText(ENGLISH.get("ui.settings")).assertDoesNotExist()
         onNodeWithText(french.get("settings.output")).assertExists()
