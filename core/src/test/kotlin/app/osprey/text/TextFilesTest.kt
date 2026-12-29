@@ -13,6 +13,13 @@ class TextFilesTest {
     private val english = Texts.load(Language.ENGLISH).entries
 
     private companion object {
+        /** Written the same in French on purpose: units, a loan word, the action names (renamed in #219). */
+        val SAME_IN_FRENCH = setOf(
+            "duration.seconds", "duration.minutes", "duration.hours", "job.scoped", "summary.withSkipped", "scan.why",
+            "trash.scope.action", "trash.scope.year", "action.reorg", "action.flatten", "action.rename",
+            "action.dedupe", "action.visual", "action.dates", "action.standardize", "ui.ok", "ui.menu",
+            "review.miniatures", "language.english", "language.french",
+        )
         const val ONE = ".one"
         const val MANY = ".many"
     }
@@ -29,6 +36,15 @@ class TextFilesTest {
             assertEquals("${language.tag} lacks keys", emptySet<String>(), english.keys - keys)
             assertEquals("${language.tag} has extra keys", emptySet<String>(), keys - english.keys)
         }
+    }
+
+    @Test
+    fun `French is translated, not copied from English`() {
+        val french = Texts.load(Language.FRENCH).entries
+        val copied = english.filter { (key, text) -> french.getValue(key) == text }.keys - SAME_IN_FRENCH
+        assertEquals("French texts still in English", emptySet<String>(), copied)
+        val translated = SAME_IN_FRENCH.filter { french.getValue(it) != english.getValue(it) }.toSet()
+        assertEquals("allowed copies that are translated now", emptySet<String>(), translated)
     }
 
     @Test

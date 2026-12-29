@@ -59,6 +59,15 @@ class TextUsageTest {
     }
 
     private val shown = """(?:Text\(\s*|contentDescription\s*=\s*)"""
+    @Test
+    fun `no text is left unused`() {
+        val code = sources(coreMain, *roots.toTypedArray()).joinToString("\n") { it.second }
+        val unused = english.keys.map { it.removeSuffix(".one").removeSuffix(".many") }.distinct().filter { key ->
+            "\"$key\"" !in code && "\"${key.substringBeforeLast('.')}." !in code
+        }
+        assertEquals("texts no code reads", emptyList<String>(), unused)
+    }
+
     private val literal = Regex(shown + """"([^"$]*[A-Za-z]{3}[^"]*)"""")
 
     @Test
