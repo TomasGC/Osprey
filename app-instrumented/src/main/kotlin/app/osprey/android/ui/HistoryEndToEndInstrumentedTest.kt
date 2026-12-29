@@ -35,6 +35,8 @@ import app.osprey.navigation.MENU_LABEL
 import app.osprey.navigation.TRASH_LABEL
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
+import app.osprey.text.Language
+import app.osprey.text.english
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -104,7 +106,7 @@ class HistoryEndToEndInstrumentedTest {
         val history = openHistory(historyDir)
         // As OspreyApplication does: the queue records into the same history the screens read.
         val jobs = JobQueue(CoroutineScope(SupervisorJob() + Dispatchers.Default), RunRecorder(history))
-        return AndroidAppState(fs, reader, settings, jobs, { null }, {}, history)
+        return AndroidAppState(fs, reader, settings, jobs, { null }, {}, history, systemLanguage = Language.ENGLISH)
             .also { it.openLibrary(fs.root) }
     }
 
@@ -119,7 +121,8 @@ class HistoryEndToEndInstrumentedTest {
         fs.failMove = { if (it == files.getValue("b")) IOException("locked") else null }
         val history = openHistory(historyDir)
         val jobs = JobQueue(CoroutineScope(SupervisorJob() + Dispatchers.Default), RunRecorder(history))
-        val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { null }, {}, history)
+        val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { null }, {}, history,
+            systemLanguage = Language.ENGLISH)
         state.libraryReference = "content://library"
         state.openLibrary(fake.root)
         return Failing(state, fs)
@@ -213,7 +216,8 @@ class HistoryEndToEndInstrumentedTest {
         fs.failRead = { if (it == locked) IOException("gone") else null }
         val history = openHistory(historyDir)
         val jobs = JobQueue(CoroutineScope(SupervisorJob() + Dispatchers.Default), RunRecorder(history))
-        val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { null }, {}, history)
+        val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { null }, {}, history,
+            systemLanguage = Language.ENGLISH)
         state.openLibrary(fake.root)
         composeRule.setContent { OspreyApp(state) }
 
@@ -299,7 +303,7 @@ class HistoryEndToEndInstrumentedTest {
 
         state.viewTurns.save(photo, "p.jpg")
 
-        val record = state.history.runs().first { it.action == "Save turn" }.files.single()
+        val record = state.history.runs().first { it.action.english() == "Save turn" }.files.single()
         val sha256 = MessageDigest.getInstance("SHA-256").digest(content).joinToString("") { "%02x".format(it) }
         assertEquals(FileResult.Failed, record.result)
         assertEquals(sha256, record.before?.hash)
@@ -345,8 +349,8 @@ class HistoryEndToEndInstrumentedTest {
         waitForJobs(state)
         composeRule.waitForIdle()
 
-        val first = state.history.runs().first { it.action == "Flatten 2021 apply" }
-        val retry = state.history.runs().first { it.action == "Flatten 2021 retry" }
+        val first = state.history.runs().first { it.action.english() == "Flatten 2021 apply" }
+        val retry = state.history.runs().first { it.action.english() == "Flatten 2021 retry" }
         assertEquals(first.id, retry.origin?.retryOf)
         val names = failing.fs.list(state.yearHandle()!!).map { it.name }
         assertEquals(listOf("a.jpg", "b.jpg", "c.jpg"), names.filter { it.endsWith(".jpg") }.sorted())

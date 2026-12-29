@@ -13,6 +13,8 @@ import app.osprey.history.RunRecord
 import app.osprey.history.RunState
 import app.osprey.media.FakeMediaMetadataReader
 import app.osprey.settings.InputMode
+import app.osprey.text.assertEquals
+import app.osprey.text.english
 import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -53,10 +55,10 @@ class ReorgRetryControllerTest {
     private fun failedRun(): RunRecord {
         controller.onScan(output)
         controller.onApply(output)
-        return history.runs().first { it.action == "Reorg apply" }
+        return history.runs().first { it.action.english() == "Reorg apply" }
     }
 
-    private fun retries() = history.runs().filter { it.action == "Reorg retry" }
+    private fun retries() = history.runs().filter { it.action.english() == "Reorg retry" }
 
     @Test
     fun `an apply run is recorded with the library and no year, and fails on the locked file`() {
@@ -79,7 +81,7 @@ class ReorgRetryControllerTest {
         val retry = retries().single()
         assertEquals(RunOrigin("reorg", LIBRARY, retryOf = run.id), retry.origin)
         assertEquals(RunState.Done, retry.state)
-        assertTrue(retry.summary, retry.summary.startsWith("Retry of run #${run.id}: "))
+        assertTrue(retry.summary.english(), retry.summary.english().startsWith("Retry of run #${run.id}: "))
     }
 
     @Test
@@ -138,7 +140,7 @@ class ReorgRetryControllerTest {
         controller.onApply(output)
         controller.review.toggleInput(0)
         controller.onContinue(output)
-        val run = history.runs().first { it.action == "Reorg apply" }
+        val run = history.runs().first { it.action.english() == "Reorg apply" }
         fs.failCopy = { null }
 
         controller.onRetry(output, run)
@@ -161,7 +163,7 @@ class ReorgRetryControllerTest {
         controller.onApply(output)
         controller.review.toggleLibrary(0)
         controller.onContinue(output)
-        val run = history.runs().first { it.action == "Reorg apply" }
+        val run = history.runs().first { it.action.english() == "Reorg apply" }
         fs.failMove = { null }
 
         controller.onRetry(output, run)

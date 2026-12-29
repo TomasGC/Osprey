@@ -14,6 +14,9 @@ import app.osprey.history.RunState
 import app.osprey.media.FakeMediaMetadataReader
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
+import app.osprey.text.Message
+import app.osprey.text.assertEquals
+import app.osprey.text.english
 import java.io.IOException
 import java.time.Instant
 import org.junit.Assert.assertEquals
@@ -59,7 +62,7 @@ class AppStateRetryTest {
     private fun failedDedupe(): RunRecord {
         state.dedupe.onScan(checkNotNull(state.yearHandle()), state.selectedYear)
         state.dedupe.onApply(checkNotNull(state.yearHandle()), state.selectedYear)
-        return history.runs().first { it.action == "Dedupe 2021 apply" }
+        return history.runs().first { it.action.english() == "Dedupe 2021 apply" }
     }
 
     private fun trashedNames(): Set<String> {
@@ -103,7 +106,7 @@ class AppStateRetryTest {
         state.retry(run)
 
         assertEquals(setOf(EXTRA), trashedNames())
-        val retry = history.runs().first { it.action == "Dedupe 2021 retry" }
+        val retry = history.runs().first { it.action.english() == "Dedupe 2021 retry" }
         assertEquals(RunOrigin("dedupe", LIBRARY, "2021", retryOf = run.id), retry.origin)
         assertEquals(RunState.Done, retry.state)
     }
@@ -114,13 +117,13 @@ class AppStateRetryTest {
 
         state.retry(done)
 
-        assertTrue(history.runs().none { it.action == "Dedupe 2021 retry" })
+        assertTrue(history.runs().none { it.action.english() == "Dedupe 2021 retry" })
         assertEquals(emptySet<String>(), trashedNames())
     }
 
     private fun failedRunOf(id: Long, kind: String, scope: String?) = RunRecord(
         id = id,
-        action = "$kind apply",
+        action = Message.Text("$kind apply"),
         state = RunState.Failed,
         queuedAt = Instant.EPOCH,
         files = listOf(FileRecord("2021/gone.jpg", FileResult.Failed, "locked")),
@@ -146,7 +149,7 @@ class AppStateRetryTest {
             assertEquals(
                 kind,
                 listOf(FileRecord("2021/gone.jpg", FileResult.Skipped, "no longer there or already handled")),
-                retry?.files,
+                retry!!.files,
             )
         }
     }

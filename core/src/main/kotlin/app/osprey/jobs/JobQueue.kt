@@ -5,6 +5,7 @@ import app.osprey.history.FileResult
 import app.osprey.history.InMemoryJobHistoryStore
 import app.osprey.history.RunOrigin
 import app.osprey.history.RunRecorder
+import app.osprey.text.Message
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
@@ -31,7 +32,7 @@ class JobQueue(
 
     private class Pending(
         val id: Long,
-        val name: String,
+        val name: Message,
         val work: (JobControl) -> JobOutcome,
         val onDone: (JobOutcome) -> Unit,
         val run: RunRecorder.Run,
@@ -63,7 +64,7 @@ class JobQueue(
      * left as writing only asks once too often when the window closes, never the reverse.
      */
     fun enqueue(
-        name: String,
+        name: Message,
         onDone: (JobOutcome) -> Unit = {},
         writes: Boolean = true,
         origin: RunOrigin? = null,
@@ -111,15 +112,15 @@ class JobQueue(
     private fun execute(job: Pending): JobOutcome = try {
         job.work(Control(job))
     } catch (e: Exception) {
-        JobOutcome(summary = "${job.name} failed: ${e.message ?: e::class.simpleName}", failures = 1)
+        JobOutcome(Message.of("job.failed", job.name, e.message ?: e.javaClass.simpleName), failures = 1)
     } catch (e: OutOfMemoryError) {
-        JobOutcome(summary = "${job.name} failed: not enough memory", failures = 1)
+        JobOutcome(Message.of("job.failed.memory", job.name), failures = 1)
     }
 
     /** Removes the job if it is still waiting; otherwise asks it to stop after the files it is on. */
     fun stop(id: Long) {
         val removed = synchronized(lock) { active[id]?.takeIf { stopLocked(it) } } ?: return
-        val outcome = JobOutcome("${removed.name}: stopped before it started", stopped = true)
+        val outcome = JobOutcome(Message.of("job.stoppedBeforeStart", removed.name), stopped = true)
         removed.run.end(outcome)
         removed.outcome.complete(outcome)
         notifyDone(removed, outcome)

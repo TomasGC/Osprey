@@ -7,6 +7,7 @@ import app.osprey.media.CaptureRead
 import app.osprey.media.FakeMediaMetadataReader
 import app.osprey.media.MediaDate
 import app.osprey.media.MediaDateSource
+import app.osprey.text.english
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
@@ -48,7 +49,7 @@ class DatesMissingToolTest {
         video(VIDEO)
         val lines = mutableListOf<String>()
 
-        planner.describe(planner.plan(files.root), lines::add)
+        planner.describe(planner.plan(files.root)) { lines.add(it.english()) }
 
         assertEquals(listOf("  NO FFPROBE $VIDEO"), lines)
     }
@@ -61,8 +62,8 @@ class DatesMissingToolTest {
         video(OTHER_VIDEO)
         val two = datesSummary(planner.plan(files.root))
 
-        assertEquals(true, one.endsWith("unreadable=0  1 video skipped (ffprobe not found)"))
-        assertEquals(true, two.endsWith("unreadable=0  2 videos skipped (ffprobe not found)"))
+        assertEquals(true, one.english().endsWith("unreadable=0  1 video skipped (ffprobe not found)"))
+        assertEquals(true, two.english().endsWith("unreadable=0  2 videos skipped (ffprobe not found)"))
     }
 
     @Test
@@ -72,7 +73,7 @@ class DatesMissingToolTest {
         val plan = planner.plan(files.root)
 
         assertNull(plan.missingTool)
-        assertEquals(true, datesSummary(plan).endsWith("unreadable=0"))
+        assertEquals(true, datesSummary(plan).english().endsWith("unreadable=0"))
     }
 
     private fun found(entry: FileHandle) = reader.setCaptureDateTime(

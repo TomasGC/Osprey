@@ -2,6 +2,7 @@ package app.osprey.actions.standardize
 
 import app.osprey.filesystem.FakeFileSystemRepository
 import app.osprey.filesystem.FileEntry
+import app.osprey.text.assertEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

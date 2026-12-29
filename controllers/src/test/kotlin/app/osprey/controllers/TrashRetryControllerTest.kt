@@ -10,6 +10,8 @@ import app.osprey.history.InMemoryJobHistoryStore
 import app.osprey.history.RunOrigin
 import app.osprey.history.RunRecord
 import app.osprey.history.RunState
+import app.osprey.text.assertEquals
+import app.osprey.text.english
 import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -53,17 +55,17 @@ class TrashRetryControllerTest {
         trash.toggleTab()
         trash.requestDelete()
         trash.confirmDelete(root)
-        return history.runs().first { it.action == "Trash delete" }
+        return history.runs().first { it.action.english() == "Trash delete" }
     }
 
     private fun failedRestore(): RunRecord {
         trash.refresh(root)
         trash.toggleTab()
         trash.restore(root)
-        return history.runs().first { it.action == "Trash restore" }
+        return history.runs().first { it.action.english() == "Trash restore" }
     }
 
-    private fun retries(name: String) = history.runs().filter { it.action == name }
+    private fun retries(name: String) = history.runs().filter { it.action.english() == name }
 
     @Test
     fun `a delete is recorded with its kind and library, and fails on the locked file`() {
@@ -86,7 +88,7 @@ class TrashRetryControllerTest {
         val question = retry.question(root, run)
 
         assertEquals(clearConfirmation(trash.contents.entries.filter { it.name == "a.jpg" }), question)
-        assertTrue(question, question!!.startsWith("Permanently delete 1 file ("))
+        assertTrue(question?.english(), question!!.english().startsWith("Permanently delete 1 file ("))
     }
 
     @Test
@@ -120,7 +122,8 @@ class TrashRetryControllerTest {
         assertTrue(trash.contents.entries.none { it.name == "a.jpg" })
         assertEquals(RunOrigin("trash-delete", LIBRARY, retryOf = run.id), retried.origin)
         assertEquals(RunState.Done, retried.state)
-        assertTrue(retried.summary, retried.summary.startsWith("Retry of run #${run.id}: Trash: 1 deleted, 0 failed"))
+        assertTrue(retried.summary.english(),
+            retried.summary.english().startsWith("Retry of run #${run.id}: Trash: 1 deleted, 0 failed"))
     }
 
     @Test
@@ -172,7 +175,7 @@ class TrashRetryControllerTest {
         label = LIBRARY
         retry.retry(root, run.copy(origin = RunOrigin("dedupe", LIBRARY)))
 
-        assertTrue(history.runs().none { it.action.endsWith("retry") })
+        assertTrue(history.runs().none { it.action.english().endsWith("retry") })
         assertEquals(0, changed)
     }
 
@@ -183,6 +186,6 @@ class TrashRetryControllerTest {
 
         retry.retry(root, run)
 
-        assertTrue(history.runs().none { it.action.endsWith("retry") })
+        assertTrue(history.runs().none { it.action.english().endsWith("retry") })
     }
 }

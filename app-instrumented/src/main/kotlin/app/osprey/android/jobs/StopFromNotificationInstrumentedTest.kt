@@ -5,6 +5,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import app.osprey.OspreyApplication
 import app.osprey.jobs.JobState
+import app.osprey.text.english
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Before
@@ -79,7 +80,7 @@ class StopFromNotificationInstrumentedTest {
         HeldJob(app, probe, name, proveWatched).enqueue().also { jobs += it }
 
     private fun finishedStopped(name: String): Boolean {
-        val state = app.jobs.entries.value.firstOrNull { it.name == name }?.state
+        val state = app.jobs.entries.value.firstOrNull { it.name.english() == name }?.state
         return state is JobState.Finished && state.outcome.stopped
     }
 }

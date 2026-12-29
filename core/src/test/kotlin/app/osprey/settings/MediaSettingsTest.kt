@@ -1,5 +1,7 @@
 package app.osprey.settings
 
+import app.osprey.text.Language
+import app.osprey.text.english
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -20,6 +22,22 @@ class MediaSettingsTest {
 
         assertEquals(ThemeChoice.DARK, chosen.theme)
         assertEquals(settings.output, chosen.output)
+    }
+
+    @Test
+    fun `no language is chosen until one is saved`() {
+        assertNull(MediaSettings().language)
+    }
+
+    @Test
+    fun `choosing a language keeps the folders and the theme`() {
+        val settings = MediaSettings(output = pictures, theme = ThemeChoice.DARK)
+
+        val chosen = settings.withLanguage(Language.FRENCH)
+
+        assertEquals(Language.FRENCH, chosen.language)
+        assertEquals(settings.output, chosen.output)
+        assertEquals(ThemeChoice.DARK, chosen.theme)
     }
 
     private fun folder(path: String, volume: String = "primary") =
@@ -170,7 +188,7 @@ class MediaSettingsTest {
     fun `a rejection explains itself and names the conflicting folder`() {
         val base = accepted(MediaSettings().withOutput(pictures))
 
-        val message = rejected(base.addInput(folder("Pictures/Trips"))).message
+        val message = rejected(base.addInput(folder("Pictures/Trips"))).message.english()
 
         assertTrue(message.contains("Pictures"))
         assertTrue(message.isNotBlank())

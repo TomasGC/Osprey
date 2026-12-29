@@ -9,6 +9,9 @@ import app.osprey.history.RunOrigin
 import app.osprey.history.RunRecord
 import app.osprey.history.RunState
 import app.osprey.jobs.JobControl
+import app.osprey.text.Message
+import app.osprey.text.assertEquals
+import app.osprey.text.english
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -31,9 +34,9 @@ class SimpleActionRetryTest {
 
     private fun controller(retry: RetryWiring<List<String>>? = RetryWiring("dedupe", { library }, BY_NAME)) =
         SimpleActionController(
-            name = "Test",
+            name = Message.Text("Test"),
             jobs = jobs,
-            scan = { _, _ -> ScanResult(scanned, "count=${scanned.size}", emptyList(), scanned.size) },
+            scan = { _, _ -> ScanResult(scanned, Message.Text("count=${scanned.size}"), emptyList(), scanned.size) },
             apply = { _, plan, control -> applyPlan(plan, control) },
             retry = retry,
         )
@@ -50,17 +53,17 @@ class SimpleActionRetryTest {
     private fun failedRun(controller: SimpleActionController<List<String>>, scope: String? = "2021"): RunRecord {
         controller.onScan(FakeHandle, scope)
         controller.onApply(FakeHandle, scope)
-        return history.runs().first { it.action == "Test 2021 apply" }
+        return history.runs().first { it.action.english() == "Test 2021 apply" }
     }
 
-    private fun retries() = history.runs().filter { it.action == "Test 2021 retry" }
+    private fun retries() = history.runs().filter { it.action.english() == "Test 2021 retry" }
 
     @Test
     fun `an apply run is recorded with where it came from and the scan is not`() {
         val run = failedRun(controller())
 
         assertEquals(RunOrigin("dedupe", LIBRARY, "2021"), run.origin)
-        assertNull(history.runs().first { it.action == "Test 2021 scan" }.origin)
+        assertNull(history.runs().first { it.action.english() == "Test 2021 scan" }.origin)
     }
 
     @Test

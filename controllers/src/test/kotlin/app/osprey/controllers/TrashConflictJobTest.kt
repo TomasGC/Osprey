@@ -14,6 +14,8 @@ import app.osprey.history.RunState
 import app.osprey.jobs.JobProgress
 import app.osprey.jobs.JobQueue
 import app.osprey.jobs.JobState
+import app.osprey.text.assertEquals
+import app.osprey.text.english
 import kotlinx.coroutines.CoroutineScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -61,7 +63,7 @@ class TrashConflictJobTest {
         changed = 0
     }
 
-    private fun run() = history.runs().single { it.action == "Trash restore conflicts" }
+    private fun run() = history.runs().single { it.action.english() == "Trash restore conflicts" }
 
     private fun lastJob() = jobs.entries.value.last()
 
@@ -123,7 +125,7 @@ class TrashConflictJobTest {
         assertEquals("Trash: 1 settled, 0 failed (stopped)", run().summary)
         assertEquals(listOf(FileResult.Done), run().files.map { it.result })
         assertEquals(1, controller.contents.entries.size)
-        assertTrue(controller.report.any { "1 not handled, still in the Trash" in it })
+        assertTrue(controller.report.any { "1 not handled, still in the Trash" in it.english() })
         assertTrue(controller.conflicts.isEmpty())
         assertFalse(controller.state.busy)
     }
@@ -181,7 +183,7 @@ class TrashConflictJobTest {
         dispatcher.runAll()
 
         assertTrue(controller.conflicts.isEmpty())
-        assertTrue(history.runs().none { it.action == "Trash restore conflicts" })
+        assertTrue(history.runs().none { it.action.english() == "Trash restore conflicts" })
         library = "first"
         assertEquals(2, controller.conflicts.size)
     }

@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.osprey.actions.visual.VisualDupeMember
 import app.osprey.actions.visual.burstId
+import app.osprey.text.Message
 
 /**
  * One group's UI-facing, mutable presentation state: member order, each member's keep/dup
@@ -27,7 +28,7 @@ class VisualDupeGroupUi(
 
     /** True while this group's files are being moved to the Trash by a job. */
     var moving by mutableStateOf(false)
-    var status by mutableStateOf("")
+    var status by mutableStateOf<Message>(Message.Text(""))
 }
 
 fun toUiGroups(groups: List<List<VisualDupeMember>>): List<VisualDupeGroupUi> =

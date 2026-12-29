@@ -24,6 +24,7 @@ import app.osprey.history.openHistory
 import app.osprey.jobs.JobState
 import app.osprey.navigation.HISTORY_LABEL
 import app.osprey.navigation.TRASH_LABEL
+import app.osprey.text.english
 import java.awt.image.BufferedImage
 import java.io.IOException
 import java.nio.file.Files
@@ -148,7 +149,7 @@ class HistoryEndToEndTest : TimedTest() {
 
         state.viewTurns.save(handle, "p.jpg")
 
-        val record = state.history.runs().first { it.action == "Save turn" }.files.single()
+        val record = state.history.runs().first { it.action.english() == "Save turn" }.files.single()
         assertEquals(FileResult.Done, record.result)
         assertEquals(sha256(original), record.before?.hash)
         assertEquals(sha256(Files.readAllBytes(photo)), record.after?.hash)
@@ -195,8 +196,8 @@ class HistoryEndToEndTest : TimedTest() {
         waitForJobs(state)
         waitForIdle()
 
-        val first = state.history.runs().first { it.action == "Flatten 2021 apply" }
-        val retry = state.history.runs().first { it.action == "Flatten 2021 retry" }
+        val first = state.history.runs().first { it.action.english() == "Flatten 2021 apply" }
+        val retry = state.history.runs().first { it.action.english() == "Flatten 2021 retry" }
         assertEquals(first.id, retry.origin?.retryOf)
         listOf("a", "b", "c").forEach { assertTrue(Files.exists(year.resolve("$it.jpg"))) }
         onAllNodesWithText("Back").assertCountEquals(0)
@@ -233,8 +234,8 @@ class HistoryEndToEndTest : TimedTest() {
         waitForIdle()
 
         assertFalse(Files.exists(folder.resolve("a.jpg")))
-        val first = state.history.runs().first { it.action == "Trash delete" }
-        val retry = state.history.runs().first { it.action == "Trash delete retry" }
+        val first = state.history.runs().first { it.action.english() == "Trash delete" }
+        val retry = state.history.runs().first { it.action.english() == "Trash delete retry" }
         assertEquals(first.id, retry.origin?.retryOf)
     }
 

@@ -10,6 +10,7 @@ import app.osprey.history.InMemoryJobHistoryStore
 import app.osprey.media.CaptureRead
 import app.osprey.media.MediaMetadataReader
 import app.osprey.media.PixelBuffer
+import app.osprey.text.english
 import java.awt.image.BufferedImage
 import java.nio.file.Files
 import java.nio.file.Path
@@ -76,7 +77,7 @@ class VisualDupesTurnedPhotoTest : TimedTest() {
 
         state.visual.moveUnchecked(yearDir, group)
 
-        assertEquals("Moved 1", group.status)
+        assertEquals("Moved 1", group.status.english())
         assertTrue(Files.exists(library.resolve("Trash/2019/VisualDupes/b.png")))
     }
 }

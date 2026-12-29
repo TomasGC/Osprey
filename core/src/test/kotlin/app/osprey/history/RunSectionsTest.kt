@@ -1,5 +1,7 @@
 package app.osprey.history
 
+import app.osprey.text.english
+import app.osprey.text.Message
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -8,7 +10,7 @@ private val T0: Instant = Instant.parse("2026-11-03T10:00:00Z")
 
 class RunSectionsTest {
 
-    private fun run(id: Long, state: RunState) = RunRecord(id, "Action $id", state, T0)
+    private fun run(id: Long, state: RunState) = RunRecord(id, Message.Text("Action $id"), state, T0)
 
     @Test
     fun `sections come in the order running, waiting, failed, stopped, interrupted, done`() {
@@ -36,7 +38,7 @@ class RunSectionsTest {
         )
         assertEquals(
             listOf("Running", "Waiting", "Failed", "Stopped", "Interrupted", "Done"),
-            sections.map { it.title },
+            sections.map { it.title.english() },
         )
     }
 

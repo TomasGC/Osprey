@@ -1,5 +1,6 @@
 package app.osprey.actions
 
+import app.osprey.text.Message
 import app.osprey.media.MediaDate
 import app.osprey.media.MediaDateSource
 import java.time.LocalDateTime
@@ -40,8 +41,8 @@ private fun videoNameTime(container: MediaDate, stem: String, zone: ZoneId): Med
 }
 
 /** The POC's display strings for a [MediaDateSource], used in `SET`/`RENAME` log lines. */
-fun displayName(source: MediaDateSource): String = when (source) {
-    MediaDateSource.EXIF -> "EXIF"
-    MediaDateSource.VIDEO_METADATA -> "VIDEO-META"
-    MediaDateSource.FILENAME -> "FILENAME"
+fun displayName(source: MediaDateSource): Message = when (source) {
+    MediaDateSource.EXIF -> Message.of("source.exif")
+    MediaDateSource.VIDEO_METADATA -> Message.of("source.videoMeta")
+    MediaDateSource.FILENAME -> Message.of("source.filename")
 }

@@ -6,6 +6,8 @@ import app.osprey.desktop.testing.TimedTest
 import app.osprey.history.InMemoryJobHistoryStore
 import app.osprey.history.RunState
 import app.osprey.jobs.JobOutcome
+import app.osprey.text.Message
+import app.osprey.text.english
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
@@ -77,7 +79,7 @@ class AppStateTest : TimedTest() {
     @Test
     fun `the History screen opens on its list and closes on the second tap`() {
         val history = InMemoryJobHistoryStore()
-        val id = history.begin("Reorg", Instant.EPOCH)
+        val id = history.begin(Message.Text("Reorg"), Instant.EPOCH)
         val state = stateWith(history)
 
         state.toggleHistory()
@@ -102,12 +104,12 @@ class AppStateTest : TimedTest() {
 
     @Test
     fun `the History screen shows the runs of the history it was given`() {
-        val history = InMemoryJobHistoryStore().also { it.begin("Reorg", Instant.EPOCH) }
+        val history = InMemoryJobHistoryStore().also { it.begin(Message.Text("Reorg"), Instant.EPOCH) }
         val state = stateWith(history)
 
         state.toggleHistory()
 
-        assertEquals("Reorg", state.historyScreen.view.value.sections.single().runs.single().action)
+        assertEquals("Reorg", state.historyScreen.view.value.sections.single().runs.single().action.english())
     }
 
     @Test
@@ -137,13 +139,13 @@ class AppStateTest : TimedTest() {
         )
 
         runBlocking {
-            withTimeout(WAIT_MS) { state.jobs.enqueue("Probe") { JobOutcome("Probe: 1 done") }.await() }
+            withTimeout(WAIT_MS) { state.jobs.enqueue(Message.Text("Probe")) { JobOutcome("Probe: 1 done") }.await() }
         }
 
         val run = history.runs().single()
-        assertEquals("Probe", run.action)
+        assertEquals("Probe", run.action.english())
         assertEquals(RunState.Done, run.state)
-        assertEquals("Probe: 1 done", run.summary)
+        assertEquals("Probe: 1 done", run.summary.english())
     }
 
     private companion object {

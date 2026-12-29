@@ -20,6 +20,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.osprey.controllers.ActionUiState
+import app.osprey.controllers.t
+import app.osprey.controllers.tLines
 import app.osprey.theme.OspreyButton
 import app.osprey.theme.OspreyShapes
 
@@ -34,7 +36,7 @@ fun ActionPane(
     state: ActionUiState,
     onScan: () -> Unit,
     onApply: () -> Unit,
-    scanLabel: String = "Scan",
+    scanLabel: String = t("ui.scan"),
     applyBlockedReason: String? = null,
 ) {
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
@@ -46,11 +48,11 @@ fun ActionPane(
                 onClick = onApply,
                 enabled = state.applyEnabled && !state.busy && applyBlockedReason == null,
             ) {
-                Text(if (state.busy) "Working..." else "Apply")
+                Text(if (state.busy) t("ui.working") else t("ui.apply"))
             }
         }
         Spacer(Modifier.height(8.dp))
-        Text(state.summary + state.appliedSuffix, style = MaterialTheme.typography.bodyMedium)
+        Text(t(state.summary) + t(state.appliedSuffix), style = MaterialTheme.typography.bodyMedium)
         if (applyBlockedReason != null) {
             Spacer(Modifier.height(8.dp))
             Surface(color = MaterialTheme.colorScheme.errorContainer, shape = OspreyShapes.chip) {
@@ -70,7 +72,7 @@ fun ActionPane(
         ) {
             Box(modifier = Modifier.verticalScroll(rememberScrollState()).padding(10.dp)) {
                 Text(
-                    state.lines.joinToString("\n"),
+                    tLines(state.lines),
                     fontFamily = FontFamily.Monospace,
                     style = MaterialTheme.typography.bodySmall,
                 )

@@ -1,6 +1,7 @@
 package app.osprey.history
 
 import app.osprey.jobs.JobOutcome
+import app.osprey.text.Message
 import java.time.Instant
 
 /**
@@ -14,7 +15,8 @@ class RunRecorder(
 ) {
 
     /** Records a new queued run; the returned [Run] is safe to use even when the store failed. */
-    fun begin(action: String, origin: RunOrigin? = null): Run = Run(recorded { history.begin(action, clock(), origin) })
+    fun begin(action: Message, origin: RunOrigin? = null): Run = Run(recorded { history.begin(action, clock(),
+        origin) })
 
     inner class Run internal constructor(private val id: Long?) {
 

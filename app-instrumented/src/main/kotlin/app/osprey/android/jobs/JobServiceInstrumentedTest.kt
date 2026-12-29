@@ -5,6 +5,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import app.osprey.OspreyApplication
 import app.osprey.jobs.JobOutcome
 import app.osprey.jobs.JobState
+import app.osprey.text.Message
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -80,19 +81,19 @@ class JobServiceInstrumentedTest {
     /** A job that returns at once ends before the service has begun to watch the queue (#108). */
     @Test
     fun aJobThatEndsAtOnceStillLeavesItsResult() {
-        app.jobs.enqueue("Quick") { JobOutcome("done") }
+        app.jobs.enqueue(Message.Text("Quick")) { JobOutcome("done") }
 
         probe.waitFor("its result") { "Quick" in probe.resultTitles() }
     }
 
     @Test
     fun aResultAlreadyAnnouncedIsNotAnnouncedAgain() {
-        app.jobs.enqueue("Announced") { JobOutcome("done") }
+        app.jobs.enqueue(Message.Text("Announced")) { JobOutcome("done") }
         probe.waitFor("the first result") { "Announced" in probe.resultTitles() }
         probe.waitFor("the service to stop") { !probe.jobServiceRunning() }
         probe.clean()
 
-        app.jobs.enqueue("Later quick") { JobOutcome("done") }
+        app.jobs.enqueue(Message.Text("Later quick")) { JobOutcome("done") }
 
         probe.waitFor("the second result") { "Later quick" in probe.resultTitles() }
         assertEquals(listOf<String?>("Later quick"), probe.resultTitles())

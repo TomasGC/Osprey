@@ -1,20 +1,23 @@
 package app.osprey.actions.trash
 
-import app.osprey.filesystem.formatSize
+import app.osprey.text.Message
 
 /** The question asked before [entries] are deleted for good: scope, count, size, and that it is final. */
-fun clearConfirmation(entries: Collection<TrashEntry>): String {
-    val noun = if (entries.size == 1) "file" else "files"
-    val size = formatSize(entries.sumOf { it.sizeBytes })
-    return "Permanently delete ${entries.size} $noun ($size) from ${scopeOf(entries)}? This cannot be undone."
-}
+fun clearConfirmation(entries: Collection<TrashEntry>): Message =
+    Message.counted(
+        "trash.confirm",
+        entries.size.toLong(),
+        Message.Size(entries.sumOf { it.sizeBytes }),
+        scopeOf(entries),
+    )
 
-private fun scopeOf(entries: Collection<TrashEntry>): String {
+private fun scopeOf(entries: Collection<TrashEntry>): Message {
     val years = entries.map { it.year }.distinct()
     return when {
-        years.size > 1 -> "the Trash, across ${years.size} years"
-        years.isEmpty() -> "the Trash"
-        entries.map { it.action }.distinct().size == 1 -> "Trash/${years.single()}/${entries.first().action.folderName}"
-        else -> "Trash/${years.single()}"
+        years.size > 1 -> Message.of("trash.scope.years", years.size)
+        years.isEmpty() -> Message.of("trash.scope.all")
+        entries.map { it.action }.distinct().size == 1 ->
+            Message.of("trash.scope.action", years.single(), entries.first().action.folderName)
+        else -> Message.of("trash.scope.year", years.single())
     }
 }

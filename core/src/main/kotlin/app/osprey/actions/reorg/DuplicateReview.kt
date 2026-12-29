@@ -1,5 +1,6 @@
 package app.osprey.actions.reorg
 
+import app.osprey.text.Message
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -17,8 +18,8 @@ data class DuplicateReviewView(
     val rows: List<DuplicateRow>,
     val mode: DuplicateViewMode,
     val previewing: DuplicateSide?,
-    val inputHeader: String,
-    val libraryHeader: String,
+    val inputHeader: Message,
+    val libraryHeader: Message,
 ) {
     /** The input header's box: ticked while every input file is ticked. */
     val inputColumnKept: Boolean get() = rows.all { it.keepInput }
@@ -30,12 +31,9 @@ data class DuplicateReviewView(
     val trashCount: Int
         get() = rows.sumOf { (if (it.keepInput) 0 else 1) + (if (it.keepLibrary) 0 else 1) }
 
-    val footer: String
-        get() = when (trashCount) {
-            0 -> "No file will go to the Trash"
-            1 -> "1 file will go to the Trash"
-            else -> "$trashCount files will go to the Trash"
-        }
+    val footer: Message
+        get() = if (trashCount == 0) Message.of("review.footer.none") else Message.counted("review.footer",
+            trashCount.toLong())
 }
 
 /**
@@ -59,11 +57,12 @@ class DuplicateReview {
             rows = duplicates.map { DuplicateRow(it, keepInput = true, keepLibrary = true) },
             mode = mode,
             previewing = null,
-            inputHeader = if (sources.size == 1) "Files from ${sources[0]}" else "Files from the input folders",
+            inputHeader = if (sources.size == 1) Message.of("review.from", sources[0])
+                else Message.of("review.fromInputs"),
             libraryHeader = if (years.size == 1 && years[0].isNotEmpty()) {
-                "Files already in ${years[0]}"
+                Message.of("review.inYear", years[0])
             } else {
-                "Files already in the library"
+                Message.of("review.inLibrary")
             },
         )
     }

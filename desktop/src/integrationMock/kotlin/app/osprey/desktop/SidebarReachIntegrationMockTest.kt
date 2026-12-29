@@ -23,6 +23,7 @@ import app.osprey.jobs.FINISHED_KEPT
 import app.osprey.jobs.JobQueue
 import app.osprey.jobs.JobState
 import app.osprey.media.FakeMediaMetadataReader
+import app.osprey.text.english
 import java.nio.file.Files
 import kotlinx.coroutines.CoroutineScope
 import org.junit.After
@@ -126,7 +127,7 @@ class SidebarReachIntegrationMockTest : TimedTest() {
             showApp()
             val last = ActionTab.entries.last()
 
-            onNodeWithText(last.label).performScrollTo().assertIsDisplayed().performClick()
+            onNodeWithText(last.title.english()).performScrollTo().assertIsDisplayed().performClick()
             waitForIdle()
             onNodeWithText("Scan").assertIsDisplayed().performClick()
             waitForIdle()

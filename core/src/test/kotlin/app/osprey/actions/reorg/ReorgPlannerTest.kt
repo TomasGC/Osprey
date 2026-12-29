@@ -16,6 +16,8 @@ import app.osprey.media.MediaDate
 import app.osprey.media.MediaDateSource
 import app.osprey.media.utcToLocal
 import app.osprey.settings.InputMode
+import app.osprey.text.assertEquals
+import app.osprey.text.english
 import java.io.IOException
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
@@ -403,7 +405,7 @@ class ReorgPlannerTest {
         val plan = planner.plan(output, listOf(copyFrom(camera), ReorgSource(null, "SD card", InputMode.COPY)))
         val lines = mutableListOf<String>()
 
-        val count = planner.describe(plan, lines::add)
+        val count = planner.describe(plan) { lines.add(it.english()) }
 
         assertEquals(1, count)
         assertTrue(lines.any { it.contains("COPY Camera/a.jpg -> 2018/a.jpg") })
@@ -505,7 +507,7 @@ class ReorgPlannerTest {
         file(camera, "a.jpg", 2018, content = "new")
         val lines = mutableListOf<String>()
 
-        planner.describe(planner.plan(output, listOf(copyFrom(camera))), lines::add)
+        planner.describe(planner.plan(output, listOf(copyFrom(camera)))) { lines.add(it.english()) }
 
         assertEquals(listOf("  COPY Camera/a.jpg -> 2018/a__year1.jpg  (renamed, name collision)"), lines)
     }
@@ -516,7 +518,7 @@ class ReorgPlannerTest {
         file(camera, "y.jpg", 2018, content = "same")
         val lines = mutableListOf<String>()
 
-        planner.describe(planner.plan(output, listOf(copyFrom(camera))), lines::add)
+        planner.describe(planner.plan(output, listOf(copyFrom(camera)))) { lines.add(it.english()) }
 
         assertEquals(listOf("  SKIP Camera/y.jpg  (content already in the output)"), lines)
     }
@@ -733,7 +735,7 @@ class ReorgPlannerTest {
         file(camera, "y.jpg", 2018, content = "same")
         val lines = mutableListOf<String>()
 
-        planner.describe(planner.plan(output, listOf(moveFrom(camera))), lines::add)
+        planner.describe(planner.plan(output, listOf(moveFrom(camera)))) { lines.add(it.english()) }
 
         assertEquals(listOf("  DUPLICATE Camera/y.jpg == 2018/x.jpg  (already in the library, you choose)"), lines)
     }

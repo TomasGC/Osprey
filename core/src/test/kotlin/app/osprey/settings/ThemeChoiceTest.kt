@@ -1,5 +1,6 @@
 package app.osprey.settings
 
+import app.osprey.text.english
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -21,7 +22,7 @@ class ThemeChoiceTest {
 
     @Test
     fun `the choices are named for the screen in the order shown`() {
-        assertEquals(listOf("System", "Light", "Dark"), ThemeChoice.entries.map { it.label })
+        assertEquals(listOf("System", "Light", "Dark"), ThemeChoice.entries.map { it.title.english() })
     }
 
     @Test

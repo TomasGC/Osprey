@@ -4,6 +4,7 @@ import app.osprey.actions.trash.TrashLocation
 import app.osprey.filesystem.FakeFileSystemRepository
 import app.osprey.filesystem.FileHandle
 import app.osprey.filesystem.FileSystemRepository
+import app.osprey.text.english
 import java.io.IOException
 import java.nio.file.NoSuchFileException
 import org.junit.Assert.assertEquals
@@ -112,7 +113,7 @@ class DedupeUnreadableTest {
         unreadable("b.jpg")
         val lines = mutableListOf<String>()
 
-        val count = planner.describe(planner.plan(year, trash), lines::add)
+        val count = planner.describe(planner.plan(year, trash)) { lines.add(it.english()) }
 
         assertEquals(listOf("  UNREADABLE b.jpg"), lines)
         assertEquals(0, count)
@@ -124,7 +125,7 @@ class DedupeUnreadableTest {
         file("bb.jpg")
         unreadable("c.jpg")
 
-        assertEquals("count=1  unreadable=1", dedupeSummary(planner.plan(year, trash)))
+        assertEquals("count=1  unreadable=1", dedupeSummary(planner.plan(year, trash)).english())
     }
 
     @Test

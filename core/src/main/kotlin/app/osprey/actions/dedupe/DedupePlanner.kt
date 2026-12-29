@@ -12,6 +12,7 @@ import app.osprey.jobs.JobControl
 import app.osprey.jobs.NoJobControl
 import app.osprey.jobs.forEachUntilStopped
 import app.osprey.jobs.tryFile
+import app.osprey.text.Message
 
 /**
  * Finds byte-identical duplicates among the files directly inside `root` and plans moving all
@@ -65,11 +66,11 @@ class DedupePlanner(private val fs: FileSystemRepository) {
      * Logs one `TRASH <name>  (dup of <keep>)` line per move, then one `UNREADABLE <name>` line per file that could
      * not be read. Returns the move count.
      */
-    fun describe(plan: DedupePlan, log: (String) -> Unit): Int {
+    fun describe(plan: DedupePlan, log: (Message) -> Unit): Int {
         for (move in plan.moves) {
-            log("  TRASH ${move.sourceName}  (dup of ${move.keepName})")
+            log(Message.of("line.trash", move.sourceName, move.keepName))
         }
-        plan.unreadable.forEach { log("  UNREADABLE $it") }
+        plan.unreadable.forEach { log(Message.of("line.unreadable", it)) }
         return plan.moves.size
     }
 
@@ -86,7 +87,7 @@ class DedupePlanner(private val fs: FileSystemRepository) {
             val where = "${TrashAction.DEDUPE.folderName}/${move.destName}"
             val worked = control.tryFile(
                 move.sourceName,
-                "moved to Trash/${trash.year}/$where (same as ${move.keepName})",
+                Message.of("dedupe.moved", trash.year, where, move.keepName),
             ) {
                 fs.move(move.source, destination, move.destName)
             }

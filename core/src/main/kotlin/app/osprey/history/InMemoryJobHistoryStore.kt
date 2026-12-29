@@ -1,5 +1,6 @@
 package app.osprey.history
 
+import app.osprey.text.Message
 import java.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,7 +29,7 @@ class InMemoryJobHistoryStore(
         sorted.filterNot { it.id in drop }
     }
 
-    override fun begin(action: String, at: Instant, origin: RunOrigin?): Long = synchronized(lock) {
+    override fun begin(action: Message, at: Instant, origin: RunOrigin?): Long = synchronized(lock) {
         val id = nextId++
         commit(kept + RunRecord(id, action, RunState.Queued, queuedAt = at, origin = origin))
         id
@@ -37,11 +38,11 @@ class InMemoryJobHistoryStore(
     override fun start(id: Long, at: Instant) =
         change(id) { it.copy(state = RunState.Running, startedAt = at) }
 
-    override fun appendLog(id: Long, line: String) = change(id) { it.copy(log = it.log + line) }
+    override fun appendLog(id: Long, line: Message) = change(id) { it.copy(log = it.log + line) }
 
     override fun appendFile(id: Long, record: FileRecord) = change(id) { it.copy(files = it.files + record) }
 
-    override fun finish(id: Long, state: RunState, summary: String, at: Instant) =
+    override fun finish(id: Long, state: RunState, summary: Message, at: Instant) =
         change(id) { it.copy(state = state, summary = summary, endedAt = at) }
 
     override fun runs(): List<RunRecord> = synchronized(lock) { kept.reversed() }

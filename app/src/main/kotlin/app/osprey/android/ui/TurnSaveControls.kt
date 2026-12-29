@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import app.osprey.filesystem.FileHandle
+import app.osprey.text.Message
 import app.osprey.viewer.ViewTurns
 import app.osprey.viewer.saveTurnHint
 import kotlinx.coroutines.Dispatchers
@@ -14,7 +15,7 @@ import kotlinx.coroutines.withContext
  * What the viewer's Save turn button needs (#61, #74): whether it works now, whether the file is being written, the
  * line under it, what pressing it does.
  */
-class TurnSaveControls(val canSave: Boolean, val saving: Boolean, val note: String?, val onSave: () -> Unit)
+class TurnSaveControls(val canSave: Boolean, val saving: Boolean, val note: Message?, val onSave: () -> Unit)
 
 /**
  * Saves [handle]'s [pending] turn into its file off the UI thread. The button is off while the file is written, and

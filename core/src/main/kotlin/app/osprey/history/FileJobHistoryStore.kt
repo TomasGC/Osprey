@@ -1,5 +1,6 @@
 package app.osprey.history
 
+import app.osprey.text.Message
 import java.io.File
 import java.time.Instant
 import kotlinx.coroutines.flow.StateFlow
@@ -24,7 +25,7 @@ class FileJobHistoryStore(
 
     override val revision: StateFlow<Long> get() = memory.revision
 
-    override fun begin(action: String, at: Instant, origin: RunOrigin?): Long = synchronized(lock) {
+    override fun begin(action: Message, at: Instant, origin: RunOrigin?): Long = synchronized(lock) {
         val id = memory.begin(action, at, origin)
         files.append(id, RunLine.Header(id, action, at, origin))
         settle()
@@ -33,12 +34,12 @@ class FileJobHistoryStore(
 
     override fun start(id: Long, at: Instant) = recorded(id, RunLine.Started(at)) { memory.start(id, at) }
 
-    override fun appendLog(id: Long, line: String) = recorded(id, RunLine.Logged(line)) { memory.appendLog(id, line) }
+    override fun appendLog(id: Long, line: Message) = recorded(id, RunLine.Logged(line)) { memory.appendLog(id, line) }
 
     override fun appendFile(id: Long, record: FileRecord) =
         recorded(id, RunLine.Filed(record)) { memory.appendFile(id, record) }
 
-    override fun finish(id: Long, state: RunState, summary: String, at: Instant) =
+    override fun finish(id: Long, state: RunState, summary: Message, at: Instant) =
         recorded(id, RunLine.Ended(state, summary, at)) { memory.finish(id, state, summary, at) }
 
     override fun runs(): List<RunRecord> = memory.runs()
@@ -46,7 +47,7 @@ class FileJobHistoryStore(
     override fun closeInterrupted(at: Instant) = synchronized(lock) {
         val active = memory.runs().filter { it.state.isActive }
         memory.closeInterrupted(at)
-        active.forEach { files.append(it.id, RunLine.Ended(RunState.Interrupted, "", at)) }
+        active.forEach { files.append(it.id, RunLine.Ended(RunState.Interrupted, Message.Text(""), at)) }
         settle()
     }
 

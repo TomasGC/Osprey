@@ -1,5 +1,7 @@
 package app.osprey.history
 
+import app.osprey.text.Message
+import app.osprey.text.assertEquals
 import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals
@@ -12,10 +14,10 @@ private val T1: Instant = T0.plusSeconds(60)
 private val NOW: Instant = Instant.parse("2026-11-05T10:00:00Z")
 
 private fun endedRun(id: Long, endedAt: Instant?, state: RunState = RunState.Done) =
-    RunRecord(id, "R$id", state, queuedAt = T0, endedAt = endedAt)
+    RunRecord(id, Message.Text("R$id"), state, queuedAt = T0, endedAt = endedAt)
 
 private fun runWithFiles(id: Long, files: Int, state: RunState = RunState.Done) = RunRecord(
-    id, "R$id", state, queuedAt = T0, endedAt = if (state.isActive) null else NOW,
+    id, Message.Text("R$id"), state, queuedAt = T0, endedAt = if (state.isActive) null else NOW,
     files = List(files) { FileRecord("f$it", FileResult.Done) },
 )
 
@@ -24,20 +26,20 @@ class InMemoryJobHistoryStoreTest {
     private val store = InMemoryJobHistoryStore()
 
     private fun ended(action: String): Long =
-        store.begin(action, T0).also { store.finish(it, RunState.Done, "$action done", T1) }
+        store.begin(Message.Text(action), T0).also { store.finish(it, RunState.Done, Message.Text("$action done"), T1) }
 
     @Test
     fun `a new run is queued and listed with its action`() {
-        val id = store.begin("Reorg", T0)
+        val id = store.begin(Message.Text("Reorg"), T0)
 
-        assertEquals(RunRecord(id, "Reorg", RunState.Queued, queuedAt = T0), store.runs().single())
+        assertEquals(RunRecord(id, Message.Text("Reorg"), RunState.Queued, queuedAt = T0), store.runs().single())
     }
 
     @Test
     fun `a run begun with an origin lists it, and one begun without lists none`() {
         val origin = RunOrigin("flatten", "D:/Photos", "2021", retryOf = 3)
-        val with = store.begin("Flatten apply", T0, origin)
-        val without = store.begin("Reorg", T0)
+        val with = store.begin(Message.Text("Flatten apply"), T0, origin)
+        val without = store.begin(Message.Text("Reorg"), T0)
 
         assertEquals(origin, store.runs().first { it.id == with }.origin)
         assertNull(store.runs().first { it.id == without }.origin)
@@ -45,8 +47,8 @@ class InMemoryJobHistoryStoreTest {
 
     @Test
     fun `ids grow and runs are listed newest first`() {
-        val first = store.begin("A", T0)
-        val second = store.begin("B", T0)
+        val first = store.begin(Message.Text("A"), T0)
+        val second = store.begin(Message.Text("B"), T0)
 
         assertTrue(second > first)
         assertEquals(listOf(second, first), store.runs().map { it.id })
@@ -54,7 +56,7 @@ class InMemoryJobHistoryStoreTest {
 
     @Test
     fun `a started run is running with its start time`() {
-        val id = store.begin("Reorg", T0)
+        val id = store.begin(Message.Text("Reorg"), T0)
 
         store.start(id, T1)
 
@@ -65,13 +67,13 @@ class InMemoryJobHistoryStoreTest {
 
     @Test
     fun `log lines and file records are kept in the order they came`() {
-        val id = store.begin("Dates", T0)
+        val id = store.begin(Message.Text("Dates"), T0)
         val a = FileRecord("a.jpg", FileResult.Done, before = FileState(1), after = FileState(1, modified = T1))
         val b = FileRecord("b.jpg", FileResult.Failed, "locked")
 
-        store.appendLog(id, "first")
+        store.appendLog(id, Message.Text("first"))
         store.appendFile(id, a)
-        store.appendLog(id, "second")
+        store.appendLog(id, Message.Text("second"))
         store.appendFile(id, b)
 
         val run = store.runs().single()
@@ -81,9 +83,9 @@ class InMemoryJobHistoryStoreTest {
 
     @Test
     fun `a finished run keeps its state, summary and end time`() {
-        val id = store.begin("Rename", T0)
+        val id = store.begin(Message.Text("Rename"), T0)
 
-        store.finish(id, RunState.Failed, "Rename failed: boom", T1)
+        store.finish(id, RunState.Failed, Message.Text("Rename failed: boom"), T1)
 
         val run = store.runs().single()
         assertEquals(RunState.Failed, run.state)
@@ -93,14 +95,14 @@ class InMemoryJobHistoryStoreTest {
 
     @Test
     fun `a call about an unknown run changes nothing`() {
-        val id = store.begin("Reorg", T0)
+        val id = store.begin(Message.Text("Reorg"), T0)
 
         store.start(id + 1, T1)
-        store.appendLog(id + 1, "x")
+        store.appendLog(id + 1, Message.Text("x"))
         store.appendFile(id + 1, FileRecord("a", FileResult.Done))
-        store.finish(id + 1, RunState.Done, "x", T1)
+        store.finish(id + 1, RunState.Done, Message.Text("x"), T1)
 
-        assertEquals(RunRecord(id, "Reorg", RunState.Queued, queuedAt = T0), store.runs().single())
+        assertEquals(RunRecord(id, Message.Text("Reorg"), RunState.Queued, queuedAt = T0), store.runs().single())
     }
 
     @Test
@@ -122,8 +124,8 @@ class InMemoryJobHistoryStoreTest {
 
     @Test
     fun `remove keeps a queued or running run even when it is named`() {
-        val waiting = store.begin("Waiting", T0)
-        val running = store.begin("Running", T0).also { store.start(it, T0) }
+        val waiting = store.begin(Message.Text("Waiting"), T0)
+        val running = store.begin(Message.Text("Running"), T0).also { store.start(it, T0) }
 
         store.remove(setOf(waiting, running))
 
@@ -132,8 +134,8 @@ class InMemoryJobHistoryStoreTest {
 
     @Test
     fun `runs left active at startup become interrupted`() {
-        val queued = store.begin("Queued", T0)
-        val running = store.begin("Running", T0).also { store.start(it, T0) }
+        val queued = store.begin(Message.Text("Queued"), T0)
+        val running = store.begin(Message.Text("Running"), T0).also { store.start(it, T0) }
         val done = ended("Done")
 
         store.closeInterrupted(T1)
@@ -193,8 +195,8 @@ class InMemoryJobHistoryStoreTest {
     fun `a queued or running run is never dropped and is not counted among the newest three`() {
         val old = NOW.minus(Duration.ofDays(10))
         val runs = listOf(
-            RunRecord(1, "Running", RunState.Running, queuedAt = old),
-            RunRecord(2, "Queued", RunState.Queued, queuedAt = old),
+            RunRecord(1, Message.Text("Running"), RunState.Running, queuedAt = old),
+            RunRecord(2, Message.Text("Queued"), RunState.Queued, queuedAt = old),
             endedRun(3, old),
             endedRun(4, old),
             endedRun(5, old),
@@ -242,7 +244,8 @@ class InMemoryJobHistoryStoreTest {
 
     @Test
     fun `at the start the age rule applies first and the cap counts what is left`() {
-        val old = RunRecord(1, "R1", RunState.Done, queuedAt = T0, endedAt = NOW.minus(Duration.ofDays(2)))
+        val old = RunRecord(1, Message.Text("R1"), RunState.Done, queuedAt = T0,
+            endedAt = NOW.minus(Duration.ofDays(2)))
         val runs = listOf(old) + (2L..5L).map { runWithFiles(it, 10) }
 
         assertEquals(listOf(1L, 2L), runsToDrop(runs, NOW, maxRecords = 25))
@@ -252,9 +255,9 @@ class InMemoryJobHistoryStoreTest {
     fun `a run that ends over the file cap drops the oldest ended run, and no age rule applies`() {
         val capped = InMemoryJobHistoryStore(maxFileRecords = 25)
         val ids = (1..4).map { n ->
-            val id = capped.begin("R$n", T0)
+            val id = capped.begin(Message.Text("R$n"), T0)
             repeat(10) { capped.appendFile(id, FileRecord("f$it", FileResult.Done)) }
-            capped.finish(id, RunState.Done, "ok", T1)
+            capped.finish(id, RunState.Done, Message.Text("ok"), T1)
             id
         }
 
@@ -264,15 +267,15 @@ class InMemoryJobHistoryStoreTest {
     @Test
     fun `every write raises the revision`() {
         assertEquals(0L, store.revision.value)
-        val id = store.begin("A", T0)
+        val id = store.begin(Message.Text("A"), T0)
         val writes: List<() -> Unit> = listOf(
             { store.start(id, T0) },
-            { store.appendLog(id, "x") },
+            { store.appendLog(id, Message.Text("x")) },
             { store.appendFile(id, FileRecord("a", FileResult.Done)) },
-            { store.finish(id, RunState.Done, "s", T1) },
+            { store.finish(id, RunState.Done, Message.Text("s"), T1) },
             { store.closeInterrupted(T1) },
             { store.remove(setOf(id)) },
-            { store.begin("B", T0) },
+            { store.begin(Message.Text("B"), T0) },
         )
 
         for (write in writes) {

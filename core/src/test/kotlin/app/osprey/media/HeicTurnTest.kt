@@ -1,5 +1,7 @@
 package app.osprey.media
 
+import app.osprey.text.assertEquals
+import app.osprey.text.english
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -20,7 +22,7 @@ class HeicTurnTest {
 
     private fun refusal(file: ByteArray, quarterTurns: Int = 1): String =
         when (val result = HeicTurn.turn(file, quarterTurns)) {
-            is HeicTurnResult.Refused -> result.reason
+            is HeicTurnResult.Refused -> result.reason.english()
             else -> throw AssertionError("expected a refusal, got $result")
         }
 

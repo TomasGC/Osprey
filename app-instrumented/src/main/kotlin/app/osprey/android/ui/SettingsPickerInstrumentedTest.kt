@@ -18,6 +18,9 @@ import app.osprey.jobs.JobState
 import app.osprey.navigation.SETTINGS_LABEL
 import app.osprey.navigation.TRASH_LABEL
 import app.osprey.settings.SETTINGS_LOCKED_MESSAGE
+import app.osprey.text.Language
+import app.osprey.text.Message
+import app.osprey.text.english
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.regex.Pattern
@@ -76,7 +79,7 @@ class SettingsPickerInstrumentedTest {
         if (!picks) return
         release.countDown()
         waitFor("the queue to empty") { app.jobs.entries.value.all { it.state is JobState.Finished } }
-        app.jobs.entries.value.filter { it.name == PROBE }.forEach { app.jobs.dismiss(it.id) }
+        app.jobs.entries.value.filter { it.name.english() == PROBE }.forEach { app.jobs.dismiss(it.id) }
         device.pressHome()
         reload(saved)
         SafGrant.cleanUp(context)
@@ -97,6 +100,7 @@ class SettingsPickerInstrumentedTest {
             state.selectedYear = null
             state.showsTrash = false
             state.settingsState.start()
+            state.settingsState.setLanguage(Language.ENGLISH) // a first run took the device's language
         }
     }
 
@@ -146,7 +150,7 @@ class SettingsPickerInstrumentedTest {
     }
 
     private fun holdAJob() {
-        app.jobs.enqueue(PROBE) {
+        app.jobs.enqueue(Message.Text(PROBE)) {
             release.await(HOLD_MS, TimeUnit.MILLISECONDS)
             JobOutcome("done")
         }
@@ -194,15 +198,15 @@ class SettingsPickerInstrumentedTest {
         choose("Choose folder", FIRST)
         openFromMenu(SETTINGS_LABEL)
         holdAJob()
-        shown(SETTINGS_LOCKED_MESSAGE)
+        shown(SETTINGS_LOCKED_MESSAGE.english())
 
         click("Change")
 
         assertFalse(device.wait(Until.hasObject(By.pkg(PICKERS)), NO_PICKER_MS))
-        shown(SETTINGS_LOCKED_MESSAGE)
+        shown(SETTINGS_LOCKED_MESSAGE.english())
         // The same tap once the job is over does open it, so it was the lock that held it back.
         release.countDown()
-        assertTrue(device.wait(Until.gone(By.text(SETTINGS_LOCKED_MESSAGE)), WAIT_MS))
+        assertTrue(device.wait(Until.gone(By.text(SETTINGS_LOCKED_MESSAGE.english())), WAIT_MS))
         pressChange()
         device.pressBack()
     }
@@ -216,7 +220,7 @@ class SettingsPickerInstrumentedTest {
 
         SafGrant.chooseInPicker(context, picker, SECOND)
 
-        shown(SETTINGS_LOCKED_MESSAGE)
+        shown(SETTINGS_LOCKED_MESSAGE.english())
         assertEquals("primary:$FIRST", library())
         val held = context.contentResolver.persistedUriPermissions
             .map { DocumentsContract.getTreeDocumentId(it.uri) }

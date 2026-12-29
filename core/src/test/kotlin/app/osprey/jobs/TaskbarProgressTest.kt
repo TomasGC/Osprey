@@ -1,5 +1,6 @@
 package app.osprey.jobs
 
+import app.osprey.text.Message
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -7,7 +8,7 @@ class TaskbarProgressTest {
 
     private var nextId = 1L
 
-    private fun entry(state: JobState) = JobEntry(nextId++, "Job", state)
+    private fun entry(state: JobState) = JobEntry(nextId++, Message.Text("Job"), state)
 
     private fun finished(outcome: JobOutcome) = entry(JobState.Finished(outcome))
 

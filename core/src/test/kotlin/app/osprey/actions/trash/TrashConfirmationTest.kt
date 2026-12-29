@@ -1,5 +1,6 @@
 package app.osprey.actions.trash
 
+import app.osprey.text.assertEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

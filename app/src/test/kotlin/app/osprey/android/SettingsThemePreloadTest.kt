@@ -4,6 +4,7 @@ import app.osprey.settings.FolderLocation
 import app.osprey.settings.FolderSetting
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.ThemeChoice
+import app.osprey.text.Language
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -16,7 +17,14 @@ class SettingsThemePreloadTest {
         theme = ThemeChoice.DARK,
     )
     private val store = MemorySettingsStore().also { it.stored = saved }
-    private val state = SettingsState(store, locked = { false }, onChanged = {}, onOutputChosen = {}, releaseGrant = {})
+    private val state = SettingsState(
+        store,
+        locked = { false },
+        onChanged = {},
+        onOutputChosen = {},
+        releaseGrant = {},
+        systemLanguage = Language.ENGLISH,
+    )
 
     @Test
     fun `before start the theme is the system's`() {
@@ -36,6 +44,6 @@ class SettingsThemePreloadTest {
         state.preloadTheme()
         state.start()
 
-        assertEquals(saved, state.settings)
+        assertEquals(saved.withLanguage(Language.ENGLISH), state.settings)
     }
 }

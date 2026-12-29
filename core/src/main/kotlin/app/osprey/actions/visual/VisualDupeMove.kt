@@ -13,6 +13,7 @@ import app.osprey.jobs.JobControl
 import app.osprey.jobs.NoJobControl
 import app.osprey.jobs.forEachUntilStopped
 import app.osprey.jobs.tryFile
+import app.osprey.text.Message
 
 /**
  * Moves every member of [group] not in [keepNames] into [trash]'s VisualDupes folder --
@@ -53,7 +54,7 @@ fun moveUncheckedToTrash(
         } else {
             val targetName = freeTrashName(extra.name, taken)
             val where = "${TrashAction.VISUAL_DUPES.folderName}/$targetName"
-            val done = "moved to Trash/${trash.year}/$where"
+            val done = Message.of("visual.moved", trash.year, where)
             val worked = control.tryFile(extra.name, done, FileState(extra.sizeBytes)) {
                 fs.move(extra.handle, destination, targetName)
             }
@@ -69,8 +70,8 @@ fun moveUncheckedToTrash(
 }
 
 /** Why [member] must stay, from the size its name has [now], or null when it is still the file that was scanned. */
-private fun reasonToSkip(member: VisualDupeMember, now: Long?, savedSize: (FileHandle) -> Long?): String? = when {
-    now == null -> "no longer in the folder"
-    !isSameFile(member.sizeBytes, now, savedSize(member.handle)) -> "changed since the scan"
+private fun reasonToSkip(member: VisualDupeMember, now: Long?, savedSize: (FileHandle) -> Long?): Message? = when {
+    now == null -> Message.of("visual.gone")
+    !isSameFile(member.sizeBytes, now, savedSize(member.handle)) -> Message.of("visual.changed")
     else -> null
 }

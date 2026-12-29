@@ -3,13 +3,14 @@ package app.osprey.settings
 import app.osprey.jobs.JobEntry
 import app.osprey.jobs.JobOutcome
 import app.osprey.jobs.JobState
+import app.osprey.text.Message
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SettingsLockTest {
 
-    private fun job(state: JobState, writes: Boolean = true) = JobEntry(1, "job", state, writes)
+    private fun job(state: JobState, writes: Boolean = true) = JobEntry(1, Message.Text("job"), state, writes)
 
     private val finished = job(JobState.Finished(JobOutcome("done")))
 

@@ -3,6 +3,8 @@ package app.osprey.actions.trash
 import app.osprey.history.FileRecord
 import app.osprey.history.FileResult
 import app.osprey.jobs.RecordingJobControl
+import app.osprey.text.assertEquals
+import app.osprey.text.english
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -63,8 +65,9 @@ class TrashRetrierTest {
         assertEquals(1, result.restored)
         assertEquals(setOf("a.jpg"), lib.namesIn("2019"))
         assertEquals(setOf("b.jpg"), lib.namesIn("Trash", "2019", "Dedupe"))
-        assertTrue(control.files.contains(FileRecord("Trash/2019/Dedupe/gone.jpg", FileResult.Skipped, GONE)))
-        assertTrue(control.files.contains(FileRecord(a.label, FileResult.Done, "restored")))
+        assertTrue(control.files.map { it.english() }.contains(FileRecord("Trash/2019/Dedupe/gone.jpg",
+            FileResult.Skipped, GONE)))
+        assertTrue(control.files.map { it.english() }.contains(FileRecord(a.label, FileResult.Done, "restored")))
     }
 
     @Test
@@ -89,7 +92,8 @@ class TrashRetrierTest {
         assertEquals(2, result.restored)
         assertTrue(result.failures.isEmpty())
         assertEquals(setOf("a.jpg", "a_VisualDupes.jpg"), lib.namesIn("2021"))
-        assertTrue(control.files.contains(FileRecord(visual.label, FileResult.Done, "restored as a_VisualDupes.jpg")))
+        assertTrue(control.files.map { it.english() }.contains(FileRecord(visual.label, FileResult.Done,
+            "restored as a_VisualDupes.jpg")))
     }
 
     @Test

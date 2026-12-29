@@ -1,24 +1,24 @@
 package app.osprey.actions.reorg
 
 import app.osprey.actions.withSkipped
-
-private const val STOPPED_LINE = "  STOPPED before the end, as asked; run Scan again to continue"
+import app.osprey.text.Message
 
 /** The one-line summary of a scan, shown above the log on both platforms. */
-fun reorgSummary(plan: ReorgPlan): String {
-    val perOperation = ReorgOperation.entries.joinToString("  ") { operation ->
-        "${operation.name.lowercase()}=${plan.items.count { it.operation == operation }}"
-    }
-    val summary = "count=${plan.items.size}  $perOperation  already_in_output=${plan.alreadyInOutput.size}  " +
-        "duplicates=${plan.duplicates.size}  undated=${plan.undated.size}  unreadable=${plan.unreadable.size}  " +
-        "unreachable=${plan.unreachable.size}"
+fun reorgSummary(plan: ReorgPlan): Message {
+    val summary = Message.of(
+        "summary.reorg", plan.items.size, plan.items.count { it.operation == ReorgOperation.COPY },
+        plan.items.count { it.operation == ReorgOperation.MOVE },
+        plan.items.count { it.operation == ReorgOperation.REFILE }, plan.alreadyInOutput.size, plan.duplicates.size,
+        plan.undated.size, plan.unreadable.size, plan.unreachable.size,
+    )
     return summary.withSkipped(plan.missingTool)
 }
 
 /** What a run did, then one line per file it could not finish (each of those still has its source). */
-fun reorgResultLines(result: ReorgResult): List<String> {
-    val head = "  APPLIED copied=${result.copied} moved=${result.moved} refiled=${result.refiled} " +
-        "trashed=${result.trashed} failed=${result.failures.size}"
-    val stopped = if (result.cancelled) listOf(STOPPED_LINE) else emptyList()
-    return listOf(head) + stopped + result.failures.map { "  FAILED ${it.label}: ${it.reason} (source kept)" }
+fun reorgResultLines(result: ReorgResult): List<Message> {
+    val head = Message.of(
+        "result.reorg", result.copied, result.moved, result.refiled, result.trashed, result.failures.size,
+    )
+    val stopped = if (result.cancelled) listOf(Message.of("result.stopped.scan")) else emptyList()
+    return listOf(head) + stopped + result.failures.map { Message.of("result.reorg.failed", it.label, it.reason) }
 }

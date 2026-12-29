@@ -5,6 +5,7 @@ import app.osprey.settings.InputFolderSetting
 import app.osprey.settings.InputMode
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.ThemeChoice
+import app.osprey.text.Language
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -14,6 +15,7 @@ private const val INPUTS = "inputs"
 private const val REFERENCE = "ref"
 private const val MODE = "mode"
 private const val THEME = "theme"
+private const val LANGUAGE = "language"
 
 /**
  * The saved shape of [MediaSettings], with no Android type in it so the rules can be tested on the JVM.
@@ -31,7 +33,7 @@ internal class SettingsCodec(private val resolve: (String) -> FolderSetting?) {
             inputs.put(JSONObject().put(REFERENCE, input.folder.reference).put(MODE, input.mode.name))
         }
         return JSONObject().put(OUTPUT, settings.output?.reference.orEmpty()).put(INPUTS, inputs)
-            .put(THEME, settings.theme.name).toString()
+            .put(THEME, settings.theme.name).put(LANGUAGE, settings.language?.tag).toString()
     }
 
     /**
@@ -47,6 +49,7 @@ internal class SettingsCodec(private val resolve: (String) -> FolderSetting?) {
             output = folderOf(json.optString(OUTPUT)),
             inputs = inputs,
             theme = ThemeChoice.fromName(json.optString(THEME)),
+            language = Language.fromTag(json.optString(LANGUAGE)),
         )
     }
 

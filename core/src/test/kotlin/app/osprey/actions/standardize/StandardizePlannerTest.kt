@@ -11,6 +11,8 @@ import app.osprey.media.FakeMediaMetadataReader
 import app.osprey.media.MediaDate
 import app.osprey.media.MediaDateSource
 import app.osprey.media.utcToLocal
+import app.osprey.text.assertEquals
+import app.osprey.text.english
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -325,7 +327,7 @@ class StandardizePlannerTest {
         val plan = planner.plan(fs.root)
         val logs = mutableListOf<String>()
 
-        val count = planner.describe(plan, logs::add)
+        val count = planner.describe(plan) { logs.add(it.english()) }
 
         assertEquals(1, count)
         assertTrue(logs.any { it.contains("RENAME") })
@@ -364,7 +366,7 @@ class StandardizePlannerTest {
         val planner = StandardizePlanner(fs, FakeMediaMetadataReader())
         val logs = mutableListOf<String>()
 
-        val count = planner.describe(planner.plan(fs.root), logs::add)
+        val count = planner.describe(planner.plan(fs.root)) { logs.add(it.english()) }
 
         assertEquals(1, count)
         assertEquals("  UNFIXABLE random.jpg", logs.first())

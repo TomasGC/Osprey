@@ -15,6 +15,7 @@ import app.osprey.desktop.filesystem.DesktopFileSystemRepository
 import app.osprey.desktop.media.DesktopMediaMetadataReader
 import app.osprey.desktop.testing.TimedTest
 import app.osprey.settings.ThemeChoice
+import app.osprey.text.english
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.After
@@ -56,8 +57,8 @@ class ThemeChoiceUiTest : TimedTest() {
         val state = launch()
         setContent { OspreyApp(state) }
 
-        ThemeChoice.entries.forEach { onNodeWithText(it.label).assertExists() }
-        onNodeWithText(ThemeChoice.SYSTEM.label).assertIsSelected()
+        ThemeChoice.entries.forEach { onNodeWithText(it.title.english()).assertExists() }
+        onNodeWithText(ThemeChoice.SYSTEM.title.english()).assertIsSelected()
     }
 
     @Test
@@ -65,11 +66,11 @@ class ThemeChoiceUiTest : TimedTest() {
         val state = launch()
         setContent { OspreyApp(state) }
 
-        onNodeWithText(ThemeChoice.DARK.label).performClick()
+        onNodeWithText(ThemeChoice.DARK.title.english()).performClick()
         waitForIdle()
 
         assertEquals(ThemeChoice.DARK, state.settingsState.settings.theme)
-        onNodeWithText(ThemeChoice.DARK.label).assertIsSelected()
+        onNodeWithText(ThemeChoice.DARK.title.english()).assertIsSelected()
     }
 
     private fun luminanceWith(choice: ThemeChoice): Float {

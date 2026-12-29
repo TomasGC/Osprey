@@ -1,5 +1,6 @@
 package app.osprey.jobs
 
+import app.osprey.text.Message
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -8,7 +9,7 @@ class CloseRiskTest {
 
     private var nextId = 1L
 
-    private fun entry(state: JobState, writes: Boolean = true) = JobEntry(nextId++, "Job", state, writes)
+    private fun entry(state: JobState, writes: Boolean = true) = JobEntry(nextId++, Message.Text("Job"), state, writes)
 
     @Test
     fun `no job is no risk`() {

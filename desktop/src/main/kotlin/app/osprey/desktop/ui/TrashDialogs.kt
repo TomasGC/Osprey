@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.sp
 import app.osprey.actions.trash.ConflictChoice
 import app.osprey.actions.trash.RestoreConflict
 import app.osprey.controllers.TrashController
+import app.osprey.controllers.t
 import app.osprey.desktop.AppState
 import app.osprey.filesystem.FileHandle
 import app.osprey.theme.OspreyButton
@@ -36,17 +37,17 @@ fun TrashDialogs(state: AppState, root: FileHandle, controller: TrashController)
     controller.confirmation?.let { question ->
         AlertDialog(
             onDismissRequest = { controller.confirmation = null },
-            title = { Text("Delete for good?") },
-            text = { Text(question) },
+            title = { Text(t("ui.deleteForGood")) },
+            text = { Text(t(question)) },
             confirmButton = {
                 OspreyButton(
                     onClick = { controller.confirmDelete(root) },
                     colors = OspreyButtonColors.permanent(),
                 ) {
-                    Text("Delete")
+                    Text(t("ui.delete"))
                 }
             },
-            dismissButton = { OspreyTextButton(onClick = { controller.confirmation = null }) { Text("Cancel") } },
+            dismissButton = { OspreyTextButton(onClick = { controller.confirmation = null }) { Text(t("ui.cancel")) } },
         )
     }
     controller.conflicts.firstOrNull()?.let { conflict ->
@@ -72,21 +73,21 @@ private fun RestoreConflictDialog(
     var applyToAll by remember(conflict) { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = {},
-        title = { Text("${conflict.entry.name} already exists in ${conflict.entry.year}") },
+        title = { Text(t("trash.exists", conflict.entry.name, conflict.entry.year)) },
         text = {
             Column {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    SideLabelled("From the Trash") {
+                    SideLabelled(t("trash.fromTrash")) {
                         ShownCard(state, conflict.entry.handle, conflict.entry.name, conflict.entry.sizeBytes)
                     }
-                    SideLabelled("In the library") {
+                    SideLabelled(t("trash.inLibrary")) {
                         ShownCard(state, conflict.existing.handle, conflict.existing.name, conflict.existing.sizeBytes)
                     }
                 }
                 if (remaining > 1) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
                         OspreyCheckbox(checked = applyToAll, onCheckedChange = { applyToAll = it })
-                        Text("Do this for the $remaining conflicts", style = MaterialTheme.typography.bodyMedium)
+                        Text(t("trash.doForAll", remaining), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
                 Spacer(Modifier.height(4.dp))
@@ -94,13 +95,15 @@ private fun RestoreConflictDialog(
         },
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OspreyButton(onClick = { onChoose(ConflictChoice.TRASH_COPY, applyToAll) }) { Text("Keep Trash copy") }
+                OspreyButton(onClick = { onChoose(ConflictChoice.TRASH_COPY,
+                    applyToAll) }) { Text(t("trash.keepTrashCopy")) }
                 OspreyButton(
                     onClick = { onChoose(ConflictChoice.LIBRARY_COPY, applyToAll) },
                 ) {
-                    Text("Keep library copy")
+                    Text(t("trash.keepLibraryCopy"))
                 }
-                OspreyOutlinedButton(onClick = { onChoose(ConflictChoice.BOTH, applyToAll) }) { Text("Keep both") }
+                OspreyOutlinedButton(onClick = { onChoose(ConflictChoice.BOTH,
+                    applyToAll) }) { Text(t("trash.keepBoth")) }
             }
         },
     )

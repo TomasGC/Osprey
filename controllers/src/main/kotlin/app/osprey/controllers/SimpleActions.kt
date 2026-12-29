@@ -22,20 +22,21 @@ import app.osprey.actions.trash.TrashLocation
 import app.osprey.filesystem.FileSystemRepository
 import app.osprey.jobs.JobQueue
 import app.osprey.media.MediaMetadataReader
+import app.osprey.text.Message
 
 fun flattenController(
     fs: FileSystemRepository,
     jobs: JobQueue,
     library: () -> String,
 ) = SimpleActionController<FlattenPlan>(
-    name = "Flatten",
+    name = Message.of("action.flatten"),
     jobs = jobs,
     scan = { yearDir, control ->
         val planner = FlattenPlanner(fs)
         val plan = planner.plan(yearDir, control)
-        val lines = mutableListOf<String>()
+        val lines = mutableListOf<Message>()
         val count = planner.describe(plan, lines::add)
-        ScanResult(plan, "count=$count", lines, count)
+        ScanResult(plan, Message.of("summary.flatten", count), lines, count)
     },
     apply = { yearDir, plan, control -> FlattenPlanner(fs).apply(plan, yearDir, control) {} },
     retry = RetryWiring("flatten", library, FLATTEN_RETRY),
@@ -46,14 +47,14 @@ fun renameController(
     jobs: JobQueue,
     library: () -> String,
 ) = SimpleActionController<RenamePlan>(
-    name = "Rename",
+    name = Message.of("action.rename"),
     jobs = jobs,
     scan = { yearDir, control ->
         val planner = RenamePlanner(fs)
         val plan = planner.plan(yearDir, control)
-        val lines = mutableListOf<String>()
+        val lines = mutableListOf<Message>()
         val count = planner.describe(plan, lines::add)
-        ScanResult(plan, "count=$count  skipped=${plan.skips.size}", lines, count)
+        ScanResult(plan, Message.of("summary.rename", count, plan.skips.size), lines, count)
     },
     apply = { _, plan, control -> RenamePlanner(fs).apply(plan, control) },
     retry = RetryWiring("rename", library, RENAME_RETRY),
@@ -65,12 +66,12 @@ fun dedupeController(
     trashLocation: () -> TrashLocation,
     library: () -> String,
 ) = SimpleActionController<DedupePlan>(
-    name = "Dedupe",
+    name = Message.of("action.dedupe"),
     jobs = jobs,
     scan = { yearDir, control ->
         val planner = DedupePlanner(fs)
         val plan = planner.plan(yearDir, trashLocation(), control)
-        val lines = mutableListOf<String>()
+        val lines = mutableListOf<Message>()
         val count = planner.describe(plan, lines::add)
         ScanResult(plan, dedupeSummary(plan), lines, count, plan.unreadable)
     },
@@ -88,12 +89,12 @@ fun datesController(
     jobs: JobQueue,
     library: () -> String,
 ) = SimpleActionController<DatesPlan>(
-    name = "Dates",
+    name = Message.of("action.dates"),
     jobs = jobs,
     scan = { yearDir, control ->
         val planner = DatesPlanner(fs, mediaMetadataReader)
         val plan = planner.plan(yearDir, control)
-        val lines = mutableListOf<String>()
+        val lines = mutableListOf<Message>()
         planner.describe(plan, lines::add)
         ScanResult(plan, datesSummary(plan), lines, plan.fixes.size, plan.unreadable.map { it.name }, plan.missingTool)
     },
@@ -107,12 +108,12 @@ fun standardizeController(
     jobs: JobQueue,
     library: () -> String,
 ) = SimpleActionController<StandardizePlan>(
-    name = "Standardize",
+    name = Message.of("action.standardize"),
     jobs = jobs,
     scan = { yearDir, control ->
         val planner = StandardizePlanner(fs, mediaMetadataReader)
         val plan = planner.plan(yearDir, control)
-        val lines = mutableListOf<String>()
+        val lines = mutableListOf<Message>()
         val count = planner.describe(plan, lines::add)
         ScanResult(plan, standardizeSummary(plan), lines, count, plan.unreadable.map { it.name }, plan.missingTool)
     },

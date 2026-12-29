@@ -18,6 +18,8 @@ import app.osprey.controllers.SimpleActionController
 import app.osprey.controllers.canRetry
 import app.osprey.controllers.retry
 import app.osprey.controllers.retryQuestion
+import app.osprey.controllers.ProvideTexts
+import app.osprey.controllers.t
 import app.osprey.desktop.AppState
 import app.osprey.filesystem.FileHandle
 import app.osprey.jobs.JOB_STRIP_MAX_SHARE
@@ -26,26 +28,28 @@ import app.osprey.theme.OspreyTheme
 /** App shell: collapsible sidebar + a content area switching between the five simple-action tabs. */
 @Composable
 fun OspreyApp(state: AppState) {
-    OspreyTheme(state.settingsState.settings.theme) {
-        Surface(modifier = Modifier.fillMaxSize()) {
-            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                val stripMaxHeight = maxHeight * JOB_STRIP_MAX_SHARE
-                Column(modifier = Modifier.fillMaxSize()) {
-                    Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                        Sidebar(state)
-                        Box(modifier = Modifier.fillMaxHeight()) {
-                            OspreyContent(state)
+    ProvideTexts(state.settingsState.language) {
+        OspreyTheme(state.settingsState.settings.theme) {
+            Surface(modifier = Modifier.fillMaxSize()) {
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    val stripMaxHeight = maxHeight * JOB_STRIP_MAX_SHARE
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                            Sidebar(state)
+                            Box(modifier = Modifier.fillMaxHeight()) {
+                                OspreyContent(state)
+                            }
                         }
+                        JobStrip(state.jobs, stripMaxHeight)
                     }
-                    JobStrip(state.jobs, stripMaxHeight)
                 }
+                ReorgReviewHost(state)
             }
-            ReorgReviewHost(state)
         }
     }
 }
 
-/** The "Which files do you want to keep?" dialog of Reorg (#91), over the whole window while it is open. */
+/** The duplicates review dialog of Reorg (#91), over the whole window while it is open. */
 @Composable
 private fun ReorgReviewHost(state: AppState) {
     val root = state.libraryHandle() ?: return
@@ -89,7 +93,7 @@ private fun OspreyContent(state: AppState) {
 private fun YearContent(state: AppState) {
     val yearDir = state.yearHandle()
     if (yearDir == null) {
-        Text("Pick a year to get started.")
+        Text(t("home.pickYear"))
         return
     }
     if (state.selectedTab == ActionTab.VISUAL) {

@@ -19,6 +19,8 @@ import app.osprey.jobs.JobState
 import app.osprey.navigation.SETTINGS_LABEL
 import app.osprey.navigation.TRASH_LABEL
 import app.osprey.settings.SETTINGS_LOCKED_MESSAGE
+import app.osprey.text.Message
+import app.osprey.text.english
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CountDownLatch
@@ -81,15 +83,15 @@ class SettingsLockUiTest : TimedTest() {
         setContent { OspreyApp(state) }
         openFromSidebar(SETTINGS_LABEL)
         settingsControls().forEach { it.assertIsEnabled() }
-        onNodeWithText(SETTINGS_LOCKED_MESSAGE).assertDoesNotExist()
+        onNodeWithText(SETTINGS_LOCKED_MESSAGE.english()).assertDoesNotExist()
 
-        state.jobs.enqueue("Probe") {
+        state.jobs.enqueue(Message.Text("Probe")) {
             release.await(WAIT_MS, TimeUnit.MILLISECONDS)
             JobOutcome("done")
         }
         waitForIdle()
 
-        onNodeWithText(SETTINGS_LOCKED_MESSAGE).assertExists()
+        onNodeWithText(SETTINGS_LOCKED_MESSAGE.english()).assertExists()
         settingsControls().forEach { it.assertIsNotEnabled() }
 
         release.countDown()
@@ -100,7 +102,7 @@ class SettingsLockUiTest : TimedTest() {
         }
         waitForIdle()
 
-        onNodeWithText(SETTINGS_LOCKED_MESSAGE).assertDoesNotExist()
+        onNodeWithText(SETTINGS_LOCKED_MESSAGE.english()).assertDoesNotExist()
         settingsControls().forEach { it.assertIsEnabled() }
     }
 

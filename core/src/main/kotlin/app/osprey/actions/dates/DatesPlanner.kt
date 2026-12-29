@@ -1,5 +1,6 @@
 package app.osprey.actions.dates
 
+import app.osprey.text.Message
 import app.osprey.actions.DateResolution
 import app.osprey.actions.displayName
 import app.osprey.actions.MissingToolCollector
@@ -79,16 +80,16 @@ class DatesPlanner(
      * `SET` line per fix.
      * Returns (fixed-from-metadata count, fixed-from-filename count), matching the POC's summary split.
      */
-    fun describe(plan: DatesPlan, log: (String) -> Unit): Pair<Int, Int> {
+    fun describe(plan: DatesPlan, log: (Message) -> Unit): Pair<Int, Int> {
         logLinesOf(plan.missingTool).forEach(log)
         for (entry in plan.unreadable) {
-            log("  UNREADABLE ${entry.name}")
+            log(Message.of("line.unreadable", entry.name))
         }
         for (entry in plan.unfixable) {
-            log("  UNFIXABLE ${entry.name}")
+            log(Message.of("line.unfixable", entry.name))
         }
         for (fix in plan.fixes) {
-            log("  SET ${fix.name}  ->  ${fix.dateTime}  (from ${displayName(fix.source)})")
+            log(Message.of("line.set", fix.name, fix.dateTime.toString(), displayName(fix.source)))
         }
         val fixedFromMetadata = plan.fixes.count { it.source != MediaDateSource.FILENAME }
         val fixedFromFilename = plan.fixes.count { it.source == MediaDateSource.FILENAME }

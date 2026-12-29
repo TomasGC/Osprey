@@ -22,6 +22,8 @@ import app.osprey.jobs.JOB_STRIP_MAX_SHARE
 import app.osprey.jobs.JOB_STRIP_TAG
 import app.osprey.jobs.JobOutcome
 import app.osprey.jobs.JobState
+import app.osprey.text.Message
+import app.osprey.text.english
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CountDownLatch
@@ -88,7 +90,7 @@ class JobStripLimitTest : TimedTest() {
             waitForIdle()
 
             assertEquals(QUEUED, state.jobs.entries.value.size)
-            assertTrue(state.jobs.entries.value.none { it.name == last })
+            assertTrue(state.jobs.entries.value.none { it.name.english() == last })
         }
     }
 
@@ -108,7 +110,7 @@ class JobStripLimitTest : TimedTest() {
     fun `the next job is scrolled into view when it starts`() {
         val next = CountDownLatch(1)
         val state = state(queued = 0, finished = FINISHED_KEPT)
-        state.jobs.enqueue("Next") {
+        state.jobs.enqueue(Message.Text("Next")) {
             next.await(HOLD_MS, TimeUnit.MILLISECONDS)
             JobOutcome("next")
         }
@@ -117,7 +119,9 @@ class JobStripLimitTest : TimedTest() {
             waitForIdle()
 
             release.countDown()
-            state.jobs.awaitEntries { entries -> entries.any { it.name == "Next" && it.state is JobState.Running } }
+            state.jobs.awaitEntries { entries ->
+                entries.any { it.name.english() == "Next" && it.state is JobState.Running }
+            }
             waitForIdle()
 
             onNodeWithText("Next", substring = true).assertIsDisplayed()

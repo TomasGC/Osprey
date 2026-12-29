@@ -6,8 +6,9 @@ import app.osprey.history.FileRecord
 import app.osprey.history.FileResult
 import app.osprey.history.RetryPlanner
 import app.osprey.jobs.JobControl
+import app.osprey.text.Message
 
-private const val NAME_TAKEN = "name taken in the library: restore it from the Trash screen"
+private val NAME_TAKEN = Message.of("trash.nameTaken")
 
 /**
  * Retries the Trash files a delete or a restore failed on (#83). A failed file is still in the Trash, so each retry
@@ -20,7 +21,7 @@ class TrashRetrier(private val fs: FileSystemRepository) {
         TrashScanner(fs).scan(root).entries.filter { it.label in failed }
 
     /** The question to ask before deleting those files again, or null when none of them is left in the Trash. */
-    fun deleteQuestion(root: FileHandle, failed: Set<String>): String? =
+    fun deleteQuestion(root: FileHandle, failed: Set<String>): Message? =
         entries(root, failed).takeIf { it.isNotEmpty() }?.let(::clearConfirmation)
 
     /** Deletes the [failed] files that are still in the Trash; reports the others as skipped. */

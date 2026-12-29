@@ -1,5 +1,6 @@
 package app.osprey.jobs
 
+import app.osprey.text.Message
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -9,7 +10,7 @@ class JobAttentionTest {
 
     private val done = JobState.Finished(JobOutcome("done"))
 
-    private fun entry(id: Long, state: JobState) = JobEntry(id, "Job $id", state)
+    private fun entry(id: Long, state: JobState) = JobEntry(id, Message.Text("Job $id"), state)
 
     @Test
     fun `a job that ended since the last look is newly finished`() {

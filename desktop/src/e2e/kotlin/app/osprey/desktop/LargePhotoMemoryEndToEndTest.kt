@@ -2,6 +2,7 @@ package app.osprey.desktop
 
 import app.osprey.desktop.testing.TimedTest
 import app.osprey.history.openHistory
+import app.osprey.text.english
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
@@ -68,7 +69,7 @@ class LargePhotoMemoryEndToEndTest : TimedTest(limitSeconds = LIMIT_SECONDS) {
         val ended = child.waitFor(WAIT_SECONDS, TimeUnit.SECONDS)
         if (!ended) child.destroyForcibly()
         assertTrue("the child did not end", ended)
-        return openHistory(historyDir).runs().single().summary
+        return openHistory(historyDir).runs().single().summary.english()
     }
 
     @Test

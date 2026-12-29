@@ -1,5 +1,6 @@
 package app.osprey.desktop
 
+import app.osprey.text.english
 import app.osprey.controllers.HeldDispatcher
 import app.osprey.desktop.filesystem.DesktopFileSystemRepository
 import app.osprey.desktop.media.DesktopMediaMetadataReader
@@ -88,7 +89,7 @@ class StaleScanRealPhotosTest : TimedTest() {
         pressApplyEverywhere()
 
         assertEquals(before, snapshot())
-        assertEquals(emptyList<String>(), history.runs().map { it.action }.filter { it.endsWith("apply") })
+        assertEquals(emptyList<String>(), history.runs().map { it.action.english() }.filter { it.endsWith("apply") })
     }
 
     @Test
@@ -100,6 +101,6 @@ class StaleScanRealPhotosTest : TimedTest() {
         pressApplyEverywhere()
 
         assertEquals(before, snapshot())
-        assertEquals(emptyList<String>(), history.runs().map { it.action }.filter { it.endsWith("apply") })
+        assertEquals(emptyList<String>(), history.runs().map { it.action.english() }.filter { it.endsWith("apply") })
     }
 }

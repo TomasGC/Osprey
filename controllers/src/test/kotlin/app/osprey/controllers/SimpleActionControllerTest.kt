@@ -6,6 +6,9 @@ import app.osprey.history.FileResult
 import app.osprey.history.InMemoryJobHistoryStore
 import app.osprey.jobs.JobControl
 import app.osprey.jobs.JobState
+import app.osprey.text.Message
+import app.osprey.text.assertEquals
+import app.osprey.text.english
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
@@ -28,9 +31,10 @@ class SimpleActionControllerTest {
     private val jobs = immediateJobQueue(history)
 
     private fun controller(
-        scan: (FileHandle, JobControl) -> ScanResult<Int> = { _, _ -> ScanResult(5, "count=5", listOf("a"), 5) },
+        scan: (FileHandle, JobControl) -> ScanResult<Int> = { _, _ -> ScanResult(5, Message.Text("count=5"),
+            listOf(Message.Text("a")), 5) },
         apply: (FileHandle, Int, JobControl) -> Int = { _, plan, _ -> plan },
-    ) = SimpleActionController("Test", jobs, scan, apply)
+    ) = SimpleActionController(Message.Text("Test"), jobs, scan, apply)
 
     @Test
     fun `apply before any scan does nothing`() {
@@ -46,7 +50,8 @@ class SimpleActionControllerTest {
 
     @Test
     fun `scan populates state and enables apply when the plan is non-empty`() {
-        val controller = controller(scan = { _, _ -> ScanResult(5, "count=5", listOf("a", "b"), 5) })
+        val controller = controller(scan = { _, _ -> ScanResult(5, Message.Text("count=5"), listOf(Message.Text("a"),
+            Message.Text("b")), 5) })
 
         controller.onScan(FakeHandle)
 
@@ -58,7 +63,7 @@ class SimpleActionControllerTest {
 
     @Test
     fun `scan with an empty plan leaves apply disabled`() {
-        val controller = controller(scan = { _, _ -> ScanResult(0, "count=0", emptyList(), 0) })
+        val controller = controller(scan = { _, _ -> ScanResult(0, Message.Text("count=0"), emptyList(), 0) })
 
         controller.onScan(FakeHandle)
 
@@ -70,7 +75,7 @@ class SimpleActionControllerTest {
         var scanCalls = 0
         var applyCalls = 0
         val controller = controller(
-            scan = { _, _ -> scanCalls++; ScanResult(5, "count=5", emptyList(), 5) },
+            scan = { _, _ -> scanCalls++; ScanResult(5, Message.Text("count=5"), emptyList(), 5) },
             apply = { _, plan, _ -> applyCalls++; plan },
         )
 
@@ -102,7 +107,7 @@ class SimpleActionControllerTest {
         controller.onScan(FakeHandle)
         controller.onApply(FakeHandle)
 
-        val finished = jobs.entries.value.map { it.name to (it.state as JobState.Finished).outcome.summary }
+        val finished = finishedJobs()
         assertEquals(listOf("Test scan" to "Test scan: count=5", "Test apply" to "Test apply: 5 done"), finished)
     }
 
@@ -113,7 +118,7 @@ class SimpleActionControllerTest {
         controller.onScan(FakeHandle, "2021")
         controller.onApply(FakeHandle, "2021")
 
-        val finished = jobs.entries.value.map { it.name to (it.state as JobState.Finished).outcome.summary }
+        val finished = finishedJobs()
         val expected = listOf(
             "Test 2021 scan" to "Test 2021 scan: count=5",
             "Test 2021 apply" to "Test 2021 apply: 5 done",
@@ -124,7 +129,8 @@ class SimpleActionControllerTest {
     @Test
     fun `a stopped scan keeps no plan and says so`() {
         val controller = controller(
-            scan = { _, control -> stopAsked(control); ScanResult(5, "count=5", listOf("a"), 5) },
+            scan = { _, control -> stopAsked(control); ScanResult(5, Message.Text("count=5"),
+                listOf(Message.Text("a")), 5) },
         )
 
         controller.onScan(FakeHandle)
@@ -143,7 +149,7 @@ class SimpleActionControllerTest {
         })
         controller.onScan(FakeHandle, scope)
         controller.onApply(FakeHandle, scope)
-        return history.runs().first { it.action.endsWith("apply") }.files.map { it.path }
+        return history.runs().first { it.action.english().endsWith("apply") }.files.map { it.path }
     }
 
     @Test
@@ -159,7 +165,8 @@ class SimpleActionControllerTest {
     @Test
     fun `a stopped scan with a scope names it in its summary`() {
         val controller = controller(
-            scan = { _, control -> stopAsked(control); ScanResult(5, "count=5", listOf("a"), 5) },
+            scan = { _, control -> stopAsked(control); ScanResult(5, Message.Text("count=5"),
+                listOf(Message.Text("a")), 5) },
         )
 
         controller.onScan(FakeHandle, "2021")
@@ -212,8 +219,9 @@ class SimpleActionControllerTest {
         val gate = CountDownLatch(1)
         try {
             val controller = SimpleActionController<Int>(
-                "Test", real,
-                scan = { _, _ -> gate.await(WAIT_SECONDS, TimeUnit.SECONDS); ScanResult(1, "count=1", emptyList(), 1) },
+                Message.Text("Test"), real,
+                scan = { _, _ -> gate.await(WAIT_SECONDS, TimeUnit.SECONDS); ScanResult(1, Message.Text("count=1"),
+                    emptyList(), 1) },
                 apply = { _, plan, _ -> plan },
             )
 
@@ -240,5 +248,9 @@ class SimpleActionControllerTest {
 
     private companion object {
         const val WAIT_SECONDS = 5L
+    }
+
+    private fun finishedJobs() = jobs.entries.value.map {
+        it.name.english() to (it.state as JobState.Finished).outcome.summary.english()
     }
 }

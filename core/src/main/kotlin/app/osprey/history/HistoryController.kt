@@ -1,5 +1,6 @@
 package app.osprey.history
 
+import app.osprey.text.Message
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,17 +29,14 @@ data class HistoryView(
     val selecting: Boolean get() = checked.isNotEmpty()
 
     /** What the clear button says: it removes the checked runs, or else every successful one. */
-    val clearLabel: String get() = if (selecting) "Clear selected (${checked.size})" else "Clear successful"
+    val clearLabel: Message
+        get() = if (selecting) Message.of("history.clearSelected", checked.size)
+            else Message.of("history.clearSuccessful")
 
     val clearEnabled: Boolean get() = selecting || sections.any { it.state == RunState.Done }
 
     /** The notice to show with an Undo, or null when no removal waits. */
-    val removedText: String?
-        get() = when (removed) {
-            0 -> null
-            1 -> "Run removed"
-            else -> "$removed runs removed"
-        }
+    val removedText: Message? get() = if (removed == 0) null else Message.counted("history.removed", removed.toLong())
 }
 
 /**

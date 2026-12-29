@@ -22,6 +22,9 @@ import app.osprey.settings.FolderSetting
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
 import app.osprey.settings.YEAR_LOCKED_MESSAGE
+import app.osprey.text.Language
+import app.osprey.text.Message
+import app.osprey.text.english
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
@@ -57,7 +60,8 @@ class StaleScanInstrumentedTest {
         override fun hasSavedSettings(): Boolean = false
     }
 
-    private val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { library }, {})
+    private val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { library }, {},
+        systemLanguage = Language.ENGLISH)
 
     @After
     fun tearDown() {
@@ -113,12 +117,12 @@ class StaleScanInstrumentedTest {
         openMenu()
         val free = composeRule.onNodeWithText("Dedupe").fetchSemanticsNode().positionInRoot
 
-        jobs.enqueue("Probe") {
+        jobs.enqueue(Message.Text("Probe")) {
             release.await(WAIT_MS, TimeUnit.MILLISECONDS)
             JobOutcome("done")
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText(YEAR_LOCKED_MESSAGE).assertExists()
+        composeRule.onNodeWithText(YEAR_LOCKED_MESSAGE.english()).assertExists()
         val locked = composeRule.onNodeWithText("Dedupe").fetchSemanticsNode().positionInRoot
 
         assertEquals(free, locked)
@@ -129,22 +133,22 @@ class StaleScanInstrumentedTest {
         show()
         openMenu()
         composeRule.onNodeWithText("2020").assertIsEnabled()
-        composeRule.onNodeWithText(YEAR_LOCKED_MESSAGE).assertDoesNotExist()
+        composeRule.onNodeWithText(YEAR_LOCKED_MESSAGE.english()).assertDoesNotExist()
 
-        jobs.enqueue("Probe") {
+        jobs.enqueue(Message.Text("Probe")) {
             release.await(WAIT_MS, TimeUnit.MILLISECONDS)
             JobOutcome("done")
         }
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("2020").assertIsNotEnabled()
-        composeRule.onNodeWithText(YEAR_LOCKED_MESSAGE).assertExists()
+        composeRule.onNodeWithText(YEAR_LOCKED_MESSAGE.english()).assertExists()
 
         release.countDown()
         composeRule.waitUntil(WAIT_MS) { jobs.entries.value.all { it.state is JobState.Finished } }
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("2020").assertIsEnabled()
-        composeRule.onNodeWithText(YEAR_LOCKED_MESSAGE).assertDoesNotExist()
+        composeRule.onNodeWithText(YEAR_LOCKED_MESSAGE.english()).assertDoesNotExist()
     }
 }

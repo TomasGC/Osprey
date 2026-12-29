@@ -1,5 +1,7 @@
 package app.osprey.media
 
+import app.osprey.text.assertEquals
+import app.osprey.text.english
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,7 +35,7 @@ class PngTurnTest {
         when (val result = PngTurn.turn(png, quarterTurns, limit)) {
             is PngTurnResult.Turned -> throw AssertionError("turned")
             PngTurnResult.Unchanged -> throw AssertionError("unchanged")
-            is PngTurnResult.Refused -> result.reason
+            is PngTurnResult.Refused -> result.reason.english()
         }
 
     private fun assertSame(expected: Samples, actual: Samples) = assertTrue(

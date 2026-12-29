@@ -14,10 +14,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.osprey.controllers.VisualDupeGroupUi
+import app.osprey.controllers.LocalTexts
+import app.osprey.controllers.t
 import app.osprey.theme.OspreyShapes
 import app.osprey.theme.extraColors
 
-private const val BYTES_PER_MB = 1024.0 * 1024.0
 
 /** Groups / candidate-dupes / reclaimable-size chips, same shape as the POC's `.stat-chip` row. */
 @Composable
@@ -26,12 +27,12 @@ fun VisualDupeStatsRow(groups: List<VisualDupeGroupUi>) {
     val reclaimBytes = groups.sumOf { group ->
         group.members.filter { group.keep[it.name] != true }.sumOf { it.sizeBytes }
     }
-    val reclaimMb = reclaimBytes / BYTES_PER_MB
 
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        StatChip("Groups", groups.size.toString())
-        StatChip("Candidate dupes", extraCount.toString())
-        StatChip("Reclaimable", "~%.1f MB".format(reclaimMb), extraColors.success)
+        StatChip(t("visual.stats.groups"), groups.size.toString())
+        StatChip(t("visual.stats.candidates"), extraCount.toString())
+        StatChip(t("visual.stats.reclaimable"), "~" + LocalTexts.current.formats.size(reclaimBytes),
+            extraColors.success)
     }
 }
 

@@ -20,22 +20,19 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.osprey.controllers.LocalTexts
+import app.osprey.controllers.t
 import app.osprey.actions.reorg.DuplicateReview
 import app.osprey.actions.reorg.DuplicateReviewView
 import app.osprey.actions.reorg.DuplicateRow
 import app.osprey.actions.reorg.DuplicateSide
 import app.osprey.actions.reorg.DuplicateViewMode
-import app.osprey.filesystem.formatSize
 import app.osprey.media.MediaMetadataReader
 import app.osprey.theme.OspreyCheckbox
 import app.osprey.theme.OspreyShapes
 import app.osprey.theme.focusRing
 import app.osprey.viewer.ViewTurns
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
-private const val NO_DATE = "No date"
-private val DATE_FORMAT = DateTimeFormatter.ofPattern("d MMM yyyy HH:mm", Locale.getDefault())
 
 @Composable
 internal fun ReviewList(
@@ -91,10 +88,11 @@ private fun RowScope.MiniatureCell(
     mediaMetadataReader: MediaMetadataReader,
     viewTurns: ViewTurns,
 ) {
+    val openLabel = t("review.open", side.label)
     Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.Top) {
         KeepBox(side, kept, onToggle)
         Column {
-            Box(modifier = Modifier.semantics { contentDescription = "Open ${side.label}" }) {
+            Box(modifier = Modifier.semantics { contentDescription = openLabel }) {
                 MediaCard(
                     mediaMetadataReader, viewTurns, side.handle, side.name, side.sizeBytes,
                     checked = false, onToggle = {}, onOpen = { review.preview(side) },
@@ -125,6 +123,7 @@ private fun RowScope.DetailsCell(
     onToggle: () -> Unit,
     review: DuplicateReview,
 ) {
+    val openLabel = t("review.open", side.label)
     Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
         KeepBox(side, kept, onToggle)
         Column {
@@ -138,7 +137,7 @@ private fun RowScope.DetailsCell(
                 modifier = Modifier
                     .focusRing(OspreyShapes.chip)
                     .clickable { review.preview(side) }
-                    .semantics { contentDescription = "Open ${side.label}" },
+                    .semantics { contentDescription = openLabel },
             )
             Text(
                 describe(side),
@@ -151,12 +150,16 @@ private fun RowScope.DetailsCell(
 
 @Composable
 private fun KeepBox(side: DuplicateSide, kept: Boolean, onToggle: () -> Unit) {
+    val keepLabel = t("review.keepSide", side.label)
     OspreyCheckbox(
         checked = kept,
         onCheckedChange = { onToggle() },
-        modifier = Modifier.semantics { contentDescription = "Keep ${side.label}" },
+        modifier = Modifier.semantics { contentDescription = keepLabel },
     )
 }
 
-private fun describe(side: DuplicateSide): String =
-    "${side.date?.format(DATE_FORMAT) ?: NO_DATE}  ${formatSize(side.sizeBytes)}"
+@Composable
+private fun describe(side: DuplicateSide): String {
+    val formats = LocalTexts.current.formats
+    return "${side.date?.let(formats::dateTime) ?: t("review.noDate")}  ${formats.size(side.sizeBytes)}"
+}

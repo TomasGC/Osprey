@@ -6,6 +6,7 @@ import app.osprey.filesystem.FileHandle
 import app.osprey.history.FileRecord
 import app.osprey.history.FileResult
 import app.osprey.jobs.RecordingJobControl
+import app.osprey.text.assertEquals
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

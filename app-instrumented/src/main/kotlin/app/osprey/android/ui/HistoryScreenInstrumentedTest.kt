@@ -29,6 +29,8 @@ import app.osprey.history.HistoryController
 import app.osprey.history.InMemoryJobHistoryStore
 import app.osprey.history.RunState
 import app.osprey.history.UNDO_WINDOW_MS
+import app.osprey.text.Message
+import app.osprey.text.english
 import java.time.Instant
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
@@ -60,11 +62,11 @@ class HistoryScreenInstrumentedTest {
     private val controller = HistoryController(store)
 
     private fun ended(action: String, state: RunState, summary: String, vararg files: FileRecord) {
-        val id = store.begin(action, T0)
+        val id = store.begin(Message.Text(action), T0)
         store.start(id, T0)
         files.forEach { store.appendFile(id, it) }
-        store.appendLog(id, "$action log line")
-        store.finish(id, state, summary, T0.plusSeconds(4))
+        store.appendLog(id, Message.Text("$action log line"))
+        store.finish(id, state, Message.Text(summary), T0.plusSeconds(4))
     }
 
     private fun threeRuns() {
@@ -147,7 +149,7 @@ class HistoryScreenInstrumentedTest {
         composeRule.onNodeWithText("Dates").assertExists()
         composeRule.onNodeWithText("Dates apply: 1 done, 1 failed").assertExists()
         composeRule.onNodeWithText("2 files: 1 done, 1 failed").assertExists()
-        composeRule.onAllNodesWithText("2019-05-04 12:00:00").assertCountEquals(3)
+        composeRule.onAllNodesWithText("4 May 2019 12:00:00").assertCountEquals(3)
     }
 
     @Test
@@ -160,7 +162,7 @@ class HistoryScreenInstrumentedTest {
 
     @Test
     fun aWaitingRunAloneLeavesClearSuccessfulDisabled() {
-        store.begin("Dates", T0)
+        store.begin(Message.Text("Dates"), T0)
 
         screen()
 
@@ -178,12 +180,12 @@ class HistoryScreenInstrumentedTest {
         composeRule.onNodeWithText("Back").assertExists()
         composeRule.onNodeWithText("Failed").assertExists()
         composeRule.onNodeWithText("Dates apply: 1 done, 1 failed").assertExists()
-        composeRule.onNodeWithText("2019-05-04 12:00:00 · took 4 s").assertExists()
+        composeRule.onNodeWithText("4 May 2019 12:00:00 · took 4 s").assertExists()
         composeRule.onNodeWithText("2 files: 1 done, 1 failed").assertExists()
         composeRule.onNodeWithText("Dates log line").assertExists()
         composeRule.onNodeWithText("/a.jpg").assertExists()
-        composeRule.onNodeWithText("before: a.jpg, 1 KB, modified 2019-05-04 12:00:00").assertExists()
-        composeRule.onNodeWithText("after: a.jpg, 1 KB, modified 2019-05-04 12:01:00").assertExists()
+        composeRule.onNodeWithText("before: a.jpg, 1 KB, modified 4 May 2019 12:00:00").assertExists()
+        composeRule.onNodeWithText("after: a.jpg, 1 KB, modified 4 May 2019 12:01:00").assertExists()
         composeRule.onNodeWithText("/b.jpg: FAILED: boom").assertExists()
         composeRule.onNodeWithText("Failed (1)").assertExists()
         composeRule.onNodeWithText("Done (1)").assertExists()
@@ -282,7 +284,7 @@ class HistoryScreenInstrumentedTest {
         composeRule.mainClock.advanceTimeBy(2000)
         composeRule.waitForIdle()
 
-        assertEquals(listOf("Dates"), store.runs().map { it.action })
+        assertEquals(listOf("Dates"), store.runs().map { it.action.english() })
         composeRule.onNodeWithText("Undo").assertDoesNotExist()
     }
 
@@ -314,7 +316,7 @@ class HistoryScreenInstrumentedTest {
 
         composeRule.onNodeWithText("Clear successful").assertExists()
         click("Rename")
-        assertEquals("Rename", controller.view.value.selected?.action)
+        assertEquals("Rename", controller.view.value.selected?.action?.english())
     }
 
     @Test
@@ -329,7 +331,7 @@ class HistoryScreenInstrumentedTest {
         composeRule.onNodeWithText("Failed (1)").assertDoesNotExist()
         composeRule.onNodeWithText("Done (2)").assertExists()
         composeRule.mainClock.advanceTimeBy(UNDO_WINDOW_MS + 1000)
-        assertEquals(listOf("Rename", "Reorg"), store.runs().map { it.action }.sorted())
+        assertEquals(listOf("Rename", "Reorg"), store.runs().map { it.action.english() }.sorted())
     }
 
     @Test
@@ -361,7 +363,7 @@ class HistoryScreenInstrumentedTest {
 
     @Test
     fun aWaitingRunDoesNotSwipeAwayAndHasNoCheckbox() {
-        store.begin("Waiting job", T0)
+        store.begin(Message.Text("Waiting job"), T0)
         screen()
 
         composeRule.onNodeWithText("Waiting job").performTouchInput { swipeRight() }
@@ -381,7 +383,7 @@ class HistoryScreenInstrumentedTest {
         composeRule.onNodeWithText("2 runs removed").performTouchInput { swipeRight() }
         composeRule.waitForIdle()
 
-        assertEquals(listOf("Dates"), store.runs().map { it.action })
+        assertEquals(listOf("Dates"), store.runs().map { it.action.english() })
         composeRule.onNodeWithText("Undo").assertDoesNotExist()
     }
 
@@ -390,8 +392,8 @@ class HistoryScreenInstrumentedTest {
     private fun retryOffer(question: String? = null) =
         RunRetry(
             canRetry = { it.state == RunState.Failed },
-            question = { question },
-            onRetry = { retried += it.action },
+            question = { question?.let(Message::Text) },
+            onRetry = { retried += it.action.english() },
         )
 
     private fun screenWith(retry: RunRetry?) {

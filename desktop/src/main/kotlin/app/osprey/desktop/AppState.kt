@@ -30,15 +30,18 @@ import app.osprey.jobs.JobQueue
 import app.osprey.media.MediaMetadataReader
 import app.osprey.settings.SettingsStore
 import app.osprey.settings.settingsLocked
+import app.osprey.text.Language
 import app.osprey.viewer.TurnSaver
 import app.osprey.viewer.ViewTurns
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
 /** Top-level app state: the sidebar's library/year selection, plus one controller per tab. */
+@Suppress("LongParameterList") // Each is a part the application owns; a holder would only rename them.
 class AppState(
     val fs: FileSystemRepository,
     val mediaMetadataReader: MediaMetadataReader,
@@ -47,6 +50,7 @@ class AppState(
     val jobs: JobQueue = JobQueue(CoroutineScope(SupervisorJob() + Dispatchers.IO), RunRecorder(history)),
     /** Asks the user for a folder under a title, null when cancelled: the system dialog, or a test's answer. */
     val folderPicker: (String, Path?) -> Path? = ::pickFolder,
+    systemLanguage: Language = Language.fromSystem(Locale.getDefault()),
 ) : RetryTargets {
 
     /**
@@ -59,7 +63,9 @@ class AppState(
         settingsStore,
         { settingsLocked(jobs.entries.value) },
         { reorg.forget() },
-    ) { openLibrary(it) }
+        { openLibrary(it) },
+        systemLanguage,
+    )
     var libraryPath by mutableStateOf<Path?>(null)
 
     /** Names the library in the History (#83): its path, empty until one is chosen. */

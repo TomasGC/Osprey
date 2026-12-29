@@ -10,6 +10,7 @@ import app.osprey.jobs.JobControl
 import app.osprey.jobs.NoJobControl
 import app.osprey.jobs.forEachUntilStopped
 import app.osprey.jobs.recordResult
+import app.osprey.text.Message
 
 /**
  * Puts Trash files back into `<library>/<year>/`. A file is moved, never copied, and a name that is
@@ -51,7 +52,7 @@ class TrashRestorer(private val fs: FileSystemRepository) {
             touched += entry.year to entry.action
             val name = plan.renames[entry.label] ?: entry.name
             val failure = attempt(entry.label) { run.moveBack(entry, name) }
-            val done = if (name == entry.name) "restored" else "restored as $name"
+            val done = if (name == entry.name) Message.of("trash.restored") else Message.of("trash.restoredAs", name)
             control.recordResult(entry.label, failure?.reason, done)
             if (failure == null) restored++ else failures += failure
         }
@@ -75,7 +76,7 @@ class TrashRestorer(private val fs: FileSystemRepository) {
         var settled = 0
         control.forEachUntilStopped(conflicts, { it.entry.label }) { conflict ->
             val entry = conflict.entry
-            var done = ""
+            var done: Message = Message.Text("")
             val failure = attempt(entry.label) { done = run.settle(conflict, choice) }
             val moved = choice != ConflictChoice.LIBRARY_COPY
             if (failure == null) {

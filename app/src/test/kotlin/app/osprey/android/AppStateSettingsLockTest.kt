@@ -14,6 +14,7 @@ import app.osprey.settings.FolderLocation
 import app.osprey.settings.FolderSetting
 import app.osprey.settings.InputMode
 import app.osprey.settings.ThemeChoice
+import app.osprey.text.Message
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import org.junit.Assert.assertEquals
@@ -63,7 +64,7 @@ class AppStateSettingsLockTest {
     }
 
     private fun queueJob(work: () -> Unit = {}) {
-        jobs.enqueue("Probe") {
+        jobs.enqueue(Message.Text("Probe")) {
             work()
             JobOutcome("done")
         }

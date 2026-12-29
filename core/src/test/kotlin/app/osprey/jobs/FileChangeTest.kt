@@ -3,6 +3,7 @@ package app.osprey.jobs
 import app.osprey.history.FileRecord
 import app.osprey.history.FileResult
 import app.osprey.history.FileState
+import app.osprey.text.Message
 import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -49,14 +50,14 @@ class FileChangeTest {
 
     @Test
     fun `a result without a failure is recorded as done with what was done`() {
-        control.recordResult("Camera/a.jpg", null, "copied to 2018/a.jpg")
+        control.recordResult("Camera/a.jpg", null, Message.Text("copied to 2018/a.jpg"))
 
         assertEquals(listOf(FileRecord("Camera/a.jpg", FileResult.Done, "copied to 2018/a.jpg")), control.files)
     }
 
     @Test
     fun `a result with a failure is recorded as failed with its reason`() {
-        control.recordResult("Camera/a.jpg", "locked", "copied to 2018/a.jpg")
+        control.recordResult("Camera/a.jpg", "locked", Message.Text("copied to 2018/a.jpg"))
 
         assertEquals(listOf(FileRecord("Camera/a.jpg", FileResult.Failed, "locked")), control.files)
         assertEquals(1, control.failedFiles)
@@ -64,7 +65,7 @@ class FileChangeTest {
 
     @Test
     fun `a file that is tried and works is recorded as done with what was done`() {
-        val worked = control.tryFile("a.jpg", "moved to b.jpg") {}
+        val worked = control.tryFile("a.jpg", Message.Text("moved to b.jpg")) {}
 
         assertTrue(worked)
         assertEquals(listOf(FileRecord("a.jpg", FileResult.Done, "moved to b.jpg")), control.files)
@@ -72,7 +73,7 @@ class FileChangeTest {
 
     @Test
     fun `a file that is tried and fails is recorded as failed and the run goes on`() {
-        val worked = control.tryFile("a.jpg", "moved to b.jpg") { throw IOException("locked") }
+        val worked = control.tryFile("a.jpg", Message.Text("moved to b.jpg")) { throw IOException("locked") }
 
         assertFalse(worked)
         assertEquals(listOf(FileRecord("a.jpg", FileResult.Failed, "locked")), control.files)
@@ -82,7 +83,7 @@ class FileChangeTest {
     @Test
     fun `a bug in a tried file is not a file failure and still propagates`() {
         assertThrows(UnsupportedOperationException::class.java) {
-            control.tryFile("a.jpg", "moved to b.jpg") { throw UnsupportedOperationException("bug") }
+            control.tryFile("a.jpg", Message.Text("moved to b.jpg")) { throw UnsupportedOperationException("bug") }
         }
         assertEquals(emptyList<FileRecord>(), control.files)
     }

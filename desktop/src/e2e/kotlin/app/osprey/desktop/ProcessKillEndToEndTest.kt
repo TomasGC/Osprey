@@ -6,6 +6,7 @@ import app.osprey.history.RetryPlanner
 import app.osprey.history.RunOrigin
 import app.osprey.history.RunState
 import app.osprey.history.openHistory
+import app.osprey.text.english
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.After
@@ -53,8 +54,8 @@ class ProcessKillEndToEndTest : TimedTest() {
         process.destroyForcibly().waitFor()
         val runs = openHistory(historyDir.toFile()).runs()
 
-        assertEquals(RunState.Done, runs.single { it.action == "Flatten 2021 scan" }.state)
-        val interrupted = runs.single { it.action == "Flatten 2021 apply" }
+        assertEquals(RunState.Done, runs.single { it.action.english() == "Flatten 2021 scan" }.state)
+        val interrupted = runs.single { it.action.english() == "Flatten 2021 apply" }
         assertEquals(RunState.Interrupted, interrupted.state)
         assertNotNull("the run had started before it was killed", interrupted.startedAt)
         assertEquals(RunOrigin("flatten", "child-library", "2021"), interrupted.origin)

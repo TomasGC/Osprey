@@ -3,6 +3,7 @@ package app.osprey.jobs
 import app.osprey.actions.MissingTool
 import app.osprey.history.FileRecord
 import app.osprey.history.FileResult
+import app.osprey.text.assertEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

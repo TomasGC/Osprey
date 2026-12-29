@@ -6,6 +6,7 @@ import app.osprey.jobs.JobControl
 import app.osprey.jobs.NoJobControl
 import app.osprey.jobs.forEachUntilStopped
 import app.osprey.jobs.recordResult
+import app.osprey.text.Message
 
 /**
  * Deletes files from the Trash: the only irreversible step in Osprey. It acts on the entries it is
@@ -31,7 +32,7 @@ class TrashClearer(private val fs: FileSystemRepository) {
         val finished = control.forEachUntilStopped(entries, TrashEntry::label) { entry ->
             touched += entry.year to entry.action
             val failure = attempt(entry.label) { delete(locator, entry) }
-            control.recordResult(entry.label, failure?.reason, "deleted")
+            control.recordResult(entry.label, failure?.reason, Message.of("trash.deleted"))
             if (failure == null) deleted++ else failures += failure
         }
         val pruned = touched.sumOf { (year, action) -> locator.prune(year, action) }

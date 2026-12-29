@@ -1,5 +1,7 @@
 package app.osprey.media
 
+import app.osprey.text.Message
+
 private const val QUARTER_TURNS_IN_FULL = 4
 private const val DEGREES_PER_TURN = 90
 internal const val IROT_ANGLE_MASK = 0x03
@@ -11,12 +13,11 @@ internal const val IROT_ANGLE_MASK = 0x03
  */
 object HeicTurn {
 
-    const val NOT_A_HEIC = "This file is not a valid HEIC photo"
-    const val DAMAGED = "This HEIC is damaged, so it was left as it is"
-    const val MIRRORED = "This HEIC is mirrored, which cannot be saved turned"
-    const val UNSAFE_LAYOUT = "This HEIC's layout cannot be turned without moving its data, so it was left as it is"
-    const val EXIF_NOTE =
-        "Saved. Apps that read the photo's Exif, such as Samsung Gallery, may still show it unturned"
+    val NOT_A_HEIC: Message = Message.of("turn.heic.notHeic")
+    val DAMAGED: Message = Message.of("turn.heic.damaged")
+    val MIRRORED: Message = Message.of("turn.heic.mirrored")
+    val UNSAFE_LAYOUT: Message = Message.of("turn.heic.unsafeLayout")
+    val EXIF_NOTE: Message = Message.of("turn.heic.exifNote")
 
     /** [file] turned [quarterTurns] clockwise (negative: counterclockwise): the edits to make in place, or why not. */
     fun turn(file: ByteArray, quarterTurns: Int): HeicTurnResult = turn(file, quarterTurns, HeicRebuild::isSound)
@@ -53,7 +54,7 @@ object HeicTurn {
         file: ByteArray,
         layout: HeicLayout,
         angle: Int,
-        note: String?,
+        note: Message?,
         isSound: (ByteArray, ByteArray, Int) -> Boolean,
     ): HeicTurnResult {
         val bytes = HeicRebuild.insert(file, layout, angle, listOfNotNull(exifEdit(layout.exif, angle)))

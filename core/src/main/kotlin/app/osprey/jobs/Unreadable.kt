@@ -4,9 +4,10 @@ import app.osprey.actions.MissingTool
 import app.osprey.history.FileRecord
 import app.osprey.history.FileResult
 import app.osprey.history.RetryPlanner
+import app.osprey.text.Message
 
 /** What the History says of a file a scan could not read. */
-const val COULD_NOT_BE_READ = "could not be read"
+val COULD_NOT_BE_READ: Message = Message.of("file.couldNotBeRead")
 
 /**
  * Records what a scan could not date as failed: [unreadable], the files it could not read (#192), then the videos of
@@ -18,7 +19,7 @@ fun JobControl.recordNotRead(unreadable: Collection<String>, missing: MissingToo
     return unreadable.size + missing?.files.orEmpty().size
 }
 
-private fun JobControl.recordFailed(names: Collection<String>, reason: String) =
+private fun JobControl.recordFailed(names: Collection<String>, reason: Message) =
     names.sorted().forEach { record(FileRecord(it, FileResult.Failed, reason)) }
 
 /**

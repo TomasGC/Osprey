@@ -14,6 +14,7 @@ import app.osprey.desktop.FakeSettingsStore
 import app.osprey.desktop.filesystem.DesktopFileSystemRepository
 import app.osprey.desktop.media.DesktopMediaMetadataReader
 import app.osprey.desktop.testing.TimedTest
+import app.osprey.text.english
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CountDownLatch
@@ -94,7 +95,7 @@ class SidebarReachTest : TimedTest() {
         val state = state().withJobs(release, queued = MANY_QUEUED)
         val last = ActionTab.entries.last()
         shown(DEFAULT_WINDOW, state) {
-            onNodeWithText(last.label).performScrollTo().assertIsDisplayed().performClick()
+            onNodeWithText(last.title.english()).performScrollTo().assertIsDisplayed().performClick()
             waitForIdle()
 
             assertEquals(last, state.selectedTab)
@@ -113,7 +114,7 @@ class SidebarReachTest : TimedTest() {
     fun `the year picker scrolls back into view after scrolling to the last action`() {
         val state = state().withJobs(release, queued = MANY_QUEUED)
         shown(DEFAULT_WINDOW, state) {
-            onNodeWithText(ActionTab.entries.last().label).performScrollTo()
+            onNodeWithText(ActionTab.entries.last().title.english()).performScrollTo()
             onNodeWithText("2021").performScrollTo().assertIsDisplayed()
         }
     }
@@ -138,7 +139,7 @@ class SidebarReachTest : TimedTest() {
         val state = state()
         shown(TEST_WINDOW, state) {
             onNodeWithText("2021").assertIsDisplayed()
-            ActionTab.entries.forEach { onNodeWithText(it.label).assertIsDisplayed() }
+            ActionTab.entries.forEach { onNodeWithText(it.title.english()).assertIsDisplayed() }
             onNodeWithTag(SIDEBAR_SCROLLBAR_TAG).assertDoesNotExist()
             assertBottomOfSidebarWorks(state)
         }

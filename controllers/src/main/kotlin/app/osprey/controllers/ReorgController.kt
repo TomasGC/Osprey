@@ -16,9 +16,13 @@ import app.osprey.history.RunOrigin
 import app.osprey.history.RunRecord
 import app.osprey.jobs.JobOutcome
 import app.osprey.jobs.JobQueue
+import app.osprey.jobs.appliedSuffix
 import app.osprey.jobs.recordNotRead
 import app.osprey.jobs.recordRetryGaps
 import app.osprey.jobs.withStoppedNote
+import app.osprey.text.Message
+
+private val REORG_NAME = Message.of("action.reorg")
 
 /**
  * Scan-then-apply for Reorg (#40), as two jobs of [jobs]. Unlike the simple actions it runs on the folders saved
@@ -48,24 +52,24 @@ class ReorgController(
     fun onScan(output: FileHandle) {
         if (!state.claim()) return
         review.cancel()
-        state.appliedSuffix = ""
-        jobs.enqueue("Reorg scan", onDone = { state.busy = false }, writes = false) { control ->
+        state.appliedSuffix = Message.Text("")
+        jobs.enqueue(Message.of("job.scan", REORG_NAME), onDone = { state.busy = false }, writes = false) { control ->
             val plan = planner.plan(output, sources(), control)
             if (control.shouldStop()) {
                 cachedPlan = null
-                state.summary = "Scan stopped"
+                state.summary = Message.of("scan.stopped")
                 state.lines = emptyList()
                 state.applyEnabled = false
-                JobOutcome("Reorg scan: stopped", stopped = true)
+                JobOutcome(Message.of("job.scan.stopped", REORG_NAME), stopped = true)
             } else {
-                val lines = mutableListOf<String>()
+                val lines = mutableListOf<Message>()
                 val count = planner.describe(plan, lines::add)
                 cachedPlan = plan
                 state.lines = lines
                 state.summary = reorgSummary(plan)
                 state.applyEnabled = count + plan.duplicates.size > 0
                 val notRead = control.recordNotRead(plan.unreadable, plan.missingTool)
-                JobOutcome("Reorg scan: ${state.summary.trim()}", lines = lines, failures = notRead)
+                JobOutcome(Message.of("job.scan.summary", REORG_NAME, state.summary), lines = lines, failures = notRead)
             }
         }
     }
@@ -93,13 +97,15 @@ class ReorgController(
     fun onRetry(output: FileHandle, run: RunRecord) {
         if (!RetryPlanner.canRetry(run, library(), null) || !state.claim()) return
         jobs.enqueue(
-            "Reorg retry",
+            Message.of("job.retry", REORG_NAME),
             onDone = { state.busy = false; onApplied() },
             origin = RetryPlanner.retryOrigin(run),
         ) { control ->
             val failed = RetryPlanner.failedNames(run)
             val plan = planner.plan(output, sources(), control)
-            if (control.shouldStop()) return@enqueue JobOutcome("Reorg retry: stopped", stopped = true)
+            if (control.shouldStop()) {
+                return@enqueue JobOutcome(Message.of("job.retry.stopped", REORG_NAME), stopped = true)
+            }
             val notRead =
                 control.recordRetryGaps(failed, REORG_RETRY.names(plan), plan.unreadable, plan.missingTool)
             val todo = REORG_RETRY.only(plan, failed)
@@ -119,7 +125,7 @@ class ReorgController(
         cachedPlan = null
         state.applyEnabled = false
         jobs.enqueue(
-            "Reorg apply",
+            Message.of("job.apply", REORG_NAME),
             onDone = { state.busy = false; onApplied() },
             origin = RunOrigin("reorg", library()),
         ) { control -> finish(planner.apply(plan, output, choices, control)) }
@@ -133,9 +139,9 @@ class ReorgController(
         val resultLines = reorgResultLines(result)
         state.lines = resultLines + state.lines
         val failed = result.failures.size + unreadable
-        state.appliedSuffix = "  -- APPLIED (${result.done}), failed $failed"
+        state.appliedSuffix = appliedSuffix(result.done, failed, stopped = false)
         return JobOutcome(
-            summary = withStoppedNote("Reorg: ${result.done} done, $failed failed", result.cancelled),
+            summary = withStoppedNote(Message.of("job.result", REORG_NAME, result.done, failed), result.cancelled),
             lines = resultLines,
             failures = failed,
             stopped = result.cancelled,

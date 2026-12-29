@@ -1,5 +1,6 @@
 package app.osprey.actions.visual
 
+import app.osprey.text.Message
 import app.osprey.actions.imageExtensions
 import app.osprey.actions.splitStemAndSuffix
 import app.osprey.actions.videoExtensions
@@ -100,7 +101,7 @@ class VisualDupePlanner(
      * otherwise the heaviest member is kept and every other member is a dup. Returns
      * (group count, total dup count).
      */
-    fun describe(plan: VisualDupePlan, log: (String) -> Unit): Pair<Int, Int> {
+    fun describe(plan: VisualDupePlan, log: (Message) -> Unit): Pair<Int, Int> {
         var totalExtra = 0
         for (group in plan.groups) {
             totalExtra += describeGroup(group, log)
@@ -108,27 +109,27 @@ class VisualDupePlanner(
         return plan.groups.size to totalExtra
     }
 
-    private fun describeGroup(group: List<VisualDupeMember>, log: (String) -> Unit): Int {
+    private fun describeGroup(group: List<VisualDupeMember>, log: (Message) -> Unit): Int {
         val burstMembers = group.filter { burstId(it.name) != null }
         val otherMembers = group.filter { burstId(it.name) == null }
         if (burstMembers.size < 2) {
             return describeNormalGroup(group, log)
         }
-        log("  GROUP (${group.size} images) -- BURST SET, keeping all ${burstMembers.size} frames:")
+        log(Message.of("line.visual.burst", group.size, burstMembers.size))
         for (member in burstMembers.sortedByDescending { it.sizeBytes }) {
-            log("    KEEP (burst frame) ${member.name} [${member.sizeBytes / BYTES_PER_KB}KB]")
+            log(Message.of("line.visual.keepBurst", member.name, (member.sizeBytes / BYTES_PER_KB).toString()))
         }
         for (member in otherMembers) {
-            log("    ~dup (matches the burst) ${member.name} [${member.sizeBytes / BYTES_PER_KB}KB]")
+            log(Message.of("line.visual.dupBurst", member.name, (member.sizeBytes / BYTES_PER_KB).toString()))
         }
         return otherMembers.size
     }
 
-    private fun describeNormalGroup(group: List<VisualDupeMember>, log: (String) -> Unit): Int {
+    private fun describeNormalGroup(group: List<VisualDupeMember>, log: (Message) -> Unit): Int {
         val keep = group.first()
-        log("  GROUP (${group.size} images, keep=${keep.name} [${keep.sizeBytes / BYTES_PER_KB}KB])")
+        log(Message.of("line.visual.group", group.size, keep.name, (keep.sizeBytes / BYTES_PER_KB).toString()))
         for (extra in group.drop(1)) {
-            log("    ~dup ${extra.name} [${extra.sizeBytes / BYTES_PER_KB}KB]")
+            log(Message.of("line.visual.dup", extra.name, (extra.sizeBytes / BYTES_PER_KB).toString()))
         }
         return group.size - 1
     }

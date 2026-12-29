@@ -7,6 +7,9 @@ import app.osprey.history.InMemoryJobHistoryStore
 import app.osprey.history.PlanFilter
 import app.osprey.history.RunState
 import app.osprey.jobs.JobControl
+import app.osprey.text.Message
+import app.osprey.text.assertEquals
+import app.osprey.text.english
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -23,10 +26,10 @@ class MissingToolControllerTest {
     private var missing: MissingTool? = MissingTool("ffprobe", listOf("b.mp4"))
 
     private val controller = SimpleActionController(
-        name = "Test",
+        name = Message.Text("Test"),
         jobs = jobs,
         scan = { _, _ ->
-            ScanResult(planned, "count=${planned.size}", emptyList(), planned.size, missingTool = missing)
+            ScanResult(planned, Message.Text("count=${planned.size}"), emptyList(), planned.size, missingTool = missing)
         },
         apply = { _, plan, control -> applyPlan(plan, control) },
         retry = RetryWiring("dedupe", { LIBRARY }, BY_NAME),
@@ -37,7 +40,7 @@ class MissingToolControllerTest {
         return 0
     }
 
-    private fun run(action: String) = history.runs().single { it.action == action }
+    private fun run(action: String) = history.runs().single { it.action.english() == action }
 
     private val skipped = FileRecord("2021/b.mp4", FileResult.Failed, "ffprobe not found")
 

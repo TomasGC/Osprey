@@ -1,5 +1,6 @@
 package app.osprey.actions.standardize
 
+import app.osprey.text.Message
 import app.osprey.actions.DateResolution
 import app.osprey.actions.TakenNames
 import app.osprey.actions.displayName
@@ -101,16 +102,16 @@ class StandardizePlanner(
      * Logs an `UNREADABLE` line per file that could not be read, an `UNFIXABLE` line per unresolved file, then a
      * `RENAME` line per rename. Returns the rename count.
      */
-    fun describe(plan: StandardizePlan, log: (String) -> Unit): Int {
+    fun describe(plan: StandardizePlan, log: (Message) -> Unit): Int {
         logLinesOf(plan.missingTool).forEach(log)
         for (entry in plan.unreadable) {
-            log("  UNREADABLE ${entry.name}")
+            log(Message.of("line.unreadable", entry.name))
         }
         for (entry in plan.unfixable) {
-            log("  UNFIXABLE ${entry.name}")
+            log(Message.of("line.unfixable", entry.name))
         }
         for (rename in plan.renames) {
-            log("  RENAME ${rename.sourceName} -> ${rename.targetName}  (from ${displayName(rename.source)})")
+            log(Message.of("line.standardize", rename.sourceName, rename.targetName, displayName(rename.source)))
         }
         return plan.renames.size
     }

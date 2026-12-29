@@ -14,11 +14,14 @@ import app.osprey.history.InMemoryJobHistoryStore
 import app.osprey.history.RunOrigin
 import app.osprey.history.RunRecord
 import app.osprey.history.RunState
+import app.osprey.text.Message
+import app.osprey.text.english
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
 import org.junit.After
+import app.osprey.text.assertEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -56,7 +59,7 @@ class AppStateRetryTest : TimedTest() {
     private fun failedDedupe(): RunRecord {
         state.dedupe.onScan(checkNotNull(state.yearHandle()), state.selectedYear)
         state.dedupe.onApply(checkNotNull(state.yearHandle()), state.selectedYear)
-        return history.runs().first { it.action == "Dedupe 2021 apply" }
+        return history.runs().first { it.action.english() == "Dedupe 2021 apply" }
     }
 
     private fun trashed() = library.resolve("Trash/2021/Dedupe").resolve(EXTRA)
@@ -96,7 +99,7 @@ class AppStateRetryTest : TimedTest() {
 
         assertTrue(Files.exists(trashed()))
         assertFalse(Files.exists(library.resolve("2021").resolve(EXTRA)))
-        val retry = history.runs().first { it.action == "Dedupe 2021 retry" }
+        val retry = history.runs().first { it.action.english() == "Dedupe 2021 retry" }
         assertEquals(RunOrigin("dedupe", library.toString(), "2021", retryOf = run.id), retry.origin)
         assertEquals(RunState.Done, retry.state)
     }
@@ -107,13 +110,13 @@ class AppStateRetryTest : TimedTest() {
 
         state.retry(done)
 
-        assertTrue(history.runs().none { it.action == "Dedupe 2021 retry" })
+        assertTrue(history.runs().none { it.action.english() == "Dedupe 2021 retry" })
         assertFalse(Files.exists(trashed()))
     }
 
     private fun failedRunOf(id: Long, kind: String, scope: String?) = RunRecord(
         id = id,
-        action = "$kind apply",
+        action = Message.Text("$kind apply"),
         state = RunState.Failed,
         queuedAt = Instant.EPOCH,
         files = listOf(FileRecord("2021/gone.jpg", FileResult.Failed, "locked")),
@@ -139,7 +142,7 @@ class AppStateRetryTest : TimedTest() {
             assertEquals(
                 kind,
                 listOf(FileRecord("2021/gone.jpg", FileResult.Skipped, "no longer there or already handled")),
-                retry?.files,
+                retry!!.files,
             )
         }
     }

@@ -20,6 +20,7 @@ import app.osprey.history.RunOrigin
 import app.osprey.history.RunRecord
 import app.osprey.history.RunState
 import app.osprey.settings.InputMode
+import app.osprey.text.english
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
@@ -65,7 +66,7 @@ class RetryRealPhotosTest : TimedTest() {
         val bytes = mapOf("gull.jpg" to sha256(jpeg), "gull.heic" to sha256(heic))
         val first = harness.launch()
         first.scanAndApply(flattenController(FailsToMove(harness.fs, "gull.heic"), first.jobs) { harness.libraryLabel })
-        val run = harness.runsAfterRestart().single { it.action == "Flatten 2021 apply" }
+        val run = harness.runsAfterRestart().single { it.action.english() == "Flatten 2021 apply" }
         val second = harness.launch()
 
         flattenController(harness.fs, second.jobs) { harness.libraryLabel }.onRetry(harness.yearHandle(), run, "2021")
@@ -76,7 +77,7 @@ class RetryRealPhotosTest : TimedTest() {
         assertTrue(RetryPlanner.canRetry(run, harness.libraryLabel, "2021"))
         assertEquals(bytes, bytes.keys.associateWith { sha256(harness.year.resolve(it)) })
         assertTrue(Files.notExists(harness.year.resolve("sub")))
-        val retry = harness.runsAfterRestart().single { it.action == "Flatten 2021 retry" }
+        val retry = harness.runsAfterRestart().single { it.action.english() == "Flatten 2021 retry" }
         assertEquals(RunOrigin("flatten", harness.libraryLabel, "2021", retryOf = run.id), retry.origin)
         assertEquals(RunState.Done, retry.state)
         assertEquals(listOf("2021/sub/gull.heic"), retry.files.map { it.path })
@@ -89,7 +90,7 @@ class RetryRealPhotosTest : TimedTest() {
         Files.copy(photos.resolve("heic").resolve("gull_1.heic"), folder.resolve("gull.heic"))
         val first = harness.launch()
         first.scanAndApply(flattenController(FailsToMove(harness.fs, "gull.heic"), first.jobs) { harness.libraryLabel })
-        val run = harness.runsAfterRestart().single { it.action == "Flatten 2021 apply" }
+        val run = harness.runsAfterRestart().single { it.action.english() == "Flatten 2021 apply" }
         val later = Files.copy(photos.resolve("jpg").resolve("duck_1.jpg"), folder.resolve("duck.jpg"))
         val laterBytes = sha256(later)
         val second = harness.launch()
@@ -100,7 +101,7 @@ class RetryRealPhotosTest : TimedTest() {
         assertTrue(Files.exists(harness.year.resolve("gull.heic")))
         assertTrue(Files.exists(folder.resolve("duck.jpg")))
         assertEquals(laterBytes, sha256(folder.resolve("duck.jpg")))
-        val retry = harness.runsAfterRestart().single { it.action == "Flatten 2021 retry" }
+        val retry = harness.runsAfterRestart().single { it.action.english() == "Flatten 2021 retry" }
         assertEquals(listOf("2021/sub/gull.heic"), retry.files.map { it.path })
     }
 
@@ -118,7 +119,7 @@ class RetryRealPhotosTest : TimedTest() {
         val first = harness.launch()
         val failing = FailsToStamp(harness.fs, heic.fileName.toString())
         first.scanAndApply(datesController(failing, reader, first.jobs) { harness.libraryLabel })
-        val run = harness.runsAfterRestart().single { it.action == "Dates 2021 apply" }
+        val run = harness.runsAfterRestart().single { it.action.english() == "Dates 2021 apply" }
         val jpegStamp = Files.getLastModifiedTime(jpeg).toMillis()
         val second = harness.launch()
 
@@ -135,7 +136,7 @@ class RetryRealPhotosTest : TimedTest() {
         assertEquals(expected, Files.getLastModifiedTime(heic).toMillis())
         assertEquals(jpegStamp, Files.getLastModifiedTime(jpeg).toMillis())
         assertEquals(bytes, bytes.keys.associateWith { sha256(it) })
-        val retry = harness.runsAfterRestart().single { it.action == "Dates 2021 retry" }
+        val retry = harness.runsAfterRestart().single { it.action.english() == "Dates 2021 retry" }
         assertEquals(RunOrigin("dates", harness.libraryLabel, "2021", retryOf = run.id), retry.origin)
         assertEquals(failedPaths(run), retry.files.map { it.path })
         assertEquals(RunState.Done, retry.state)
@@ -155,7 +156,7 @@ class RetryRealPhotosTest : TimedTest() {
         val first = harness.launch()
         val failing = FailsToRename(harness.fs, heic.fileName.toString())
         first.scanAndApply(standardizeController(failing, reader, first.jobs) { harness.libraryLabel })
-        val run = harness.runsAfterRestart().single { it.action == "Standardize 2021 apply" }
+        val run = harness.runsAfterRestart().single { it.action.english() == "Standardize 2021 apply" }
         val second = harness.launch()
 
         standardizeController(harness.fs, reader, second.jobs) { harness.libraryLabel }
@@ -164,7 +165,7 @@ class RetryRealPhotosTest : TimedTest() {
 
         assertEquals(bytes, bytes.keys.associateWith { sha256(harness.year.resolve(it)) })
         assertTrue(Files.notExists(heic))
-        val retry = harness.runsAfterRestart().single { it.action == "Standardize 2021 retry" }
+        val retry = harness.runsAfterRestart().single { it.action.english() == "Standardize 2021 retry" }
         assertEquals(RunOrigin("standardize", harness.libraryLabel, "2021", retryOf = run.id), retry.origin)
         assertEquals(failedPaths(run), retry.files.map { it.path })
     }
@@ -184,7 +185,7 @@ class RetryRealPhotosTest : TimedTest() {
         first.awaitJobs()
         firstReorg.onApply(output)
         first.awaitJobs()
-        val run = harness.runsAfterRestart().single { it.action == "Reorg apply" }
+        val run = harness.runsAfterRestart().single { it.action.english() == "Reorg apply" }
         val second = harness.launch()
 
         ReorgController(ReorgPlanner(harness.fs, reader), second.jobs, { sources }, { harness.libraryLabel })
@@ -193,7 +194,7 @@ class RetryRealPhotosTest : TimedTest() {
 
         assertEquals(bytes, bytes.keys.associateWith { sha256(harness.library.resolve("2017").resolve(it)) })
         assertTrue(Files.notExists(heic))
-        val retry = harness.runsAfterRestart().single { it.action == "Reorg retry" }
+        val retry = harness.runsAfterRestart().single { it.action.english() == "Reorg retry" }
         assertEquals(RunOrigin("reorg", harness.libraryLabel, retryOf = run.id), retry.origin)
         assertEquals(failedPaths(run), retry.files.map { it.path })
     }
@@ -209,7 +210,7 @@ class RetryRealPhotosTest : TimedTest() {
         val first = harness.launch()
         val failing = FailsToMove(harness.fs, copies.last().fileName.toString())
         first.scanAndApply(dedupeController(failing, first.jobs, trash) { harness.libraryLabel })
-        val run = harness.runsAfterRestart().single { it.action == "Dedupe 2021 apply" }
+        val run = harness.runsAfterRestart().single { it.action.english() == "Dedupe 2021 apply" }
         val second = harness.launch()
 
         dedupeController(harness.fs, second.jobs, trash) { harness.libraryLabel }
@@ -222,7 +223,7 @@ class RetryRealPhotosTest : TimedTest() {
         assertEquals(bytes, bytes.keys.associateWith { sha256(it) })
         copies.forEach { assertTrue(Files.notExists(it)) }
         assertEquals(listOf("2021/${copies.last().fileName}"), failedPaths(run))
-        val retry = harness.runsAfterRestart().single { it.action == "Dedupe 2021 retry" }
+        val retry = harness.runsAfterRestart().single { it.action.english() == "Dedupe 2021 retry" }
         assertEquals(RunOrigin("dedupe", harness.libraryLabel, "2021", retryOf = run.id), retry.origin)
         assertEquals(failedPaths(run), retry.files.map { it.path })
     }
@@ -248,7 +249,7 @@ class RetryRealPhotosTest : TimedTest() {
         capture.forEach { group.keep[it.fileName.toString()] = it == kept }
         failing.moveUnchecked(harness.yearHandle(), group)
         first.awaitJobs()
-        val run = harness.runsAfterRestart().single { it.action.startsWith("Visual Dupes 2021 group") }
+        val run = harness.runsAfterRestart().single { it.action.english().startsWith("Visual Dupes 2021 group") }
         return FailedGroupMove(subject, kept, keptBytes, run)
     }
 
@@ -273,8 +274,8 @@ class RetryRealPhotosTest : TimedTest() {
         retryAfterRestart(failed.run)
 
         assertEquals("another file under the same name", Files.readString(replaced))
-        val retry = harness.runsAfterRestart().single { it.action == "Visual Dupes 2021 retry" }
-        assertEquals(listOf("changed since the failed run"), retry.files.map { it.message })
+        val retry = harness.runsAfterRestart().single { it.action.english() == "Visual Dupes 2021 retry" }
+        assertEquals(listOf("changed since the failed run"), retry.files.map { it.message.english() })
     }
 
     @Test
@@ -292,7 +293,7 @@ class RetryRealPhotosTest : TimedTest() {
         assertEquals(listOf("$subject.jpg", "$subject.png"), inTrash)
         assertEquals(keptBytes, sha256(kept))
         assertEquals(listOf("2021/$subject.png"), failedPaths(run))
-        val retry = harness.runsAfterRestart().single { it.action == "Visual Dupes 2021 retry" }
+        val retry = harness.runsAfterRestart().single { it.action.english() == "Visual Dupes 2021 retry" }
         assertEquals(RunOrigin("visual-dupes", harness.libraryLabel, "2021", retryOf = run.id), retry.origin)
         assertEquals(failedPaths(run), retry.files.map { it.path })
     }

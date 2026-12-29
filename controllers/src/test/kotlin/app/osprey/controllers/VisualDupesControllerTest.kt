@@ -9,6 +9,8 @@ import app.osprey.jobs.JobState
 import app.osprey.media.FakeMediaMetadataReader
 import app.osprey.media.MediaMetadataReader
 import app.osprey.media.PixelBuffer
+import app.osprey.text.assertEquals
+import app.osprey.text.english
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -70,7 +72,7 @@ class VisualDupesControllerTest {
 
         flaky.moveUnchecked(year, group)
 
-        assertTrue(group.status.startsWith("Moved 1, failed 1 ("))
+        assertTrue(group.status.english().startsWith("Moved 1, failed 1 ("))
         assertFalse(group.done)
         val outcome = (jobs.entries.value.last().state as JobState.Finished).outcome
         assertEquals("Visual Dupes group #${group.index}: moved 1, 1 failed", outcome.summary)
@@ -139,7 +141,7 @@ class VisualDupesControllerTest {
     fun `the files of a group move are recorded under the year that was scanned`() {
         scanAndMoveSecond("2019")
 
-        val run = history.runs().first { "group" in it.action }
+        val run = history.runs().first { "group" in it.action.english() }
 
         assertEquals(listOf("2019/bb.jpg"), run.files.map { it.path })
     }
@@ -148,7 +150,7 @@ class VisualDupesControllerTest {
     fun `without a scope the files of a group move are recorded as they are`() {
         scanAndMoveSecond(null)
 
-        val run = history.runs().first { "group" in it.action }
+        val run = history.runs().first { "group" in it.action.english() }
 
         assertEquals(listOf("bb.jpg"), run.files.map { it.path })
     }

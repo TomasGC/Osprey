@@ -1,5 +1,7 @@
 package app.osprey.jobs
 
+import app.osprey.text.Message
+import app.osprey.text.assertEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -7,7 +9,7 @@ import org.junit.Test
 
 class JobTextTest {
 
-    private fun entry(state: JobState) = JobEntry(1L, "Reorg", state)
+    private fun entry(state: JobState) = JobEntry(1L, Message.Text("Reorg"), state)
 
     @Test
     fun `progress text counts the file being started`() {
@@ -51,36 +53,38 @@ class JobTextTest {
 
     @Test
     fun `a summary of a stopped job says it was stopped`() {
-        assertEquals("Reorg: 5 done, 0 failed (stopped)", withStoppedNote("Reorg: 5 done, 0 failed", stopped = true))
+        assertEquals("Reorg: 5 done, 0 failed (stopped)", withStoppedNote(Message.Text("Reorg: 5 done, 0 failed"),
+            stopped = true))
     }
 
     @Test
     fun `a summary of a job that ran to the end is left as it is`() {
-        assertEquals("Reorg: 5 done, 0 failed", withStoppedNote("Reorg: 5 done, 0 failed", stopped = false))
+        assertEquals("Reorg: 5 done, 0 failed", withStoppedNote(Message.Text("Reorg: 5 done, 0 failed"),
+            stopped = false))
     }
 
     @Test
     fun `a name is followed by the scope it ran on, when there is one`() {
-        assertEquals("Dates 2021", scopedName("Dates", "2021"))
-        assertEquals("Dates", scopedName("Dates", null))
-        assertEquals("Dates", scopedName("Dates", " "))
+        assertEquals("Dates 2021", scopedName(Message.Text("Dates"), "2021"))
+        assertEquals("Dates", scopedName(Message.Text("Dates"), null))
+        assertEquals("Dates", scopedName(Message.Text("Dates"), " "))
     }
 
     @Test
     fun `an apply summary names what was done and what failed`() {
-        assertEquals("Dates apply: 3 done", applyOutcome("Dates", 3, 0, false).summary)
-        assertEquals("Dates apply: 3 done, 2 failed", applyOutcome("Dates", 3, 2, false).summary)
+        assertEquals("Dates apply: 3 done", applyOutcome(Message.Text("Dates"), 3, 0, false).summary)
+        assertEquals("Dates apply: 3 done, 2 failed", applyOutcome(Message.Text("Dates"), 3, 2, false).summary)
     }
 
     @Test
     fun `an apply that stopped says so after its counts`() {
-        assertEquals("Dates apply: 3 done, 1 failed (stopped)", applyOutcome("Dates", 3, 1, true).summary)
+        assertEquals("Dates apply: 3 done, 1 failed (stopped)", applyOutcome(Message.Text("Dates"), 3, 1, true).summary)
     }
 
     @Test
     fun `an apply outcome carries the failures and the stop`() {
-        val hurt = applyOutcome("Dates", 3, 2, true)
-        val clean = applyOutcome("Dates", 3, 0, false)
+        val hurt = applyOutcome(Message.Text("Dates"), 3, 2, true)
+        val clean = applyOutcome(Message.Text("Dates"), 3, 0, false)
 
         assertEquals(2, hurt.failures)
         assertTrue(hurt.stopped)

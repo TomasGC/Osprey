@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.osprey.controllers.t
 import app.osprey.jobs.JOB_STRIP_TAG
 import app.osprey.jobs.JobEntry
 import app.osprey.jobs.JobQueue
@@ -68,8 +69,8 @@ private fun JobRow(entry: JobEntry, onStop: () -> Unit, onDismiss: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(jobTitle(entry, waiting = 0), style = MaterialTheme.typography.bodyMedium)
-            Text(jobBody(state), style = MaterialTheme.typography.bodySmall)
+            Text(t(jobTitle(entry, waiting = 0)), style = MaterialTheme.typography.bodyMedium)
+            Text(t(jobBody(state)), style = MaterialTheme.typography.bodySmall)
             if (state is JobState.Running) {
                 val progress = state.progress
                 if (progress == null) {
@@ -80,12 +81,12 @@ private fun JobRow(entry: JobEntry, onStop: () -> Unit, onDismiss: () -> Unit) {
             }
         }
         if (state is JobState.Finished) {
-            OspreyTextButton(onClick = onDismiss) { Text("Dismiss") }
+            OspreyTextButton(onClick = onDismiss) { Text(t("ui.dismiss")) }
         } else {
             OspreyOutlinedButton(
                 onClick = onStop, enabled = !(state is JobState.Running && state.stopping),
             ) {
-                Text("Stop")
+                Text(t("ui.stop"))
             }
         }
     }

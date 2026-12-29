@@ -34,11 +34,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.osprey.controllers.ActionTab
+import app.osprey.controllers.t
 import app.osprey.desktop.AppState
-import app.osprey.navigation.HISTORY_LABEL
 import app.osprey.navigation.MENU_LABEL
-import app.osprey.navigation.SETTINGS_LABEL
-import app.osprey.navigation.TRASH_LABEL
 import app.osprey.settings.YEAR_LOCKED_MESSAGE
 import app.osprey.settings.settingsLocked
 import app.osprey.theme.OspreyButton
@@ -107,9 +105,9 @@ private fun ScreenButtons(state: AppState, hasLibrary: Boolean) {
         state.settingsState.showing = !state.settingsState.showing
     }
     val buttons = @Composable {
-        if (hasLibrary) ScreenButton(OspreyIcons.history, HISTORY_LABEL, state::toggleHistory)
-        ScreenButton(OspreyIcons.settings, SETTINGS_LABEL, toggleSettings)
-        if (hasLibrary) ScreenButton(OspreyIcons.trash, TRASH_LABEL, state::toggleTrash)
+        if (hasLibrary) ScreenButton(OspreyIcons.history, t("ui.history"), state::toggleHistory)
+        ScreenButton(OspreyIcons.settings, t("ui.settings"), toggleSettings)
+        if (hasLibrary) ScreenButton(OspreyIcons.trash, t("ui.trash"), state::toggleTrash)
     }
     val modifier = Modifier.padding(horizontal = 10.dp)
     if (state.sidebarCollapsed) Column(modifier) { buttons() } else Row(modifier) { buttons() }
@@ -143,7 +141,7 @@ private fun YearBlock(state: AppState) {
         val entries by state.jobs.entries.collectAsState()
         val locked = settingsLocked(entries)
         Text(
-            if (locked) YEAR_LOCKED_MESSAGE else "Year",
+            if (locked) t(YEAR_LOCKED_MESSAGE) else t("ui.year"),
             style = MaterialTheme.typography.labelMedium,
             color = if (locked) MaterialTheme.colorScheme.error else Color.Unspecified,
         )
@@ -185,7 +183,8 @@ private fun NavList(state: AppState) {
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
             colors = colors,
         ) {
-            Text(if (state.sidebarCollapsed) tab.label.take(1) else tab.label)
+            val label = t(tab.title)
+            Text(if (state.sidebarCollapsed) label.take(1) else label)
         }
     }
 }

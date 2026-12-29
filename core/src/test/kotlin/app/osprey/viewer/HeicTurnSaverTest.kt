@@ -9,6 +9,7 @@ import app.osprey.media.HeicTurn
 import app.osprey.media.HeicTurnResult
 import app.osprey.media.Quirks
 import app.osprey.media.heic
+import app.osprey.text.Message
 import java.io.IOException
 import java.time.Instant
 import org.junit.Assert.assertArrayEquals
@@ -190,7 +191,7 @@ class HeicTurnSaverTest {
         var writes = 0
         faulty.failOverwrite = { if (++writes == 2) IOException("provider is read-only") else null }
 
-        assertEquals(TurnSaveResult.Failed("provider is read-only"), saver.save(entry, "a.heic", 1))
+        assertEquals(TurnSaveResult.Failed(Message.Text("provider is read-only")), saver.save(entry, "a.heic", 1))
 
         assertArrayEquals(built.bytes, files.readBytes(entry))
     }
@@ -212,7 +213,7 @@ class HeicTurnSaverTest {
         val entry = photo(heic(primaryIrot = null).bytes)
         faulty.failReplace = { IOException("disk full") }
 
-        assertEquals(TurnSaveResult.Failed("disk full"), saver.save(entry, "a.heic", 1))
+        assertEquals(TurnSaveResult.Failed(Message.Text("disk full")), saver.save(entry, "a.heic", 1))
     }
 
     @Test
@@ -239,6 +240,6 @@ class HeicTurnSaverTest {
         val entry = photo(heic().bytes)
         recording.vanished = true
 
-        assertEquals(TurnSaveResult.Failed("no such file"), saver.save(entry, "a.heic", 1))
+        assertEquals(TurnSaveResult.Failed(Message.Text("no such file")), saver.save(entry, "a.heic", 1))
     }
 }

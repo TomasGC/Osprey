@@ -14,6 +14,7 @@ import app.osprey.jobs.recordRetryGaps
 import app.osprey.jobs.retryCounts
 import app.osprey.jobs.scopedName
 import app.osprey.jobs.underFolder
+import app.osprey.text.Message
 
 /**
  * Scan-then-apply bookkeeping shared by the simple actions: queue [scan] as a job, cache its plan, and
@@ -24,7 +25,7 @@ import app.osprey.jobs.underFolder
  * is written to [state] by the job itself, so it lands even if the screen it was started from is gone.
  */
 class SimpleActionController<Plan>(
-    private val name: String,
+    private val name: Message,
     private val jobs: JobQueue,
     private val scan: (FileHandle, JobControl) -> ScanResult<Plan>,
     private val apply: (FileHandle, Plan, JobControl) -> Int,
@@ -42,15 +43,15 @@ class SimpleActionController<Plan>(
     fun onScan(yearDir: FileHandle, scope: String? = null) {
         if (!state.claim()) return
         val label = scopedName(name, scope)
-        state.appliedSuffix = ""
-        jobs.enqueue("$label scan", onDone = { state.busy = false }, writes = false) { control ->
+        state.appliedSuffix = Message.Text("")
+        jobs.enqueue(Message.of("job.scan", label), onDone = { state.busy = false }, writes = false) { control ->
             val result = scan(yearDir, control)
             if (control.shouldStop()) {
                 cachedPlan = null
-                state.summary = "Scan stopped"
+                state.summary = Message.of("scan.stopped")
                 state.lines = emptyList()
                 state.applyEnabled = false
-                JobOutcome("$label scan: stopped", stopped = true)
+                JobOutcome(Message.of("job.scan.stopped", label), stopped = true)
             } else {
                 cachedPlan = result.plan
                 state.lines = result.lines
@@ -58,7 +59,7 @@ class SimpleActionController<Plan>(
                 state.applyEnabled = result.count > 0
                 val notRead = control.underFolder(scope).recordNotRead(result.unreadable, result.missingTool)
                 JobOutcome(
-                    "$label scan: ${result.summary.trim()}",
+                    Message.of("job.scan.summary", label, result.summary),
                     lines = result.lines,
                     failures = notRead,
                 )
@@ -73,7 +74,7 @@ class SimpleActionController<Plan>(
         cachedPlan = null
         state.applyEnabled = false
         jobs.enqueue(
-            "$label apply",
+            Message.of("job.apply", label),
             onDone = { state.busy = false },
             origin = retry?.let { RunOrigin(it.kind, it.library(), scope) },
         ) { control ->
@@ -97,7 +98,7 @@ class SimpleActionController<Plan>(
         if (!RetryPlanner.canRetry(run, wiring.library(), scope) || !state.claim()) return
         val label = scopedName(name, scope)
         jobs.enqueue(
-            "$label retry",
+            Message.of("job.retry", label),
             onDone = { state.busy = false },
             origin = RetryPlanner.retryOrigin(run),
         ) { control ->
@@ -105,7 +106,7 @@ class SimpleActionController<Plan>(
             val failed = RetryPlanner.failedNames(run)
             val result = scan(yearDir, control)
             val plan = result.plan
-            if (control.shouldStop()) return@enqueue JobOutcome("$label retry: stopped", stopped = true)
+            if (control.shouldStop()) return@enqueue JobOutcome(Message.of("job.retry.stopped", label), stopped = true)
             placed.recordRetryGaps(failed, filter.names(plan), result.unreadable, result.missingTool)
             val todo = filter.only(plan, failed)
             val applied = if (filter.names(todo).isEmpty()) 0 else apply(yearDir, todo, placed)

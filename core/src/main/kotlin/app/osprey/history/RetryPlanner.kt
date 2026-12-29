@@ -1,6 +1,8 @@
 package app.osprey.history
 
-private const val MISSING_REASON = "no longer there or already handled"
+import app.osprey.text.Message
+
+private val MISSING_REASON = Message.of("retry.missing")
 
 /** What a retry of the failed files of a run needs (#83): when it is offered, and the pieces of the new run. */
 object RetryPlanner {
@@ -28,7 +30,7 @@ object RetryPlanner {
     private fun scopePrefix(run: RunRecord): String = run.origin?.scope?.let { "$it/" }.orEmpty()
 
     /** What the button on the page of [run] says: how many failed files it would retry. */
-    fun retryLabel(run: RunRecord): String = "Retry failed (${failedPaths(run).size})"
+    fun retryLabel(run: RunRecord): Message = Message.of("retry.label", failedPaths(run).size)
 
     /** The names [run] failed on, as a plan records them: [failedPaths] without the scope folder in front. */
     fun failedNames(run: RunRecord): Set<String> {
@@ -55,7 +57,8 @@ object RetryPlanner {
     fun retryOrigin(run: RunRecord): RunOrigin? = run.origin?.copy(retryOf = run.id)
 
     /** The summary of the retry of [run], saying which run it retries. */
-    fun retrySummary(run: RunRecord, summary: String): String = "Retry of run #${run.id}: $summary"
+    fun retrySummary(run: RunRecord, summary: Message): Message = Message.of("retry.summary", run.id.toString(),
+        summary)
 
     /**
      * The records for the [failed] paths that the rebuilt plan no longer holds: the file moved, changed or is gone

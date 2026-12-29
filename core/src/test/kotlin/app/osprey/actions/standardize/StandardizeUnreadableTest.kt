@@ -3,6 +3,7 @@ package app.osprey.actions.standardize
 import app.osprey.filesystem.FakeFileSystemRepository
 import app.osprey.filesystem.FaultyFileSystemRepository
 import app.osprey.media.FakeMediaMetadataReader
+import app.osprey.text.english
 import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -77,7 +78,7 @@ class StandardizeUnreadableTest {
         add(LOCKED_UNNAMED)
         val lines = mutableListOf<String>()
 
-        val count = planner.describe(planner.plan(files.root), lines::add)
+        val count = planner.describe(planner.plan(files.root)) { lines.add(it.english()) }
 
         assertEquals(listOf("  UNREADABLE $LOCKED_UNNAMED"), lines)
         assertEquals(0, count)

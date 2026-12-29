@@ -2,10 +2,11 @@ package app.osprey.actions.trash
 
 import app.osprey.filesystem.FileHandle
 import app.osprey.filesystem.FileSystemRepository
+import app.osprey.text.Message
 
 private const val NOT_IN_TRASH = "not in the Trash any more"
-private const val REPLACED = "restored; the library file went to Replaced"
-private const val KEPT_LIBRARY = "kept the library copy; still in the Trash"
+private val REPLACED = Message.of("trash.replaced")
+private val KEPT_LIBRARY = Message.of("trash.keptLibrary")
 
 /** What one restore remembers, so that each folder is looked up and read once for all its files (#163). */
 internal class RestoreRun(private val fs: FileSystemRepository, private val libraryRoot: FileHandle) {
@@ -29,9 +30,9 @@ internal class RestoreRun(private val fs: FileSystemRepository, private val libr
     }
 
     /** Settles [conflict] as [choice] and says what that did. */
-    fun settle(conflict: RestoreConflict, choice: ConflictChoice): String = when (choice) {
+    fun settle(conflict: RestoreConflict, choice: ConflictChoice): Message = when (choice) {
         ConflictChoice.LIBRARY_COPY -> KEPT_LIBRARY
-        ConflictChoice.BOTH -> "restored as ${keepBoth(conflict.entry)}"
+        ConflictChoice.BOTH -> Message.of("trash.restoredAs", keepBoth(conflict.entry))
         ConflictChoice.TRASH_COPY -> {
             keepTrashCopy(conflict)
             REPLACED

@@ -1,5 +1,8 @@
 package app.osprey.history
 
+import app.osprey.text.Message
+import app.osprey.text.assertEquals
+import app.osprey.text.english
 import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -20,20 +23,21 @@ class HistoryControllerTest {
     private val store = InMemoryJobHistoryStore()
 
     private fun ended(action: String): Long =
-        store.begin(action, T0).also { store.finish(it, RunState.Done, "$action done", T0) }
+        store.begin(Message.Text(action), T0).also { store.finish(it, RunState.Done, Message.Text("$action done"), T0) }
 
     private fun finished(action: String, state: RunState): Long =
-        store.begin(action, T0).also { store.finish(it, state, "$action ${state.name}", T0) }
+        store.begin(Message.Text(action), T0).also { store.finish(it, state, Message.Text("$action ${state.name}"),
+            T0) }
 
     private fun actions(controller: HistoryController) =
         controller.view.value.sections.flatMap { it.runs }.map { it.action }
 
-    private fun stored() = store.runs().map { it.action }.sorted()
+    private fun stored() = store.runs().map { it.action.english() }.sorted()
 
     @Test
     fun `it starts with the runs of the store in sections and nothing open`() {
         ended("Old")
-        store.begin("Waiting", T0)
+        store.begin(Message.Text("Waiting"), T0)
 
         val view = HistoryController(store).view.value
 
@@ -44,7 +48,7 @@ class HistoryControllerTest {
     @Test
     fun `refresh shows a run that began after the controller was built`() {
         val controller = HistoryController(store)
-        store.begin("Late", T0)
+        store.begin(Message.Text("Late"), T0)
         assertEquals(emptyList<String>(), actions(controller))
 
         controller.refresh()
@@ -54,12 +58,12 @@ class HistoryControllerTest {
 
     @Test
     fun `an open run is selected and its page follows the run`() {
-        val id = store.begin("Reorg", T0)
+        val id = store.begin(Message.Text("Reorg"), T0)
         val controller = HistoryController(store)
 
         controller.open(id)
         assertEquals(RunState.Queued, controller.view.value.selected?.state)
-        store.finish(id, RunState.Failed, "Reorg failed", T0)
+        store.finish(id, RunState.Failed, Message.Text("Reorg failed"), T0)
         controller.refresh()
 
         assertEquals(RunState.Failed, controller.view.value.selected?.state)
@@ -94,7 +98,7 @@ class HistoryControllerTest {
         store.remove(setOf(id))
         controller.refresh()
         assertNull(controller.view.value.selected)
-        store.begin("New", T0)
+        store.begin(Message.Text("New"), T0)
         controller.refresh()
 
         assertNull(controller.view.value.selected)
@@ -130,8 +134,8 @@ class HistoryControllerTest {
 
     @Test
     fun `a waiting or running run cannot be checked`() {
-        val waiting = store.begin("Waiting", T0)
-        val running = store.begin("Running", T0).also { store.start(it, T0) }
+        val waiting = store.begin(Message.Text("Waiting"), T0)
+        val running = store.begin(Message.Text("Running"), T0).also { store.start(it, T0) }
         val done = ended("Done")
         val controller = HistoryController(store)
 
@@ -168,7 +172,7 @@ class HistoryControllerTest {
         finished("Failed", RunState.Failed)
         finished("Stopped", RunState.Stopped)
         finished("Interrupted", RunState.Interrupted)
-        store.begin("Waiting", T0)
+        store.begin(Message.Text("Waiting"), T0)
         val controller = HistoryController(store)
         assertEquals("Clear successful", controller.view.value.clearLabel)
         assertFalse(controller.view.value.clearEnabled)
@@ -200,7 +204,7 @@ class HistoryControllerTest {
         finished("Failed", RunState.Failed)
         finished("Stopped", RunState.Stopped)
         finished("Interrupted", RunState.Interrupted)
-        store.begin("Waiting", T0)
+        store.begin(Message.Text("Waiting"), T0)
         val controller = HistoryController(store)
 
         controller.clear()
@@ -292,8 +296,8 @@ class HistoryControllerTest {
 
     @Test
     fun `a waiting or running run, or an unknown one, is never removed`() {
-        val waiting = store.begin("Waiting", T0)
-        val running = store.begin("Running", T0).also { store.start(it, T0) }
+        val waiting = store.begin(Message.Text("Waiting"), T0)
+        val running = store.begin(Message.Text("Running"), T0).also { store.start(it, T0) }
         val controller = HistoryController(store)
 
         controller.remove(setOf(waiting, running, 99L))
@@ -379,7 +383,7 @@ class HistoryControllerTest {
         val controller = HistoryController(store)
         assertTrue(controller.view.value.isEmpty)
 
-        store.begin("A", T0)
+        store.begin(Message.Text("A"), T0)
         controller.refresh()
 
         assertFalse(controller.view.value.isEmpty)
@@ -393,9 +397,9 @@ class HistoryControllerTest {
         runCurrent()
         assertEquals(2, counting.reads)
 
-        val id = counting.begin("A", T0)
+        val id = counting.begin(Message.Text("A"), T0)
         runCurrent()
-        counting.appendLog(id, "x")
+        counting.appendLog(id, Message.Text("x"))
         runCurrent()
         counting.start(id, T0)
         runCurrent()
@@ -414,7 +418,7 @@ class HistoryControllerTest {
         val controller = HistoryController(counting)
         backgroundScope.launch { controller.follow() }
         runCurrent()
-        counting.begin("A", T0)
+        counting.begin(Message.Text("A"), T0)
         runCurrent()
         assertEquals(2, counting.reads)
 

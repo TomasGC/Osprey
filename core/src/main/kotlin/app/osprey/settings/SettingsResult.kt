@@ -1,5 +1,7 @@
 package app.osprey.settings
 
+import app.osprey.text.Message
+
 enum class SettingsRejection {
     INPUT_INSIDE_OUTPUT,
     INPUT_CONTAINS_OUTPUT,
@@ -22,21 +24,15 @@ sealed interface SettingsResult {
     ) : SettingsResult {
 
         /** A sentence for the user, naming both folders. */
-        val message: String
+        val message: Message
             get() {
-                val chosen = "\"${candidate.displayName}\""
-                val other = "\"${conflictsWith.displayName}\""
-                return when (reason) {
-                    SettingsRejection.INPUT_INSIDE_OUTPUT ->
-                        "$chosen is the output folder or inside it ($other). Choose a folder outside the output."
-                    SettingsRejection.INPUT_CONTAINS_OUTPUT ->
-                        "$chosen contains the output folder $other. Choose a folder that does not contain it."
-                    SettingsRejection.INPUT_OVERLAPS_INPUT ->
-                        "$chosen overlaps the input folder $other that is already in the list."
-                    SettingsRejection.OUTPUT_OVERLAPS_INPUT ->
-                        "The output folder $chosen overlaps the input folder $other. " +
-                            "Remove that input first or choose another output."
+                val key = when (reason) {
+                    SettingsRejection.INPUT_INSIDE_OUTPUT -> "settings.rejected.insideOutput"
+                    SettingsRejection.INPUT_CONTAINS_OUTPUT -> "settings.rejected.containsOutput"
+                    SettingsRejection.INPUT_OVERLAPS_INPUT -> "settings.rejected.overlapsInput"
+                    SettingsRejection.OUTPUT_OVERLAPS_INPUT -> "settings.rejected.outputOverlapsInput"
                 }
+                return Message.of(key, candidate.displayName, conflictsWith.displayName)
             }
     }
 }

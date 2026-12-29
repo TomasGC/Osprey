@@ -11,6 +11,7 @@ import app.osprey.jobs.JobQueue
 import app.osprey.media.FakeMediaMetadataReader
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
+import app.osprey.text.Language
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -37,7 +38,8 @@ class VisualDupesScreenInstrumentedTest {
     fun theScanButtonSaysScanAndNothingMore() {
         val fs = FakeFileSystemRepository()
         val jobs = JobQueue(CoroutineScope(SupervisorJob() + Dispatchers.Default))
-        val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { null }, {})
+        val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { null }, {},
+            systemLanguage = Language.ENGLISH)
 
         composeRule.setContent { VisualDupesScreen(state, fs.root) }
 

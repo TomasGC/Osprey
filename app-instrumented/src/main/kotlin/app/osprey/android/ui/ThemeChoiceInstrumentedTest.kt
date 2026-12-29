@@ -14,6 +14,8 @@ import app.osprey.media.FakeMediaMetadataReader
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
 import app.osprey.settings.ThemeChoice
+import app.osprey.text.Language
+import app.osprey.text.english
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -44,7 +46,8 @@ class ThemeChoiceInstrumentedTest {
     private fun showSettings(): AndroidAppState {
         val fs = FakeFileSystemRepository()
         val jobs = JobQueue(CoroutineScope(SupervisorJob() + Dispatchers.Default))
-        val state = AndroidAppState(fs, FakeMediaMetadataReader(), store, jobs, { null }, {})
+        val state = AndroidAppState(fs, FakeMediaMetadataReader(), store, jobs, { null }, {},
+            systemLanguage = Language.ENGLISH)
         state.openLibrary(fs.root)
         state.settingsState.showing = true
         composeRule.setContent { OspreyApp(state) }
@@ -56,18 +59,18 @@ class ThemeChoiceInstrumentedTest {
     fun settingsStartsOnTheSystemChoice() {
         showSettings()
 
-        ThemeChoice.entries.forEach { composeRule.onNodeWithText(it.label).performScrollTo() }
-        composeRule.onNodeWithText(ThemeChoice.SYSTEM.label).assertIsSelected()
+        ThemeChoice.entries.forEach { composeRule.onNodeWithText(it.title.english()).performScrollTo() }
+        composeRule.onNodeWithText(ThemeChoice.SYSTEM.title.english()).assertIsSelected()
     }
 
     @Test
     fun choosingDarkIsSavedAtOnceAndMarkedSelected() {
         val state = showSettings()
 
-        composeRule.onNodeWithText(ThemeChoice.DARK.label).performScrollTo().performClick()
+        composeRule.onNodeWithText(ThemeChoice.DARK.title.english()).performScrollTo().performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText(ThemeChoice.DARK.label).assertIsSelected()
+        composeRule.onNodeWithText(ThemeChoice.DARK.title.english()).assertIsSelected()
         assertEquals(ThemeChoice.DARK, state.settingsState.settings.theme)
         assertEquals(ThemeChoice.DARK, saved.theme)
     }

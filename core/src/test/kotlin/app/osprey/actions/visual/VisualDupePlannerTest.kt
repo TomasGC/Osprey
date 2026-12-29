@@ -3,6 +3,7 @@ package app.osprey.actions.visual
 import app.osprey.filesystem.FakeFileSystemRepository
 import app.osprey.jobs.RecordingJobControl
 import app.osprey.media.FakeMediaMetadataReader
+import app.osprey.text.english
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -134,7 +135,7 @@ class VisualDupePlannerTest {
         val plan = VisualDupePlan(groups = listOf(listOf(a, b)))
         val logs = mutableListOf<String>()
 
-        val (groupCount, extraCount) = planner.describe(plan, logs::add)
+        val (groupCount, extraCount) = planner.describe(plan) { logs.add(it.english()) }
 
         assertEquals(1, groupCount)
         assertEquals(1, extraCount)
@@ -152,7 +153,7 @@ class VisualDupePlannerTest {
         val plan = VisualDupePlan(groups = listOf(listOf(burst1, burst2, other)))
         val logs = mutableListOf<String>()
 
-        val (groupCount, extraCount) = planner.describe(plan, logs::add)
+        val (groupCount, extraCount) = planner.describe(plan) { logs.add(it.english()) }
 
         assertEquals(1, groupCount)
         // Only the non-burst member counted as an extra.
@@ -268,7 +269,7 @@ class VisualDupePlannerTest {
         val logs = mutableListOf<String>()
 
         val (_, extraCount) = VisualDupePlanner(fs, FakeMediaMetadataReader())
-            .describe(VisualDupePlan(groups = listOf(group)), logs::add)
+            .describe(VisualDupePlan(groups = listOf(group))) { logs.add(it.english()) }
 
         assertEquals(1, extraCount)
         assertTrue(logs.any { it.contains("BURST SET, keeping all 2 frames") })

@@ -1,5 +1,7 @@
 package app.osprey.viewer
 
+import app.osprey.text.Message
+import app.osprey.text.assertEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -13,11 +15,11 @@ class TurnSaveResultTest {
 
     @Test
     fun `a refusal says its reason`() =
-        assertEquals("Only JPEG", TurnSaveResult.Refused("Only JPEG").userMessage)
+        assertEquals("Only JPEG", TurnSaveResult.Refused(Message.Text("Only JPEG")).userMessage)
 
     @Test
     fun `a failure says it could not save and why`() =
-        assertEquals("Could not save the turn: busy", TurnSaveResult.Failed("busy").userMessage)
+        assertEquals("Could not save the turn: busy", TurnSaveResult.Failed(Message.Text("busy")).userMessage)
 
     @Test
     fun `a turned jpeg has no hint`() = assertNull(saveTurnHint("a.jpg", 1))
@@ -40,14 +42,14 @@ class TurnSaveResultTest {
 
     @Test
     fun `a save with a note says the note`() =
-        assertEquals("Saved. Look here", TurnSaveResult.SavedWithNote("Saved. Look here").userMessage)
+        assertEquals("Saved. Look here", TurnSaveResult.SavedWithNote(Message.Text("Saved. Look here")).userMessage)
 
     @Test
     fun `saved and saved with a note both count as saved, the others do not`() {
         assertTrue(TurnSaveResult.Saved.isSaved)
-        assertTrue(TurnSaveResult.SavedWithNote("n").isSaved)
-        assertFalse(TurnSaveResult.Refused("r").isSaved)
-        assertFalse(TurnSaveResult.Failed("f").isSaved)
+        assertTrue(TurnSaveResult.SavedWithNote(Message.Text("n")).isSaved)
+        assertFalse(TurnSaveResult.Refused(Message.Text("r")).isSaved)
+        assertFalse(TurnSaveResult.Failed(Message.Text("f")).isSaved)
     }
 
     @Test

@@ -21,6 +21,7 @@ import app.osprey.desktop.testing.TimedTest
 import app.osprey.navigation.HISTORY_LABEL
 import app.osprey.navigation.SETTINGS_LABEL
 import app.osprey.navigation.TRASH_LABEL
+import app.osprey.text.english
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.After
@@ -157,7 +158,7 @@ class SidebarTest : TimedTest() {
         setContent { Sidebar(stateWithoutLibrary()) }
 
         onNodeWithContentDescription(SETTINGS_LABEL).assertExists()
-        ActionTab.entries.forEach { onNodeWithText(it.label).assertDoesNotExist() }
+        ActionTab.entries.forEach { onNodeWithText(it.title.english()).assertDoesNotExist() }
         onNodeWithContentDescription(HISTORY_LABEL).assertDoesNotExist()
         onNodeWithContentDescription(TRASH_LABEL).assertDoesNotExist()
     }
@@ -169,7 +170,7 @@ class SidebarTest : TimedTest() {
         state.openLibrary(library)
         waitForIdle()
 
-        ActionTab.entries.forEach { onNodeWithText(it.label).assertExists() }
+        ActionTab.entries.forEach { onNodeWithText(it.title.english()).assertExists() }
         onNodeWithContentDescription(HISTORY_LABEL).assertExists()
         onNodeWithContentDescription(TRASH_LABEL).assertExists()
     }

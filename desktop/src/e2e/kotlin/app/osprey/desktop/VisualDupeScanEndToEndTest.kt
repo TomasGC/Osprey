@@ -9,6 +9,7 @@ import app.osprey.desktop.testing.TimedTest
 import app.osprey.desktop.ui.OspreyApp
 import app.osprey.fixtures.Photos
 import app.osprey.jobs.JobState
+import app.osprey.text.english
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
@@ -103,7 +104,7 @@ class VisualDupeScanEndToEndTest : TimedTest() {
         }
         waitForIdle()
 
-        val summary = (finished.single().state as JobState.Finished).outcome.summary
+        val summary = (finished.single().state as JobState.Finished).outcome.summary.english()
         assertEquals("Visual Dupes 2021 scan: ${expected.size} groups", summary)
         onNodeWithText("GROUPS").assertIsDisplayed()
         val grouped = state.visual.groupsIn(checkNotNull(state.yearHandle()))

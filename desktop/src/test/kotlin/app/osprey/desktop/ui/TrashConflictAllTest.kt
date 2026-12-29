@@ -17,6 +17,7 @@ import app.osprey.history.RunState
 import app.osprey.history.openHistory
 import app.osprey.jobs.JobState
 import app.osprey.navigation.TRASH_LABEL
+import app.osprey.text.english
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.coroutines.flow.first
@@ -87,12 +88,12 @@ class TrashConflictAllTest : TimedTest() {
         onNode(isToggleable() and hasAnyAncestor(isDialog())).performClick()
         click(state, "Keep both")
 
-        val run = state.history.runs().single { it.action == "Trash restore conflicts" }
+        val run = state.history.runs().single { it.action.english() == "Trash restore conflicts" }
         assertEquals(RunState.Done, run.state)
-        assertEquals("Trash: 2 settled, 0 failed", run.summary)
+        assertEquals("Trash: 2 settled, 0 failed", run.summary.english())
         assertEquals(
             setOf("restored as a__dup1.jpg", "restored as b__dup1.jpg"),
-            run.files.map { it.message }.toSet(),
+            run.files.map { it.message.english() }.toSet(),
         )
         assertEquals(4, year.toFile().list()!!.size)
         onNodeWithText("SETTLED 2, failed 0", substring = true).assertExists()

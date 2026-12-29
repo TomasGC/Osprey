@@ -11,6 +11,9 @@ import androidx.core.app.NotificationCompat
 import app.osprey.MainActivity
 import app.osprey.R
 import app.osprey.jobs.JobNotification
+import app.osprey.text.Language
+import app.osprey.text.Texts
+import java.util.Locale
 
 internal const val ACTION_STOP = "app.osprey.action.STOP_JOB"
 internal const val EXTRA_JOB_ID = "app.osprey.extra.JOB_ID"
@@ -31,6 +34,7 @@ class JobNotifications(
     private val context: Context,
     private val runningChannelId: String = CHANNEL_ONGOING,
     private val legacyRunningChannelId: String = CHANNEL_ONGOING_LEGACY,
+    private val texts: () -> Texts = { Texts.load(Language.fromSystem(Locale.getDefault())) },
 ) {
 
     private val manager = context.getSystemService(NotificationManager::class.java)
@@ -47,21 +51,22 @@ class JobNotifications(
         manager.deleteNotificationChannel(legacyRunningChannelId)
         val importance = if (blocked) NotificationManager.IMPORTANCE_NONE else NotificationManager.IMPORTANCE_DEFAULT
         manager.createNotificationChannel(
-            NotificationChannel(runningChannelId, "Running jobs", importance).apply {
+            NotificationChannel(runningChannelId, texts().get("notification.channel.running"), importance).apply {
                 setSound(null, null)
                 enableVibration(false)
                 setShowBadge(false)
             },
         )
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_RESULT, "Finished jobs", NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(CHANNEL_RESULT, texts().get("notification.channel.finished"),
+                NotificationManager.IMPORTANCE_DEFAULT),
         )
     }
 
     fun ongoing(model: JobNotification) = NotificationCompat.Builder(context, runningChannelId)
         .setSmallIcon(R.drawable.ic_stat_job)
-        .setContentTitle(model.title)
-        .setContentText(model.text)
+        .setContentTitle(texts().render(model.title))
+        .setContentText(texts().render(model.text))
         .setStyle(NotificationCompat.DecoratedCustomViewStyle())
         .setCustomContentView(ongoingView(model))
         .setOngoing(true)
@@ -80,15 +85,15 @@ class JobNotifications(
     /** The running notification's own layout, so Stop is on screen even when the system shows it collapsed (#94). */
     fun ongoingView(model: JobNotification): RemoteViews =
         RemoteViews(context.packageName, R.layout.notification_job_running).apply {
-            setTextViewText(R.id.notification_title, model.title)
-            setTextViewText(R.id.notification_text, model.text)
+            setTextViewText(R.id.notification_title, texts().render(model.title))
+            setTextViewText(R.id.notification_text, texts().render(model.text))
             val hasBar = model.percent != null || model.indeterminate
             setViewVisibility(R.id.notification_progress, if (hasBar) View.VISIBLE else View.GONE)
             setProgressBar(R.id.notification_progress, FULL_PERCENT, model.percent ?: 0, model.indeterminate)
             val jobId = model.stoppableJobId
             setViewVisibility(R.id.notification_stop, if (jobId == null) View.GONE else View.VISIBLE)
             if (jobId != null) {
-                setTextViewText(R.id.notification_stop, "Stop")
+                setTextViewText(R.id.notification_stop, texts().get("ui.stop"))
                 setOnClickPendingIntent(R.id.notification_stop, stopIntent(jobId))
             }
         }
@@ -96,9 +101,9 @@ class JobNotifications(
     fun showResult(jobId: Long, model: JobNotification) {
         val notification = NotificationCompat.Builder(context, CHANNEL_RESULT)
             .setSmallIcon(R.drawable.ic_stat_job)
-            .setContentTitle(model.title)
-            .setContentText(model.text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(model.text))
+            .setContentTitle(texts().render(model.title))
+            .setContentText(texts().render(model.text))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(texts().render(model.text)))
             .setAutoCancel(true)
             .setSortKey(SORT_RESULT)
             .setContentIntent(openApp())

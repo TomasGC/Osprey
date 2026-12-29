@@ -12,6 +12,8 @@ import app.osprey.history.RunRecord
 import app.osprey.history.RunState
 import app.osprey.media.FakeMediaMetadataReader
 import app.osprey.media.PixelBuffer
+import app.osprey.text.assertEquals
+import app.osprey.text.english
 import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -58,10 +60,10 @@ class VisualDupesRetryTest {
         group.keep["a.jpg"] = true
         group.keep["bb.jpg"] = false
         controller.moveUnchecked(year, group)
-        return history.runs().first { it.action.startsWith("Visual Dupes 2019 group") }
+        return history.runs().first { it.action.english().startsWith("Visual Dupes 2019 group") }
     }
 
-    private fun retries() = history.runs().filter { it.action == "Visual Dupes 2019 retry" }
+    private fun retries() = history.runs().filter { it.action.english() == "Visual Dupes 2019 retry" }
 
     private fun names(folder: FileHandle) = fake.list(folder).map { it.name }.toSet()
 
@@ -94,8 +96,8 @@ class VisualDupesRetryTest {
         assertEquals(RunOrigin("visual-dupes", LIBRARY, "2019", retryOf = run.id), retried.origin)
         assertEquals(RunState.Done, retried.state)
         assertTrue(
-            retried.summary,
-            retried.summary.startsWith("Retry of run #${run.id}: Visual Dupes 2019 retry: moved 1"),
+            retried.summary.english(),
+            retried.summary.english().startsWith("Retry of run #${run.id}: Visual Dupes 2019 retry: moved 1"),
         )
     }
 
@@ -107,7 +109,7 @@ class VisualDupesRetryTest {
 
         val retried = retries().single()
         assertEquals(RunState.Failed, retried.state)
-        assertTrue(retried.summary, retried.summary.endsWith("moved 0, 1 failed"))
+        assertTrue(retried.summary.english(), retried.summary.english().endsWith("moved 0, 1 failed"))
         assertTrue("bb.jpg" in names(year))
     }
 

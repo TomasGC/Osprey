@@ -2,6 +2,7 @@ package app.osprey.desktop
 
 import app.osprey.desktop.testing.TimedTest
 import app.osprey.jobs.JobOutcome
+import app.osprey.text.Message
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.coroutines.runBlocking
@@ -108,7 +109,9 @@ class OspreyConfigTest : TimedTest() {
     fun `the real app state keeps its run history in that folder`() {
         val state = desktopAppState()
 
-        runBlocking { withTimeout(WAIT_MS) { state.jobs.enqueue("Probe") { JobOutcome("Probe: 1 done") }.await() } }
+        runBlocking {
+            withTimeout(WAIT_MS) { state.jobs.enqueue(Message.Text("Probe")) { JobOutcome("Probe: 1 done") }.await() }
+        }
 
         assertEquals(listOf("1.jsonl"), OspreyConfig.historyDir().list().orEmpty().toList())
     }

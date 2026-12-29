@@ -1,5 +1,7 @@
 package app.osprey.actions.dates
 
+import app.osprey.text.assertEquals
+import app.osprey.text.english
 import java.time.ZoneOffset
 import java.time.ZoneId
 import app.osprey.jobs.RecordingJobControl
@@ -209,7 +211,7 @@ class DatesPlannerTest {
         )
         val logs = mutableListOf<String>()
 
-        val (fixedFromMetadata, fixedFromFilename) = planner.describe(plan, logs::add)
+        val (fixedFromMetadata, fixedFromFilename) = planner.describe(plan) { logs.add(it.english()) }
 
         assertEquals(2, fixedFromMetadata)
         assertEquals(1, fixedFromFilename)

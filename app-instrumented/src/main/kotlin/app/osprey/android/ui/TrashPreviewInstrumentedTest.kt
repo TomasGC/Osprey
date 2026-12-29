@@ -27,6 +27,7 @@ import app.osprey.settings.FolderLocation
 import app.osprey.settings.FolderSetting
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
+import app.osprey.text.Language
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -63,7 +64,7 @@ class TrashPreviewInstrumentedTest {
     }
 
     private val reader = FakeMediaMetadataReader()
-    private val state = AndroidAppState(fs, reader, settings, jobs, { library }, {})
+    private val state = AndroidAppState(fs, reader, settings, jobs, { library }, {}, systemLanguage = Language.ENGLISH)
 
     private fun fillTheTrash() {
         val dedupe = fs.addFolder(fs.addFolder(fs.addFolder(library, "Trash"), "2019"), "Dedupe")

@@ -1,5 +1,6 @@
 package app.osprey.actions.reorg
 
+import app.osprey.text.english
 import app.osprey.filesystem.FakeFileSystemRepository
 import app.osprey.filesystem.FileHandle
 import app.osprey.media.CaptureRead
@@ -63,10 +64,10 @@ class ReorgMissingToolTest {
         val plan = planner.plan(output, source(InputMode.COPY))
         val lines = mutableListOf<String>()
 
-        planner.describe(plan, lines::add)
+        planner.describe(plan) { lines.add(it.english()) }
 
         assertEquals(listOf("  NO FFPROBE Camera/$VIDEO"), lines)
-        assertTrue(reorgSummary(plan).endsWith("unreachable=0  1 video skipped (ffprobe not found)"))
+        assertTrue(reorgSummary(plan).english().endsWith("unreachable=0  1 video skipped (ffprobe not found)"))
     }
 
     @Test
@@ -76,7 +77,7 @@ class ReorgMissingToolTest {
         val plan = planner.plan(output, source(InputMode.COPY))
 
         assertNull(plan.missingTool)
-        assertTrue(reorgSummary(plan).endsWith("unreachable=0"))
+        assertTrue(reorgSummary(plan).english().endsWith("unreachable=0"))
     }
 
     private fun found(entry: FileHandle) = reader.setCaptureDateTime(

@@ -12,6 +12,8 @@ import app.osprey.history.FileRecord
 import app.osprey.history.FileResult
 import app.osprey.history.RunState
 import app.osprey.settings.InputMode
+import app.osprey.text.assertEquals
+import app.osprey.text.english
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -36,7 +38,7 @@ class UnreadableScanIntegrationMockTest : TimedTest() {
 
     private fun name(handle: PathHandle) = handle.path.fileName.toString()
 
-    private fun run(action: String) = harness.runsAfterRestart().single { it.action == action }
+    private fun run(action: String) = harness.runsAfterRestart().single { it.action.english() == action }
 
     private fun names(folder: Path) = Files.list(folder).use { all -> all.map { it.fileName.toString() }.toList() }
 
@@ -53,7 +55,7 @@ class UnreadableScanIntegrationMockTest : TimedTest() {
         val scan = run("Dates 2021 scan")
         assertEquals(RunState.Failed, scan.state)
         assertEquals(couldNotBeRead, scan.files)
-        assertTrue(scan.summary, scan.summary.endsWith("unreadable=1"))
+        assertTrue(scan.summary.english(), scan.summary.english().endsWith("unreadable=1"))
         assertEquals(before, Files.getLastModifiedTime(locked))
     }
 

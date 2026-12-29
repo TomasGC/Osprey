@@ -3,6 +3,7 @@ package app.osprey.android.jobs
 import app.osprey.OspreyApplication
 import app.osprey.jobs.JobControl
 import app.osprey.jobs.JobOutcome
+import app.osprey.text.Message
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -29,7 +30,7 @@ class HeldJob(
     private val release = CountDownLatch(1)
 
     fun enqueue(): HeldJob {
-        app.jobs.enqueue(name) { run(it) }
+        app.jobs.enqueue(Message.Text(name)) { run(it) }
         return this
     }
 

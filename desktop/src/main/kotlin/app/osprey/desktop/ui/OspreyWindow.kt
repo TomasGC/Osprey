@@ -10,6 +10,7 @@ import androidx.compose.ui.awt.ComposeWindow
 import androidx.compose.ui.window.ApplicationScope
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.rememberWindowState
+import app.osprey.controllers.ProvideTexts
 import app.osprey.desktop.AppState
 import app.osprey.jobs.closeRisk
 
@@ -30,6 +31,10 @@ fun ApplicationScope.OspreyWindow(state: AppState, onReady: (ComposeWindow) -> U
         }
         OspreyApp(state)
         TaskbarEffect(state.jobs, window)
-        if (asking) CloseGuard(state.jobs, onKeep = { asking = false }, onQuit = ::exitApplication)
+        if (asking) {
+            ProvideTexts(state.settingsState.language) {
+                CloseGuard(state.jobs, onKeep = { asking = false }, onQuit = ::exitApplication)
+            }
+        }
     }
 }

@@ -25,3 +25,11 @@ detekt {
     config.setFrom(files("$rootDir/config/detekt/detekt.yml"))
     source.setFrom("$projectDir/build.gradle.kts", "$projectDir/settings.gradle.kts")
 }
+
+// Every test runs in English, whatever the machine's language is: a screen takes the system language until a
+// language is saved, and a test that finds a button by its text must not depend on who runs it (#218).
+subprojects {
+    tasks.withType<Test>().configureEach {
+        jvmArgs("-Duser.language=en", "-Duser.country=US")
+    }
+}
