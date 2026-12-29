@@ -32,7 +32,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-private val TEXT_SCALES = listOf(1f, 2f)
+private val TEXT_SCALES = listOf(1f, 1.3f, 2f)
 private const val ROW_TOLERANCE_PX = 4f
 
 /** The accessibility rules of the design on the Android screens, with the text at the largest system size. */
