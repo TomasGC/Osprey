@@ -52,10 +52,10 @@ class FlattenPlanner(private val fs: FileSystemRepository) {
     }
 
     /** Logs one line per move in [plan], e.g. `FLATTEN 06/a.jpg -> a.jpg`. Returns the move count. */
-    fun describe(plan: FlattenPlan, log: (String) -> Unit): Int {
+    fun describe(plan: FlattenPlan, log: (Message) -> Unit): Int {
         for (move in plan.moves) {
-            val suffix = if (move.note.isNotEmpty()) "  ${move.note}" else ""
-            log("  FLATTEN ${move.sourcePath} -> ${move.destName}$suffix")
+            val suffix = if (move.note.isNotEmpty()) Message.of("line.collision") else Message.Text("")
+            log(Message.of("line.flatten", move.sourcePath, move.destName, suffix))
         }
         return plan.moves.size
     }
@@ -66,7 +66,7 @@ class FlattenPlanner(private val fs: FileSystemRepository) {
      * in place and logged, exactly like the POC's `rmdir()`-then-log-and-continue. A run [control] stopped
      * removes no folder: the files it left would only make them fail.
      */
-    fun apply(plan: FlattenPlan, root: FileHandle, control: JobControl = NoJobControl, log: (String) -> Unit): Int {
+    fun apply(plan: FlattenPlan, root: FileHandle, control: JobControl = NoJobControl, log: (Message) -> Unit): Int {
         var moved = 0
         val finished = control.forEachUntilStopped(plan.moves, FlattenMove::sourcePath) { move ->
             val worked = control.tryFile(move.sourcePath, movedUp(move)) {
@@ -79,7 +79,7 @@ class FlattenPlanner(private val fs: FileSystemRepository) {
             try {
                 fs.deleteEmptyFolder(folder.handle)
             } catch (_: DirectoryNotEmptyException) {
-                log("  could not remove ${folder.relativePath} (not empty)")
+                log(Message.of("line.flatten.notEmpty", folder.relativePath))
             }
         }
         return moved

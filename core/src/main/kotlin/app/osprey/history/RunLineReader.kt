@@ -23,7 +23,7 @@ internal object RunLineReader {
         when (fields.text("t")) {
             "run" -> header(fields)
             "start" -> fields.time("at")?.let(RunLine::Started)
-            "log" -> fields.text("line")?.let(RunLine::Logged)
+            "log" -> MessageJson.decode(fields["line"])?.let(RunLine::Logged)
             "file" -> file(fields)
             "end" -> ended(fields)
             else -> null

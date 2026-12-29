@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.osprey.controllers.ActionUiState
 import app.osprey.controllers.t
+import app.osprey.controllers.tLines
 import app.osprey.theme.OspreyButton
 
 /**
@@ -54,7 +55,7 @@ fun ActionPane(
         ) {
             Box(modifier = Modifier.verticalScroll(rememberScrollState()).padding(10.dp)) {
                 Text(
-                    state.lines.joinToString("\n"),
+                    tLines(state.lines),
                     fontFamily = FontFamily.Monospace,
                     style = MaterialTheme.typography.bodySmall,
                 )

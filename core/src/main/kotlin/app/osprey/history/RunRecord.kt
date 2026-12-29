@@ -12,7 +12,7 @@ data class RunRecord(
     val startedAt: Instant? = null,
     val endedAt: Instant? = null,
     val summary: Message = Message.Text(""),
-    val log: List<String> = emptyList(),
+    val log: List<Message> = emptyList(),
     val files: List<FileRecord> = emptyList(),
     val origin: RunOrigin? = null,
 )

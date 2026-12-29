@@ -9,7 +9,7 @@ object RunLines {
         when (line) {
             is RunLine.Header -> headerFields(line)
             is RunLine.Started -> linkedMapOf("t" to "start", "at" to line.at.toEpochMilli())
-            is RunLine.Logged -> linkedMapOf("t" to "log", "line" to line.line)
+            is RunLine.Logged -> linkedMapOf("t" to "log", "line" to MessageJson.encode(line.line))
             is RunLine.Filed -> fileFields(line.record)
             is RunLine.Ended -> linkedMapOf(
                 "t" to "end", "state" to line.state.name, "summary" to MessageJson.encode(line.summary),

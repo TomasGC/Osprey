@@ -66,7 +66,7 @@ class ReorgControllerTest {
         controller.onScan(output)
 
         assertTrue(controller.state.applyEnabled)
-        assertTrue(controller.state.lines.any { it.contains("MOVE Camera/IMG_20180101_000000.jpg -> 2018/") })
+        assertTrue(controller.state.lines.any { it.english().contains("MOVE Camera/IMG_20180101_000000.jpg -> 2018/") })
         assertFalse(controller.state.busy)
     }
 
@@ -109,7 +109,7 @@ class ReorgControllerTest {
         assertEquals(setOf("IMG_20180101_000000.jpg"), names(year))
         assertEquals(emptySet<String>(), names(camera))
         assertTrue(controller.state.appliedSuffix.english().contains("APPLIED (1)"))
-        assertTrue(controller.state.lines.first().contains("APPLIED copied=0 moved=1"))
+        assertTrue(controller.state.lines.first().english().contains("APPLIED copied=0 moved=1"))
         assertFalse(controller.state.applyEnabled)
         assertFalse(controller.state.busy)
         assertEquals(1, applied)
@@ -165,7 +165,9 @@ class ReorgControllerTest {
         controller.onScan(output)
 
         assertTrue(controller.state.applyEnabled)
-        assertTrue(controller.state.lines.any { it.contains("DUPLICATE Camera/IMG_20180101_000001.jpg == 2018/") })
+        assertTrue(
+            controller.state.lines.any { it.english().contains("DUPLICATE Camera/IMG_20180101_000001.jpg == 2018/") },
+        )
     }
 
     @Test
@@ -210,7 +212,7 @@ class ReorgControllerTest {
         assertEquals(emptySet<String>(), names(camera))
         assertEquals(setOf("IMG_20180101_000000.jpg"), namesAt("2018"))
         assertTrue(controller.state.appliedSuffix.english().contains("APPLIED (1)"))
-        assertTrue(controller.state.lines.first().contains("trashed=1"))
+        assertTrue(controller.state.lines.first().english().contains("trashed=1"))
         assertEquals(null, controller.review.view.value)
         assertFalse(controller.state.applyEnabled)
         assertFalse(controller.state.busy)

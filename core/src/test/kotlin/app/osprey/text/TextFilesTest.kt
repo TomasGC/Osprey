@@ -18,7 +18,7 @@ class TextFilesTest {
             "duration.seconds", "duration.minutes", "duration.hours", "job.scoped", "summary.withSkipped", "scan.why",
             "trash.scope.action", "trash.scope.year", "action.reorg", "action.flatten", "action.rename",
             "action.dedupe", "action.visual", "action.dates", "action.standardize", "ui.ok", "ui.menu",
-            "review.miniatures", "language.english", "language.french",
+            "review.miniatures", "language.english", "language.french", "line.reorg", "source.exif",
         )
         const val ONE = ".one"
         const val MANY = ".many"

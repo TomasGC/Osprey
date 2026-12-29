@@ -12,6 +12,7 @@ import app.osprey.desktop.media.uprightDesktopMediaMetadataReader
 import app.osprey.desktop.testing.TimedTest
 import app.osprey.fixtures.Photos
 import app.osprey.jobs.NoJobControl
+import app.osprey.text.english
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.After
@@ -125,7 +126,7 @@ class VisualDupesRealPhotosTest : TimedTest() {
         val logs = mutableListOf<String>()
 
         val plan = planner.plan(PathHandle(folder))
-        planner.describe(plan, logs::add)
+        planner.describe(plan) { logs.add(it.english()) }
 
         assertTrue(logs.toString(), logs.any { it.contains("BURST SET, keeping all 2 frames") })
         val keep = toUiGroups(plan.groups).single().keep.filterValues { it }.keys

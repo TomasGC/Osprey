@@ -30,7 +30,7 @@ interface JobHistoryStore {
 
     fun start(id: Long, at: Instant)
 
-    fun appendLog(id: Long, line: String)
+    fun appendLog(id: Long, line: Message)
 
     fun appendFile(id: Long, record: FileRecord)
 

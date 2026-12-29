@@ -64,7 +64,7 @@ class ReorgMissingToolTest {
         val plan = planner.plan(output, source(InputMode.COPY))
         val lines = mutableListOf<String>()
 
-        planner.describe(plan, lines::add)
+        planner.describe(plan) { lines.add(it.english()) }
 
         assertEquals(listOf("  NO FFPROBE Camera/$VIDEO"), lines)
         assertTrue(reorgSummary(plan).english().endsWith("unreachable=0  1 video skipped (ffprobe not found)"))

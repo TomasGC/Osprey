@@ -33,6 +33,7 @@ import app.osprey.android.AndroidAppState
 import app.osprey.android.OpenPreview
 import app.osprey.controllers.TrashController
 import app.osprey.controllers.t
+import app.osprey.controllers.tLines
 import app.osprey.filesystem.FileHandle
 import app.osprey.theme.OspreyButton
 import app.osprey.theme.OspreyButtonColors
@@ -99,7 +100,7 @@ private fun preview(controller: TrashController, entry: TrashEntry, checkLabel: 
 private fun TrashReport(controller: TrashController) {
     if (controller.report.isNotEmpty()) {
         Text(
-            controller.report.joinToString("\n"),
+            tLines(controller.report),
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(top = 10.dp),
         )

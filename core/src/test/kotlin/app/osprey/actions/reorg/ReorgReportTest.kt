@@ -16,7 +16,10 @@ class ReorgReportTest {
     @Test
     fun `summary counts each operation and each kind of skipped file`() {
         val plan = ReorgPlan(
-            items = listOf(item(ReorgOperation.COPY), item(ReorgOperation.COPY), item(ReorgOperation.MOVE)),
+            items = listOf(
+                item(ReorgOperation.COPY), item(ReorgOperation.COPY), item(ReorgOperation.MOVE),
+                item(ReorgOperation.REFILE),
+            ),
             alreadyInOutput = listOf("a"),
             duplicates = emptyList(),
             undated = listOf("b", "c"),
@@ -25,7 +28,7 @@ class ReorgReportTest {
         )
 
         assertEquals(
-            "count=3  copy=2  move=1  refile=0  already_in_output=1  duplicates=0  " +
+            "count=4  copy=2  move=1  refile=1  already_in_output=1  duplicates=0  " +
                 "undated=2  unreadable=1  unreachable=1",
             reorgSummary(plan),
         )
@@ -35,7 +38,7 @@ class ReorgReportTest {
     fun `result lines list each failure with its reason`() {
         val result = ReorgResult(1, 2, 3, 4, listOf(ReorgFailure("Camera/a.jpg", "locked")), cancelled = false)
 
-        val lines = reorgResultLines(result)
+        val lines = reorgResultLines(result).map { it.english() }
 
         assertEquals("  APPLIED copied=1 moved=2 refiled=3 trashed=4 failed=1", lines.first())
         assertTrue(lines.contains("  FAILED Camera/a.jpg: locked (source kept)"))
@@ -43,7 +46,7 @@ class ReorgReportTest {
 
     @Test
     fun `result lines say when the run was stopped early`() {
-        val lines = reorgResultLines(ReorgResult(0, 0, 0, 0, emptyList(), cancelled = true))
+        val lines = reorgResultLines(ReorgResult(0, 0, 0, 0, emptyList(), cancelled = true)).map { it.english() }
 
         assertTrue(lines.any { it.contains("STOPPED") })
     }

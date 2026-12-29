@@ -6,6 +6,7 @@ import app.osprey.filesystem.FirstMoveFails
 import app.osprey.history.FileRecord
 import app.osprey.history.FileResult
 import app.osprey.text.assertEquals
+import app.osprey.text.english
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -85,7 +86,7 @@ class FlattenPlannerTest {
         val plan = planner.plan(fs.root)
         val logs = mutableListOf<String>()
 
-        planner.apply(plan, fs.root, log = logs::add)
+        planner.apply(plan, fs.root) { logs.add(it.english()) }
 
         assertEquals(listOf("a.jpg"), fs.list(fs.root).map { it.name })
         assertTrue(logs.isEmpty())
@@ -102,7 +103,7 @@ class FlattenPlannerTest {
         fs.addFile(month, "leftover.tmp")
         val logs = mutableListOf<String>()
 
-        planner.apply(plan, fs.root, log = logs::add)
+        planner.apply(plan, fs.root) { logs.add(it.english()) }
 
         assertEquals(1, logs.size)
         assertFalse(fs.list(fs.root).none { it.name == "06" })
@@ -117,7 +118,7 @@ class FlattenPlannerTest {
         val plan = planner.plan(fs.root)
         val logs = mutableListOf<String>()
 
-        val count = planner.describe(plan, logs::add)
+        val count = planner.describe(plan) { logs.add(it.english()) }
 
         assertEquals(1, count)
         assertEquals(1, logs.size)
@@ -166,7 +167,7 @@ class FlattenPlannerTest {
         val planner = FlattenPlanner(fs)
         val logs = mutableListOf<String>()
 
-        planner.describe(planner.plan(fs.root), logs::add)
+        planner.describe(planner.plan(fs.root)) { logs.add(it.english()) }
 
         assertEquals(listOf("  FLATTEN 06/a.jpg -> a__flat1.jpg  (renamed, name collision)"), logs)
     }
@@ -217,7 +218,8 @@ class FlattenPlannerTest {
         val planner = FlattenPlanner(fs)
         val logs = mutableListOf<String>()
 
-        val moved = planner.apply(planner.plan(fs.root), fs.root, RecordingJobControl(stopAfterReports = 1), logs::add)
+        val control = RecordingJobControl(stopAfterReports = 1)
+        val moved = planner.apply(planner.plan(fs.root), fs.root, control) { logs.add(it.english()) }
 
         assertEquals(1, moved)
         assertEquals(emptyList<String>(), logs)
@@ -261,7 +263,7 @@ class FlattenPlannerTest {
         val control = RecordingJobControl()
         val log = mutableListOf<String>()
 
-        val moved = FlattenPlanner(FirstMoveFails(fs)).apply(plan, fs.root, control) { log += it }
+        val moved = FlattenPlanner(FirstMoveFails(fs)).apply(plan, fs.root, control) { log += it.english() }
 
         assertEquals(2, moved)
         assertEquals(listOf(FileResult.Failed, FileResult.Done, FileResult.Done), control.files.map { it.result })

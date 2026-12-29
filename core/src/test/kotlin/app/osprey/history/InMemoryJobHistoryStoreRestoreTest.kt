@@ -25,9 +25,9 @@ class InMemoryJobHistoryStoreRestoreTest {
     fun `a restored run can be written to`() {
         val store = InMemoryJobHistoryStore(listOf(run(4, RunState.Running)))
 
-        store.appendLog(4, "more")
+        store.appendLog(4, Message.Text("more"))
 
-        assertEquals(listOf("more"), store.runs().single().log)
+        assertEquals(listOf(Message.Text("more")), store.runs().single().log)
     }
 
     @Test

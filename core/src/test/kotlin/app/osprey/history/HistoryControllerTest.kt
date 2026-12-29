@@ -399,7 +399,7 @@ class HistoryControllerTest {
 
         val id = counting.begin(Message.Text("A"), T0)
         runCurrent()
-        counting.appendLog(id, "x")
+        counting.appendLog(id, Message.Text("x"))
         runCurrent()
         counting.start(id, T0)
         runCurrent()

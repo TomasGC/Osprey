@@ -34,9 +34,9 @@ fun flattenController(
     scan = { yearDir, control ->
         val planner = FlattenPlanner(fs)
         val plan = planner.plan(yearDir, control)
-        val lines = mutableListOf<String>()
+        val lines = mutableListOf<Message>()
         val count = planner.describe(plan, lines::add)
-        ScanResult(plan, Message.Text("count=$count"), lines, count)
+        ScanResult(plan, Message.of("summary.flatten", count), lines, count)
     },
     apply = { yearDir, plan, control -> FlattenPlanner(fs).apply(plan, yearDir, control) {} },
     retry = RetryWiring("flatten", library, FLATTEN_RETRY),
@@ -52,9 +52,9 @@ fun renameController(
     scan = { yearDir, control ->
         val planner = RenamePlanner(fs)
         val plan = planner.plan(yearDir, control)
-        val lines = mutableListOf<String>()
+        val lines = mutableListOf<Message>()
         val count = planner.describe(plan, lines::add)
-        ScanResult(plan, Message.Text("count=$count  skipped=${plan.skips.size}"), lines, count)
+        ScanResult(plan, Message.of("summary.rename", count, plan.skips.size), lines, count)
     },
     apply = { _, plan, control -> RenamePlanner(fs).apply(plan, control) },
     retry = RetryWiring("rename", library, RENAME_RETRY),
@@ -71,9 +71,9 @@ fun dedupeController(
     scan = { yearDir, control ->
         val planner = DedupePlanner(fs)
         val plan = planner.plan(yearDir, trashLocation(), control)
-        val lines = mutableListOf<String>()
+        val lines = mutableListOf<Message>()
         val count = planner.describe(plan, lines::add)
-        ScanResult(plan, Message.Text(dedupeSummary(plan)), lines, count, plan.unreadable)
+        ScanResult(plan, dedupeSummary(plan), lines, count, plan.unreadable)
     },
     apply = { _, plan, control -> DedupePlanner(fs).apply(plan, trashLocation(), control = control) },
     retry = RetryWiring("dedupe", library, DEDUPE_RETRY),
@@ -94,7 +94,7 @@ fun datesController(
     scan = { yearDir, control ->
         val planner = DatesPlanner(fs, mediaMetadataReader)
         val plan = planner.plan(yearDir, control)
-        val lines = mutableListOf<String>()
+        val lines = mutableListOf<Message>()
         planner.describe(plan, lines::add)
         ScanResult(plan, datesSummary(plan), lines, plan.fixes.size, plan.unreadable.map { it.name }, plan.missingTool)
     },
@@ -113,7 +113,7 @@ fun standardizeController(
     scan = { yearDir, control ->
         val planner = StandardizePlanner(fs, mediaMetadataReader)
         val plan = planner.plan(yearDir, control)
-        val lines = mutableListOf<String>()
+        val lines = mutableListOf<Message>()
         val count = planner.describe(plan, lines::add)
         ScanResult(plan, standardizeSummary(plan), lines, count, plan.unreadable.map { it.name }, plan.missingTool)
     },

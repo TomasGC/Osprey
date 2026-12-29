@@ -71,9 +71,9 @@ class InMemoryJobHistoryStoreTest {
         val a = FileRecord("a.jpg", FileResult.Done, before = FileState(1), after = FileState(1, modified = T1))
         val b = FileRecord("b.jpg", FileResult.Failed, "locked")
 
-        store.appendLog(id, "first")
+        store.appendLog(id, Message.Text("first"))
         store.appendFile(id, a)
-        store.appendLog(id, "second")
+        store.appendLog(id, Message.Text("second"))
         store.appendFile(id, b)
 
         val run = store.runs().single()
@@ -98,7 +98,7 @@ class InMemoryJobHistoryStoreTest {
         val id = store.begin(Message.Text("Reorg"), T0)
 
         store.start(id + 1, T1)
-        store.appendLog(id + 1, "x")
+        store.appendLog(id + 1, Message.Text("x"))
         store.appendFile(id + 1, FileRecord("a", FileResult.Done))
         store.finish(id + 1, RunState.Done, Message.Text("x"), T1)
 
@@ -270,7 +270,7 @@ class InMemoryJobHistoryStoreTest {
         val id = store.begin(Message.Text("A"), T0)
         val writes: List<() -> Unit> = listOf(
             { store.start(id, T0) },
-            { store.appendLog(id, "x") },
+            { store.appendLog(id, Message.Text("x")) },
             { store.appendFile(id, FileRecord("a", FileResult.Done)) },
             { store.finish(id, RunState.Done, Message.Text("s"), T1) },
             { store.closeInterrupted(T1) },

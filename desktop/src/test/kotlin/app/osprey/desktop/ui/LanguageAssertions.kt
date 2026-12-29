@@ -59,3 +59,13 @@ fun ComposeUiTest.assertNothingLeftInEnglish(screen: String, language: Language)
 }
 
 private const val MIN_LENGTH = 3
+
+/** Fails when a text on screen is a message printed as code (`Key(key=...)`) instead of written in a language. */
+@OptIn(ExperimentalTestApi::class)
+fun ComposeUiTest.assertNoRawMessage(screen: String) {
+    val raw = texts().map { it.text }.filter { RAW_MESSAGE.any(it::contains) }
+    assertEquals("$screen: messages shown raw", emptyList<String>(), raw)
+}
+
+private val RAW_MESSAGE = listOf("Key(key=", "Text(text=", "Size(bytes=")
+

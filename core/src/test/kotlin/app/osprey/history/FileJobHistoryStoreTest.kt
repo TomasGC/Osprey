@@ -33,7 +33,7 @@ class FileJobHistoryStoreTest {
     private fun fullRun(store: JobHistoryStore): Long {
         val id = store.begin(Message.Text("Reorg"), at(1000))
         store.start(id, at(2000))
-        store.appendLog(id, "one")
+        store.appendLog(id, Message.Text("one"))
         store.appendFile(id, FileRecord("/a.jpg", FileResult.Done, "moved"))
         store.finish(id, RunState.Failed, Message.Text("1 failed"), at(3000))
         return id
@@ -56,7 +56,7 @@ class FileJobHistoryStoreTest {
         val id = store.begin(Message.Text("Reorg"), at(1000))
         assertEquals(listOf(RunLines.encode(RunLine.Header(id, Message.Text("Reorg"), at(1000)))), file(id).readLines())
         store.start(id, at(2000))
-        store.appendLog(id, "one")
+        store.appendLog(id, Message.Text("one"))
         store.appendFile(id, FileRecord("/a.jpg", FileResult.Done, "moved"))
         assertEquals(4, file(id).readLines().size)
         store.finish(id, RunState.Failed, Message.Text("1 failed"), at(3000))
@@ -108,12 +108,12 @@ class FileJobHistoryStoreTest {
         val first = store()
         val id = first.begin(Message.Text("A"), at(1))
         first.start(id, at(2))
-        first.appendLog(id, "kept")
+        first.appendLog(id, Message.Text("kept"))
         file(id).appendText("""{"t":"log","li""")
 
         val run = store().runs().single()
 
-        assertEquals(listOf("kept"), run.log)
+        assertEquals(listOf(Message.Text("kept")), run.log)
         assertEquals(RunState.Running, run.state)
     }
 
@@ -285,10 +285,10 @@ class FileJobHistoryStoreTest {
         val store = store()
 
         val id = store.begin(Message.Text("A"), at(1))
-        store.appendLog(id, "x")
+        store.appendLog(id, Message.Text("x"))
 
         assertEquals(1L, id)
-        assertEquals(listOf("x"), store.runs().single().log)
+        assertEquals(listOf(Message.Text("x")), store.runs().single().log)
     }
 
     @Test
@@ -296,7 +296,7 @@ class FileJobHistoryStoreTest {
         val store = store()
 
         store.start(99, at(1))
-        store.appendLog(99, "x")
+        store.appendLog(99, Message.Text("x"))
         store.appendFile(99, FileRecord("p", FileResult.Done))
         store.finish(99, RunState.Done, Message.Text("x"), at(1))
 
@@ -321,8 +321,8 @@ class FileJobHistoryStoreTest {
         file(id).appendText("""{"t":"log","li""")
         val second = store()
 
-        second.appendLog(id, "a")
-        second.appendLog(id, "b")
+        second.appendLog(id, Message.Text("a"))
+        second.appendLog(id, Message.Text("b"))
 
         val lines = file(id).readLines()
         assertEquals(5, lines.size)
@@ -350,7 +350,7 @@ class FileJobHistoryStoreTest {
 
         val id = store.begin(Message.Text("A"), at(1))
         val afterBegin = store.revision.value
-        store.appendLog(id, "x")
+        store.appendLog(id, Message.Text("x"))
 
         assertTrue(afterBegin > before)
         assertTrue(store.revision.value > afterBegin)

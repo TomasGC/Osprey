@@ -49,7 +49,7 @@ class DatesMissingToolTest {
         video(VIDEO)
         val lines = mutableListOf<String>()
 
-        planner.describe(planner.plan(files.root), lines::add)
+        planner.describe(planner.plan(files.root)) { lines.add(it.english()) }
 
         assertEquals(listOf("  NO FFPROBE $VIDEO"), lines)
     }

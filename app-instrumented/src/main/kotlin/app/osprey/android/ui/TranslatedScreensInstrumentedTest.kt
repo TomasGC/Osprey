@@ -79,6 +79,7 @@ class TranslatedScreensInstrumentedTest {
 
     private fun check(screen: String, language: Language) {
         composeRule.assertNoTextIsCut(screen)
+        composeRule.assertNoRawMessage(screen)
         composeRule.assertNothingLeftInEnglish(screen, language)
     }
 

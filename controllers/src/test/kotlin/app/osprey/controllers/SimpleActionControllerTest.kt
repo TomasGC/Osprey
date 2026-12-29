@@ -32,7 +32,7 @@ class SimpleActionControllerTest {
 
     private fun controller(
         scan: (FileHandle, JobControl) -> ScanResult<Int> = { _, _ -> ScanResult(5, Message.Text("count=5"),
-            listOf("a"), 5) },
+            listOf(Message.Text("a")), 5) },
         apply: (FileHandle, Int, JobControl) -> Int = { _, plan, _ -> plan },
     ) = SimpleActionController(Message.Text("Test"), jobs, scan, apply)
 
@@ -50,7 +50,8 @@ class SimpleActionControllerTest {
 
     @Test
     fun `scan populates state and enables apply when the plan is non-empty`() {
-        val controller = controller(scan = { _, _ -> ScanResult(5, Message.Text("count=5"), listOf("a", "b"), 5) })
+        val controller = controller(scan = { _, _ -> ScanResult(5, Message.Text("count=5"), listOf(Message.Text("a"),
+            Message.Text("b")), 5) })
 
         controller.onScan(FakeHandle)
 
@@ -128,7 +129,8 @@ class SimpleActionControllerTest {
     @Test
     fun `a stopped scan keeps no plan and says so`() {
         val controller = controller(
-            scan = { _, control -> stopAsked(control); ScanResult(5, Message.Text("count=5"), listOf("a"), 5) },
+            scan = { _, control -> stopAsked(control); ScanResult(5, Message.Text("count=5"),
+                listOf(Message.Text("a")), 5) },
         )
 
         controller.onScan(FakeHandle)
@@ -163,7 +165,8 @@ class SimpleActionControllerTest {
     @Test
     fun `a stopped scan with a scope names it in its summary`() {
         val controller = controller(
-            scan = { _, control -> stopAsked(control); ScanResult(5, Message.Text("count=5"), listOf("a"), 5) },
+            scan = { _, control -> stopAsked(control); ScanResult(5, Message.Text("count=5"),
+                listOf(Message.Text("a")), 5) },
         )
 
         controller.onScan(FakeHandle, "2021")

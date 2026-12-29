@@ -12,8 +12,8 @@ data class MissingTool(val tool: String, val files: List<String>) {
 }
 
 /** The scan's log lines, one per file left out; none when nothing is missing. */
-fun logLinesOf(missing: MissingTool?): List<String> =
-    if (missing == null) emptyList() else missing.files.map { "  NO ${missing.tool.uppercase()} $it" }
+fun logLinesOf(missing: MissingTool?): List<Message> =
+    if (missing == null) emptyList() else missing.files.map { Message.of("line.noTool", missing.tool.uppercase(), it) }
 
 /** This summary, saying after it what [missing] left out. */
 fun Message.withSkipped(missing: MissingTool?): Message =

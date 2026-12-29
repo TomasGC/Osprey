@@ -217,7 +217,7 @@ private fun RunPage(run: RunRecord, zone: ZoneId, retry: RunRetry?, onBack: () -
         if (retry?.canRetry(run) == true) item { RetryButton(run, retry, onBack) }
         if (run.log.isNotEmpty()) {
             item { Text(t("ui.log"), fontWeight = FontWeight.Bold) }
-            items(run.log) { Text(it, style = MaterialTheme.typography.bodySmall) }
+            items(run.log) { Text(t(it), style = MaterialTheme.typography.bodySmall) }
         }
         runFileGroups(run).forEach { group ->
             item(key = "group-${group.result}") { Text(t(group.title), fontWeight = FontWeight.Bold) }

@@ -43,7 +43,7 @@ class HistoryScreenTest : TimedTest() {
         val id = store.begin(Message.Text(action), T0)
         store.start(id, T0)
         files.forEach { store.appendFile(id, it) }
-        store.appendLog(id, "$action log line")
+        store.appendLog(id, Message.Text("$action log line"))
         store.finish(id, state, Message.Text(summary), T0.plusSeconds(4))
     }
 

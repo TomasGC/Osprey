@@ -1,5 +1,6 @@
 package app.osprey.actions.trash
 
+import app.osprey.text.english
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -8,7 +9,7 @@ class TrashReportTest {
     @Test
     fun `a clean clear is one line`() {
         val result = TrashClearResult(deleted = 3, failures = emptyList(), prunedFolders = 2, cancelled = false)
-        val lines = clearResultLines(result)
+        val lines = clearResultLines(result).map { it.english() }
 
         assertEquals(listOf("  DELETED 3, failed 0, empty folders removed 2"), lines)
     }
@@ -23,7 +24,7 @@ class TrashReportTest {
                 "  STOPPED before the end, as asked",
                 "  FAILED Trash/2019/Dedupe/a.jpg: locked (still in the Trash)",
             ),
-            clearResultLines(result),
+            clearResultLines(result).map { it.english() },
         )
     }
 
@@ -33,7 +34,7 @@ class TrashReportTest {
 
         assertEquals(
             listOf("  RESTORED 4, failed 0, to settle 2, empty folders removed 1"),
-            restoreResultLines(result, conflicts = 2),
+            restoreResultLines(result, conflicts = 2).map { it.english() },
         )
     }
 
@@ -47,7 +48,7 @@ class TrashReportTest {
                 "  STOPPED before the end, as asked",
                 "  FAILED Trash/2019/Dedupe/a.jpg: name taken (still in the Trash)",
             ),
-            restoreResultLines(result, conflicts = 0),
+            restoreResultLines(result, conflicts = 0).map { it.english() },
         )
     }
 }

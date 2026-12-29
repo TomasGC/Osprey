@@ -8,6 +8,7 @@ import app.osprey.history.FileResult
 import app.osprey.history.FileState
 import app.osprey.jobs.RecordingJobControl
 import app.osprey.text.assertEquals
+import app.osprey.text.english
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -107,7 +108,7 @@ class RenamePlannerTest {
         )
         val logs = mutableListOf<String>()
 
-        val count = planner.describe(plan, logs::add)
+        val count = planner.describe(plan) { logs.add(it.english()) }
 
         assertEquals(1, count)
         assertTrue(logs.any { it.contains("SKIP") })

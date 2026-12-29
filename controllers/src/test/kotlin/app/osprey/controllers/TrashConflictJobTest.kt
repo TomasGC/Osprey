@@ -125,7 +125,7 @@ class TrashConflictJobTest {
         assertEquals("Trash: 1 settled, 0 failed (stopped)", run().summary)
         assertEquals(listOf(FileResult.Done), run().files.map { it.result })
         assertEquals(1, controller.contents.entries.size)
-        assertTrue(controller.report.any { "1 not handled, still in the Trash" in it })
+        assertTrue(controller.report.any { "1 not handled, still in the Trash" in it.english() })
         assertTrue(controller.conflicts.isEmpty())
         assertFalse(controller.state.busy)
     }

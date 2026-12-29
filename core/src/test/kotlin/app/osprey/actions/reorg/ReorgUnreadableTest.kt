@@ -9,6 +9,7 @@ import app.osprey.media.MediaDate
 import app.osprey.media.MediaDateSource
 import app.osprey.media.MediaMetadataReader
 import app.osprey.settings.InputMode
+import app.osprey.text.english
 import java.io.IOException
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
@@ -205,7 +206,7 @@ class ReorgUnreadableTest {
         locked += file(camera, LOCKED)
         val lines = mutableListOf<String>()
 
-        val count = planner.describe(planner.plan(output, source(InputMode.COPY)), lines::add)
+        val count = planner.describe(planner.plan(output, source(InputMode.COPY))) { lines.add(it.english()) }
 
         assertEquals(listOf("  UNREADABLE Camera/$LOCKED"), lines)
         assertEquals(0, count)

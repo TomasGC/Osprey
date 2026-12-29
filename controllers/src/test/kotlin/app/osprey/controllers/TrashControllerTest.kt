@@ -8,6 +8,7 @@ import app.osprey.filesystem.CountingFileSystemRepository
 import app.osprey.filesystem.FakeFileSystemRepository
 import app.osprey.filesystem.FileHandle
 import app.osprey.text.assertEquals
+import app.osprey.text.english
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -143,7 +144,7 @@ class TrashControllerTest {
         assertEquals(2, controller.contents.entries.size)
         assertTrue(controller.selection.isEmpty)
         assertNull(controller.confirmation)
-        assertTrue(controller.report.first().contains("DELETED 1"))
+        assertTrue(controller.report.first().english().contains("DELETED 1"))
         assertEquals(1, changed)
         assertFalse(controller.state.busy)
     }
@@ -243,7 +244,7 @@ class TrashControllerTest {
 
         controller.resolve(root, conflict, ConflictChoice.BOTH)
 
-        assertTrue(controller.report.last().contains("FAILED Trash/2019/Dedupe/taken.jpg"))
+        assertTrue(controller.report.last().english().contains("FAILED Trash/2019/Dedupe/taken.jpg"))
     }
 
     @Test

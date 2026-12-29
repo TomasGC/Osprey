@@ -59,6 +59,7 @@ class TextUsageTest {
     }
 
     private val shown = """(?:Text\(\s*|contentDescription\s*=\s*)"""
+
     @Test
     fun `no text is left unused`() {
         val code = sources(coreMain, *roots.toTypedArray()).joinToString("\n") { it.second }
@@ -77,5 +78,15 @@ class TextUsageTest {
                 .map { "${path.fileName}: \"$it\"" }.toList()
         }
         assertEquals(emptyList<String>(), found)
+    }
+
+    private val writtenLine = Regex("""\blog\(\s*"|Message\.Text\(\s*"[^"]*[a-z_]=""")
+
+    @Test
+    fun `no scan line or summary is written as a sentence of its own`() {
+        val found = sources(coreMain, Paths.get("..", "controllers", "src", "main")).flatMap { (path, text) ->
+            writtenLine.findAll(text).map { "${path.fileName}: ${it.value}" }.toList()
+        }
+        assertEquals("lines that are not keys", emptyList<String>(), found)
     }
 }

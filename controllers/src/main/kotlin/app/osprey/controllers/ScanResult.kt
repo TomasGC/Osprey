@@ -7,7 +7,7 @@ import app.osprey.text.Message
 data class ScanResult<Plan>(
     val plan: Plan,
     val summary: Message,
-    val lines: List<String>,
+    val lines: List<Message>,
     val count: Int,
     val unreadable: List<String> = emptyList(),
     val missingTool: MissingTool? = null,

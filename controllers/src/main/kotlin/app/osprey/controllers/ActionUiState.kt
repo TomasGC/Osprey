@@ -8,7 +8,7 @@ import app.osprey.text.Message
 /** Observable state for one action's scan/apply pane. Progress and Stop belong to the job, not to the pane. */
 class ActionUiState {
     var summary by mutableStateOf<Message>(Message.Text(""))
-    var lines by mutableStateOf(emptyList<String>())
+    var lines by mutableStateOf(emptyList<Message>())
     var applyEnabled by mutableStateOf(false)
 
     /** True while a job of this action is waiting or running: its buttons are off, a second one is not queued. */

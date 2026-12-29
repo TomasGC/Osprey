@@ -66,11 +66,11 @@ class DedupePlanner(private val fs: FileSystemRepository) {
      * Logs one `TRASH <name>  (dup of <keep>)` line per move, then one `UNREADABLE <name>` line per file that could
      * not be read. Returns the move count.
      */
-    fun describe(plan: DedupePlan, log: (String) -> Unit): Int {
+    fun describe(plan: DedupePlan, log: (Message) -> Unit): Int {
         for (move in plan.moves) {
-            log("  TRASH ${move.sourceName}  (dup of ${move.keepName})")
+            log(Message.of("line.trash", move.sourceName, move.keepName))
         }
-        plan.unreadable.forEach { log("  UNREADABLE $it") }
+        plan.unreadable.forEach { log(Message.of("line.unreadable", it)) }
         return plan.moves.size
     }
 

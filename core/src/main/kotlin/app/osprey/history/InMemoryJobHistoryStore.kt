@@ -38,7 +38,7 @@ class InMemoryJobHistoryStore(
     override fun start(id: Long, at: Instant) =
         change(id) { it.copy(state = RunState.Running, startedAt = at) }
 
-    override fun appendLog(id: Long, line: String) = change(id) { it.copy(log = it.log + line) }
+    override fun appendLog(id: Long, line: Message) = change(id) { it.copy(log = it.log + line) }
 
     override fun appendFile(id: Long, record: FileRecord) = change(id) { it.copy(files = it.files + record) }
 

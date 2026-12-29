@@ -3,6 +3,7 @@ package app.osprey.actions.dates
 import app.osprey.filesystem.FakeFileSystemRepository
 import app.osprey.filesystem.FaultyFileSystemRepository
 import app.osprey.media.FakeMediaMetadataReader
+import app.osprey.text.english
 import java.io.IOException
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
@@ -52,7 +53,7 @@ class DatesUnreadableTest {
         files.addFile(files.root, LOCKED_UNNAMED)
         val lines = mutableListOf<String>()
 
-        val counts = planner.describe(planner.plan(files.root), lines::add)
+        val counts = planner.describe(planner.plan(files.root)) { lines.add(it.english()) }
 
         assertEquals(listOf("  UNREADABLE $LOCKED_UNNAMED"), lines)
         assertEquals(0 to 0, counts)

@@ -34,7 +34,7 @@ class FileJobHistoryStore(
 
     override fun start(id: Long, at: Instant) = recorded(id, RunLine.Started(at)) { memory.start(id, at) }
 
-    override fun appendLog(id: Long, line: String) = recorded(id, RunLine.Logged(line)) { memory.appendLog(id, line) }
+    override fun appendLog(id: Long, line: Message) = recorded(id, RunLine.Logged(line)) { memory.appendLog(id, line) }
 
     override fun appendFile(id: Long, record: FileRecord) =
         recorded(id, RunLine.Filed(record)) { memory.appendFile(id, record) }

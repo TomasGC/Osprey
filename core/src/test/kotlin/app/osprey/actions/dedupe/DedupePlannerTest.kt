@@ -11,6 +11,7 @@ import app.osprey.filesystem.FirstMoveFails
 import app.osprey.history.FileRecord
 import app.osprey.history.FileResult
 import app.osprey.text.assertEquals
+import app.osprey.text.english
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -133,7 +134,7 @@ class DedupePlannerTest {
         )
         val logs = mutableListOf<String>()
 
-        val count = planner.describe(plan, logs::add)
+        val count = planner.describe(plan) { logs.add(it.english()) }
 
         assertEquals(1, count)
         assertEquals("  TRASH b.jpg  (dup of a.jpg)", logs.single())

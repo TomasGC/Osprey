@@ -64,7 +64,7 @@ class TrashController(
      */
     val conflicts: List<RestoreConflict>
         get() = if (state.busy || waitingLibrary != library()) emptyList() else waiting
-    var report by mutableStateOf(emptyList<String>())
+    var report by mutableStateOf(emptyList<Message>())
         private set
 
     /** The files of the open year and action tab. */
@@ -159,7 +159,7 @@ class TrashController(
     /** Settles [conflict] alone as [choice], then forgets it. A failure is added to the report. */
     fun resolve(root: FileHandle, conflict: RestoreConflict, choice: ConflictChoice) {
         TrashRestorer(fs).resolveAll(root, listOf(conflict), choice).failures.forEach {
-            report = report + "  FAILED ${it.label}: ${it.reason} (still in the Trash)"
+            report = report + Message.of("result.trash.failed", it.label, it.reason)
         }
         waiting = waiting - conflict
         refresh(root)

@@ -9,7 +9,7 @@ sealed interface RunLine {
 
     data class Started(val at: Instant) : RunLine
 
-    data class Logged(val line: String) : RunLine
+    data class Logged(val line: Message) : RunLine
 
     data class Filed(val record: FileRecord) : RunLine
 

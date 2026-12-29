@@ -62,7 +62,7 @@ class ReorgController(
                 state.applyEnabled = false
                 JobOutcome(Message.of("job.scan.stopped", REORG_NAME), stopped = true)
             } else {
-                val lines = mutableListOf<String>()
+                val lines = mutableListOf<Message>()
                 val count = planner.describe(plan, lines::add)
                 cachedPlan = plan
                 state.lines = lines

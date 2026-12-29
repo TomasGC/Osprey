@@ -12,7 +12,7 @@ import app.osprey.text.Message
  */
 data class JobOutcome(
     val summary: Message,
-    val lines: List<String> = emptyList(),
+    val lines: List<Message> = emptyList(),
     val failures: Int = 0,
     val stopped: Boolean = false,
 ) {
@@ -20,7 +20,7 @@ data class JobOutcome(
     /** An outcome whose summary is words already written. */
     constructor(
         words: String,
-        lines: List<String> = emptyList(),
+        lines: List<Message> = emptyList(),
         failures: Int = 0,
         stopped: Boolean = false,
     ) : this(Message.Text(words), lines, failures, stopped)

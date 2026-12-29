@@ -1,5 +1,6 @@
 package app.osprey.actions.rename
 
+import app.osprey.text.Message
 import app.osprey.actions.TakenNames
 import app.osprey.actions.splitStemAndSuffix
 import app.osprey.filesystem.FileEntry
@@ -52,12 +53,12 @@ class RenamePlanner(private val fs: FileSystemRepository) {
     }
 
     /** Logs skips, then renames — one line each. Returns the rename count. */
-    fun describe(plan: RenamePlan, log: (String) -> Unit): Int {
+    fun describe(plan: RenamePlan, log: (Message) -> Unit): Int {
         for (skip in plan.skips) {
-            log("  SKIP (conflict) ${skip.sourceName} -> ${skip.targetName}")
+            log(Message.of("line.rename.skip", skip.sourceName, skip.targetName))
         }
         for (rename in plan.renames) {
-            log("  RENAME ${rename.sourceName} -> ${rename.targetName}")
+            log(Message.of("line.rename", rename.sourceName, rename.targetName))
         }
         return plan.renames.size
     }

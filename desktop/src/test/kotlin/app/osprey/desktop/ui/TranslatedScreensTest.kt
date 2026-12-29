@@ -83,30 +83,36 @@ class TranslatedScreensTest : TimedTest() {
             waitForIdle()
             val name = "${language.tag} ${tab.name} (empty)"
             assertNoTextIsCut(name)
+            assertNoRawMessage(name)
             assertNothingLeftInEnglish(name, language)
             press(language, "ui.scan")
             idle(state)
             assertNoTextIsCut("${language.tag} ${tab.name} (scanned)")
+            assertNoRawMessage("${language.tag} ${tab.name} (scanned)")
             assertNothingLeftInEnglish("${language.tag} ${tab.name} (scanned)", language)
             if (applyIsEnabled(language)) {
                 press(language, "ui.apply")
                 idle(state)
                 assertNoTextIsCut("${language.tag} ${tab.name} (applied)")
+                assertNoRawMessage("${language.tag} ${tab.name} (applied)")
                 assertNothingLeftInEnglish("${language.tag} ${tab.name} (applied)", language)
             }
         }
         state.settingsState.showing = true
         waitForIdle()
         assertNoTextIsCut("${language.tag} Settings")
+        assertNoRawMessage("${language.tag} Settings")
         assertNothingLeftInEnglish("${language.tag} Settings", language)
         state.settingsState.showing = false
         state.toggleHistory()
         waitForIdle()
         assertNoTextIsCut("${language.tag} History")
+        assertNoRawMessage("${language.tag} History")
         assertNothingLeftInEnglish("${language.tag} History", language)
         state.toggleTrash()
         waitForIdle()
         assertNoTextIsCut("${language.tag} Trash")
+        assertNoRawMessage("${language.tag} Trash")
         assertNothingLeftInEnglish("${language.tag} Trash", language)
         assertTrue(true)
     }

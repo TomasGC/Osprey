@@ -119,19 +119,19 @@ class ReorgPlanner(
      * Logs one line per item (`COPY`, `MOVE` or `REFILE`), then the files skipped, left undated or unreadable and
      * the inputs that could not be read. Returns the item count.
      */
-    fun describe(plan: ReorgPlan, log: (String) -> Unit): Int {
+    fun describe(plan: ReorgPlan, log: (Message) -> Unit): Int {
         for (item in plan.items) {
-            val suffix = if (item.note.isNotEmpty()) "  ${item.note}" else ""
-            log("  ${item.operation} ${item.label} -> ${item.year}/${item.destName}$suffix")
+            val suffix = if (item.note.isNotEmpty()) Message.of("line.collision") else Message.Text("")
+            log(Message.of("line.reorg", item.operation.word, item.label, item.year.toString(), item.destName, suffix))
         }
         plan.duplicates.forEach {
-            log("  DUPLICATE ${it.input.label} == ${it.library.label}  (already in the library, you choose)")
+            log(Message.of("line.duplicate", it.input.label, it.library.label))
         }
-        plan.alreadyInOutput.forEach { log("  SKIP $it  (content already in the output)") }
-        plan.undated.forEach { log("  UNDATED $it") }
+        plan.alreadyInOutput.forEach { log(Message.of("line.skipInOutput", it)) }
+        plan.undated.forEach { log(Message.of("line.undated", it)) }
         logLinesOf(plan.missingTool).forEach(log)
-        plan.unreadable.forEach { log("  UNREADABLE $it") }
-        plan.unreachable.forEach { log("  UNREACHABLE $it  (not granted or not found, skipped)") }
+        plan.unreadable.forEach { log(Message.of("line.unreadable", it)) }
+        plan.unreachable.forEach { log(Message.of("line.unreachable", it)) }
         return plan.items.size
     }
 

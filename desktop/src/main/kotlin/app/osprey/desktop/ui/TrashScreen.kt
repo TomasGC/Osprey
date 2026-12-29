@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import app.osprey.actions.trash.TrashEntry
 import app.osprey.controllers.TrashController
 import app.osprey.controllers.t
+import app.osprey.controllers.tLines
 import app.osprey.desktop.AppState
 import app.osprey.filesystem.FileHandle
 import app.osprey.theme.OspreyButton
@@ -61,7 +62,7 @@ fun TrashScreen(state: AppState, root: FileHandle) {
         }
         if (controller.report.isNotEmpty()) {
             Text(
-                controller.report.joinToString("\n"),
+                tLines(controller.report),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 10.dp),
             )

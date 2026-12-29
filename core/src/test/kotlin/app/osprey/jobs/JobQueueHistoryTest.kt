@@ -168,10 +168,10 @@ class JobQueueHistoryTest {
 
     @Test
     fun `the lines of the outcome become the log of the run`() {
-        await(queue.enqueue(Message.Text("Dates scan")) { JobOutcome("Dates scan: 2", lines = listOf("SET a",
-            "SET b")) })
+        val lines = listOf(Message.Text("SET a"), Message.Text("SET b"))
+        await(queue.enqueue(Message.Text("Dates scan")) { JobOutcome("Dates scan: 2", lines = lines) })
 
-        assertEquals(listOf("SET a", "SET b"), only().log)
+        assertEquals(listOf(Message.Text("SET a"), Message.Text("SET b")), only().log)
     }
 
     @Test
@@ -201,11 +201,12 @@ class JobQueueHistoryTest {
     @Test
     fun `a history failing only on a later write still lets the job end`() {
         val failing = object : JobHistoryStore by InMemoryJobHistoryStore() {
-            override fun appendLog(id: Long, line: String) = error("disk full")
+            override fun appendLog(id: Long, line: Message) = error("disk full")
         }
         val failingQueue = JobQueue(scope, RunRecorder(failing))
 
-        val outcome = await(failingQueue.enqueue(Message.Text("Scan")) { JobOutcome("Scan: 1", lines = listOf("x")) })
+        val lines = listOf(Message.Text("x"))
+        val outcome = await(failingQueue.enqueue(Message.Text("Scan")) { JobOutcome("Scan: 1", lines = lines) })
 
         assertEquals("Scan: 1", outcome.summary)
         assertEquals(RunState.Done, failing.runs().single().state)
