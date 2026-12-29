@@ -24,6 +24,7 @@ import app.osprey.settings.FolderSetting
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SETTINGS_LOCKED_MESSAGE
 import app.osprey.settings.SettingsStore
+import app.osprey.text.Language
 import app.osprey.text.Message
 import app.osprey.text.english
 import java.util.concurrent.CountDownLatch
@@ -59,7 +60,8 @@ class SettingsLockInstrumentedTest {
     }
 
     private val state =
-        AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { libraries[it.reference] }, {})
+        AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { libraries[it.reference] }, {},
+            systemLanguage = Language.ENGLISH)
 
     @After
     fun tearDown() {

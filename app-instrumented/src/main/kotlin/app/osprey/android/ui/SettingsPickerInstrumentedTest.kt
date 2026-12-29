@@ -18,6 +18,7 @@ import app.osprey.jobs.JobState
 import app.osprey.navigation.SETTINGS_LABEL
 import app.osprey.navigation.TRASH_LABEL
 import app.osprey.settings.SETTINGS_LOCKED_MESSAGE
+import app.osprey.text.Language
 import app.osprey.text.Message
 import app.osprey.text.english
 import java.util.concurrent.CountDownLatch
@@ -99,6 +100,7 @@ class SettingsPickerInstrumentedTest {
             state.selectedYear = null
             state.showsTrash = false
             state.settingsState.start()
+            state.settingsState.setLanguage(Language.ENGLISH) // a first run took the device's language
         }
     }
 

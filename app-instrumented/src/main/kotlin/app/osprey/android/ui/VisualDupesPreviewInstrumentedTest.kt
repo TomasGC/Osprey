@@ -23,6 +23,7 @@ import app.osprey.settings.FolderLocation
 import app.osprey.settings.FolderSetting
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
+import app.osprey.text.Language
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -56,7 +57,7 @@ class VisualDupesPreviewInstrumentedTest {
     }
 
     private val reader = FakeMediaMetadataReader()
-    private val state = AndroidAppState(fs, reader, settings, jobs, { library }, {})
+    private val state = AndroidAppState(fs, reader, settings, jobs, { library }, {}, systemLanguage = Language.ENGLISH)
 
     // Two files with the same picture make one group; the scan runs as the app runs it, from its Scan button.
     private fun openThePreview() {

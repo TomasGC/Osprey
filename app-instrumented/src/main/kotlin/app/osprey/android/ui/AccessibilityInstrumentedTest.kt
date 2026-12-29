@@ -23,6 +23,7 @@ import app.osprey.jobs.JobQueue
 import app.osprey.media.FakeMediaMetadataReader
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
+import app.osprey.text.Language
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -66,7 +67,8 @@ class AccessibilityInstrumentedTest {
         val fs = FakeFileSystemRepository()
         fs.addFolder(fs.root, "2021")
         val jobs = JobQueue(CoroutineScope(SupervisorJob() + Dispatchers.Default))
-        val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { null }, {})
+        val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { null }, {},
+            systemLanguage = Language.ENGLISH)
         state.openLibrary(fs.root)
         screens.getValue(screen)(state)
         shown = Shown(state, fontScale)

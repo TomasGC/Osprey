@@ -22,6 +22,7 @@ import app.osprey.settings.FolderSetting
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
 import app.osprey.settings.YEAR_LOCKED_MESSAGE
+import app.osprey.text.Language
 import app.osprey.text.Message
 import app.osprey.text.english
 import java.util.concurrent.CountDownLatch
@@ -59,7 +60,8 @@ class StaleScanInstrumentedTest {
         override fun hasSavedSettings(): Boolean = false
     }
 
-    private val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { library }, {})
+    private val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { library }, {},
+        systemLanguage = Language.ENGLISH)
 
     @After
     fun tearDown() {

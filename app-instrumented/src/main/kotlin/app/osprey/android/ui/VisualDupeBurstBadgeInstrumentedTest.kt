@@ -13,6 +13,7 @@ import app.osprey.jobs.JobQueue
 import app.osprey.media.FakeMediaMetadataReader
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
+import app.osprey.text.Language
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,7 +42,8 @@ class VisualDupeBurstBadgeInstrumentedTest {
         val names = listOf("img_0000_burst1.jpg", "img_0001_burst1.jpg", "other.jpg")
         val members = names.map { VisualDupeMember(fs.addFile(fs.root, it), it, 1) }
         val jobs = JobQueue(CoroutineScope(SupervisorJob() + Dispatchers.Default))
-        val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { null }, {})
+        val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { null }, {},
+            systemLanguage = Language.ENGLISH)
         val group = toUiGroups(listOf(members)).single()
 
         composeRule.setContent { VisualDupeGroupCard(state, fs.root, group) {} }

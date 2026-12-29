@@ -25,6 +25,7 @@ import app.osprey.navigation.SETTINGS_LABEL
 import app.osprey.navigation.TRASH_LABEL
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
+import app.osprey.text.Language
 import app.osprey.text.english
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -77,7 +78,8 @@ class DrawerInstrumentedTest {
         val fs = FakeFileSystemRepository()
         fs.addFolder(fs.root, "2021")
         val jobs = JobQueue(CoroutineScope(SupervisorJob() + Dispatchers.Default))
-        val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { null }, {})
+        val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { null }, {},
+            systemLanguage = Language.ENGLISH)
         if (withLibrary) state.openLibrary(fs.root)
         composeRule.setContent {
             ShortScreen {

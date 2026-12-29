@@ -46,7 +46,8 @@ class LanguageChoiceInstrumentedTest {
     private fun showSettings(): AndroidAppState {
         val fs = FakeFileSystemRepository()
         val jobs = JobQueue(CoroutineScope(SupervisorJob() + Dispatchers.Default))
-        val state = AndroidAppState(fs, FakeMediaMetadataReader(), store, jobs, { null }, {})
+        val state = AndroidAppState(fs, FakeMediaMetadataReader(), store, jobs, { null }, {},
+            systemLanguage = Language.ENGLISH)
         state.settingsState.start()
         state.openLibrary(fs.root)
         state.settingsState.showing = true

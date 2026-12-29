@@ -29,8 +29,10 @@ import app.osprey.media.MediaMetadataReader
 import app.osprey.settings.FolderSetting
 import app.osprey.settings.SettingsStore
 import app.osprey.settings.settingsLocked
+import app.osprey.text.Language
 import app.osprey.viewer.TurnSaver
 import app.osprey.viewer.ViewTurns
+import java.util.Locale
 
 /** Top-level app state: the chosen library root, year selection, plus one controller per tab. */
 @Suppress("LongParameterList") // Each is a part the application owns; a holder would only rename them.
@@ -42,6 +44,7 @@ class AndroidAppState(
     private val resolveFolder: (FolderSetting) -> FileHandle?,
     releaseGrant: (String) -> Unit,
     val history: JobHistoryStore = InMemoryJobHistoryStore(),
+    systemLanguage: Language = Language.fromSystem(Locale.getDefault()),
 ) : RetryTargets {
 
     /**
@@ -61,6 +64,7 @@ class AndroidAppState(
             }
         },
         releaseGrant = releaseGrant,
+        systemLanguage = systemLanguage,
     )
 
     var libraryRoot by mutableStateOf<FileHandle?>(null)

@@ -35,6 +35,7 @@ import app.osprey.navigation.MENU_LABEL
 import app.osprey.navigation.TRASH_LABEL
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
+import app.osprey.text.Language
 import app.osprey.text.english
 import java.io.File
 import java.io.IOException
@@ -105,7 +106,7 @@ class HistoryEndToEndInstrumentedTest {
         val history = openHistory(historyDir)
         // As OspreyApplication does: the queue records into the same history the screens read.
         val jobs = JobQueue(CoroutineScope(SupervisorJob() + Dispatchers.Default), RunRecorder(history))
-        return AndroidAppState(fs, reader, settings, jobs, { null }, {}, history)
+        return AndroidAppState(fs, reader, settings, jobs, { null }, {}, history, systemLanguage = Language.ENGLISH)
             .also { it.openLibrary(fs.root) }
     }
 
@@ -120,7 +121,8 @@ class HistoryEndToEndInstrumentedTest {
         fs.failMove = { if (it == files.getValue("b")) IOException("locked") else null }
         val history = openHistory(historyDir)
         val jobs = JobQueue(CoroutineScope(SupervisorJob() + Dispatchers.Default), RunRecorder(history))
-        val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { null }, {}, history)
+        val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { null }, {}, history,
+            systemLanguage = Language.ENGLISH)
         state.libraryReference = "content://library"
         state.openLibrary(fake.root)
         return Failing(state, fs)
@@ -214,7 +216,8 @@ class HistoryEndToEndInstrumentedTest {
         fs.failRead = { if (it == locked) IOException("gone") else null }
         val history = openHistory(historyDir)
         val jobs = JobQueue(CoroutineScope(SupervisorJob() + Dispatchers.Default), RunRecorder(history))
-        val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { null }, {}, history)
+        val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { null }, {}, history,
+            systemLanguage = Language.ENGLISH)
         state.openLibrary(fake.root)
         composeRule.setContent { OspreyApp(state) }
 

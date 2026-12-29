@@ -31,6 +31,7 @@ import app.osprey.navigation.SETTINGS_LABEL
 import app.osprey.navigation.TRASH_LABEL
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
+import app.osprey.text.Language
 import app.osprey.text.Message
 import app.osprey.text.english
 import java.util.concurrent.CountDownLatch
@@ -72,7 +73,8 @@ class JobStripInstrumentedTest {
         override fun hasSavedSettings(): Boolean = false
     }
 
-    private val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { null }, {})
+    private val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { null }, {},
+        systemLanguage = Language.ENGLISH)
 
     @After
     fun tearDown() {

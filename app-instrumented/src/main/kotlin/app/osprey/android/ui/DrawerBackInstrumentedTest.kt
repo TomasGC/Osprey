@@ -18,6 +18,7 @@ import app.osprey.navigation.MENU_LABEL
 import app.osprey.navigation.SETTINGS_LABEL
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
+import app.osprey.text.Language
 import app.osprey.text.Message
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
@@ -55,7 +56,8 @@ class DrawerBackInstrumentedTest {
     private fun appState(): AndroidAppState {
         val fs = FakeFileSystemRepository()
         val jobs = JobQueue(CoroutineScope(SupervisorJob() + Dispatchers.Default))
-        val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { null }, {}, history)
+        val state = AndroidAppState(fs, FakeMediaMetadataReader(), settings, jobs, { null }, {}, history,
+            systemLanguage = Language.ENGLISH)
         state.openLibrary(fs.root)
         return state
     }

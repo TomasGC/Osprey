@@ -17,6 +17,7 @@ import app.osprey.settings.FolderLocation
 import app.osprey.settings.FolderSetting
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
+import app.osprey.text.Language
 import app.osprey.viewer.TurnSaveResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -105,7 +106,7 @@ class AndroidFileHandleSafInstrumentedTest {
             override fun decodeFrame(entry: FileHandle, maxSide: Int?) = PixelBuffer(1, 1, intArrayOf(0))
         }
         val jobs = JobQueue(CoroutineScope(SupervisorJob() + Dispatchers.Default))
-        val state = AndroidAppState(fs, reader, NoSettings, jobs, { root() }, {})
+        val state = AndroidAppState(fs, reader, NoSettings, jobs, { root() }, {}, systemLanguage = Language.ENGLISH)
         state.settingsState.chooseOutput(FolderSetting("a", FolderLocation.of("primary", "a"), "a"))
         state.selectedTab = ActionTab.VISUAL
         state.visual.onScan(state.yearHandle()!!, state.selectedYear)
@@ -133,7 +134,7 @@ class AndroidFileHandleSafInstrumentedTest {
             override fun decodeFrame(entry: FileHandle, maxSide: Int?) = PixelBuffer(1, 1, intArrayOf(0))
         }
         val jobs = JobQueue(CoroutineScope(SupervisorJob() + Dispatchers.Default))
-        val state = AndroidAppState(fs, reader, NoSettings, jobs, { root() }, {})
+        val state = AndroidAppState(fs, reader, NoSettings, jobs, { root() }, {}, systemLanguage = Language.ENGLISH)
         state.settingsState.chooseOutput(FolderSetting("a", FolderLocation.of("primary", "a"), "a"))
         state.selectedYear = "2020"
         val year = state.yearHandle()!!

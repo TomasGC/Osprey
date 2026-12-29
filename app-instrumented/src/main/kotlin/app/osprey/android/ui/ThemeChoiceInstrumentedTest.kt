@@ -14,6 +14,7 @@ import app.osprey.media.FakeMediaMetadataReader
 import app.osprey.settings.MediaSettings
 import app.osprey.settings.SettingsStore
 import app.osprey.settings.ThemeChoice
+import app.osprey.text.Language
 import app.osprey.text.english
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,7 +46,8 @@ class ThemeChoiceInstrumentedTest {
     private fun showSettings(): AndroidAppState {
         val fs = FakeFileSystemRepository()
         val jobs = JobQueue(CoroutineScope(SupervisorJob() + Dispatchers.Default))
-        val state = AndroidAppState(fs, FakeMediaMetadataReader(), store, jobs, { null }, {})
+        val state = AndroidAppState(fs, FakeMediaMetadataReader(), store, jobs, { null }, {},
+            systemLanguage = Language.ENGLISH)
         state.openLibrary(fs.root)
         state.settingsState.showing = true
         composeRule.setContent { OspreyApp(state) }
