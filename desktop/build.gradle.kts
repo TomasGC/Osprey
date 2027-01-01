@@ -115,6 +115,8 @@ tasks.register<Test>("e2e") {
     classpath = sourceSets["e2e"].runtimeClasspath
     // A test that starts the app as its own process (#79) gives it the same classpath.
     systemProperty("osprey.e2e.classpath", classpath.asPath)
+    // Packaging downloads and runs things no other task does, so it can break on its own (#226): build the app too.
+    dependsOn("createDistributable")
     useJUnit()
 }
 
